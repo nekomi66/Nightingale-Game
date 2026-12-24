@@ -1,0 +1,31 @@
+sequenceDiagram
+    actor U as 玩家
+    participant APP as #app（index.html 内联）
+    participant HTML as settingsHTML()
+    participant SFX as sfx() → NGSfx
+    participant MO as NGMotion
+    participant SAVES as NGSaves
+
+    U->>APP: 点「设置」（data-act=settings）
+    APP->>SFX: sfx('panelOpen')
+    APP->>HTML: settingsHTML()（按 SET_FOLDS 渲染）
+    HTML-->>APP: 摘要栏 + 7 折叠头（默认全部收起）
+    APP->>MO: MO.enterPanel(el,'settings')
+    U->>APP: 点「音效」折叠头（data-act=settings-fold）
+    APP->>SFX: sfx('tab')
+    APP->>APP: SET_FOLDS.sfx = true；aria-expanded=true
+    APP->>MO: MO.foldSection(body, true)
+    MO-->>APP: GSAP height 0→自然高 + opacity，0.4s ngSoft；可反向打断；结束 clearProps
+    U->>APP: 按下 sfxRange 滑杆（pointerdown）
+    APP->>SFX: sfx('slider')（落手一记，节流 200ms）
+    U->>APP: input 事件（拖动）
+    APP->>APP: settings.sfxVolume = v/100；syncSummaryBits() 同步摘要栏/折叠头文字
+    APP->>SFX: syncSfx()（音量即时生效；全程不 rebuildPanel、不换 DOM 节点）
+    U->>APP: 点主题色板（data-act=pick-theme）
+    APP->>SFX: sfx('theme')
+    APP->>APP: applyTheme(animate:true) + rebuildPanel()
+    APP->>SAVES: NGSaves.destroy()（设置面板无轮盘，空转无害）
+    APP->>APP: patchNode(old, fresh) 原地更新（hidden/aria-expanded 同步）
+    APP->>APP: applyFoldStates()：杀残留折叠动画 + 按 SET_FOLDS 归位 + syncSummaryBits()
+    APP->>MO: MO.morphVars(颜色逐帧插值)
+    Note over APP: 折叠态来自模块级 SET_FOLDS，与 DOM 解耦 → rebuildPanel 后不弹开

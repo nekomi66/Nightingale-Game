@@ -1,0 +1,251 @@
+/* =========================================================
+   《夜莺》性能监测中心 · css/perf.css
+   ---------------------------------------------------------
+   只服务 js/panels/14-perf-center.js 那一页。
+   设计语言与 panels.css / diag 保持一致：细边框、大留白、
+   金色数字、等宽字体；**不用 backdrop-filter** —— 性能面板
+   自己不能成为「可疑样式」的样本。
+   ---------------------------------------------------------
+   v3.5 · 新增
+   ========================================================= */
+
+/* ---------------- 顶部：当前帧率 ---------------- */
+
+.pf-hero{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:14px 16px;margin:0 0 14px;
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:rgba(232,201,154,.035);
+}
+.pf-hero--ok{border-color:rgba(127,184,143,.30);background:rgba(127,184,143,.045)}
+.pf-hero--warn{border-color:rgba(210,170,90,.30);background:rgba(210,170,90,.045)}
+.pf-hero--bad{border-color:rgba(224,138,122,.34);background:rgba(224,138,122,.05)}
+
+.pf-hero__main{display:flex;align-items:baseline;flex-wrap:wrap;min-width:0}
+.pf-hero__main b{
+  font:300 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--gold);letter-spacing:.02em;font-variant-numeric:tabular-nums;
+}
+.pf-hero__main i{
+  font-style:normal;font-size:10px;letter-spacing:.18em;
+  color:var(--ink-dim);opacity:.65;margin-left:6px;
+}
+.pf-hero__main em{
+  font-style:normal;font-size:10px;letter-spacing:.16em;
+  margin-left:10px;padding:2px 8px;border-radius:2px;
+  border:1px solid rgba(232,201,154,.22);color:var(--ink-dim);
+}
+.pf-hero--ok em{color:#9fd8a6;border-color:rgba(127,184,143,.34)}
+.pf-hero--warn em{color:#d2aa5a;border-color:rgba(210,170,90,.34)}
+.pf-hero--bad em{color:#e08a7a;border-color:rgba(224,138,122,.36)}
+
+.pf-hero__side{
+  display:flex;flex-direction:column;align-items:flex-end;
+  font-size:9.5px;line-height:1.9;letter-spacing:.1em;
+  color:var(--ink-dim);opacity:.85;text-align:right;flex:none;
+}
+.pf-hero__side b{color:var(--ink);font-weight:400;letter-spacing:.04em}
+
+/* ---------------- 曲线 ---------------- */
+
+.pf-chart{
+  margin:0 0 18px;padding:10px 12px 8px;
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:rgba(4,4,10,.35);
+}
+.pf-chart canvas{display:block;width:100%;height:96px}
+.pf-chart__lg{
+  display:flex;align-items:center;margin-top:6px;
+  font-size:9px;letter-spacing:.1em;color:var(--ink-dim);opacity:.62;
+}
+.pf-chart__lg span{margin-right:14px;display:inline-flex;align-items:center}
+.pf-chart__lg i{
+  display:inline-block;width:10px;height:1px;margin-right:5px;
+  background:rgba(232,201,154,.72);
+}
+.pf-chart__lg i.bad{background:rgba(224,138,122,.9)}
+.pf-chart__r{margin-left:auto;margin-right:0 !important;opacity:.8}
+
+/* ---------------- 指标网格 ---------------- */
+
+.pf-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
+}
+.pf-card{
+  background:var(--bg);padding:10px 12px 9px;
+  display:flex;flex-direction:column;min-width:0;
+}
+.pf-card__k{
+  font-size:9px;letter-spacing:.18em;color:var(--ink-dim);opacity:.68;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pf-card__v{
+  font:400 19px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--gold);font-variant-numeric:tabular-nums;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pf-card__v i{
+  font-style:normal;font-size:9px;letter-spacing:.1em;
+  color:var(--ink-dim);opacity:.6;margin-left:3px;
+}
+.pf-card__h{
+  font-style:normal;font-size:9px;line-height:1.6;letter-spacing:.04em;
+  color:var(--ink-dim);opacity:.55;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* ---------------- 分布条 ---------------- */
+
+.pf-hist__row{display:flex;align-items:center;margin-bottom:6px}
+.pf-hist__n{
+  flex:0 0 74px;font-size:9.5px;letter-spacing:.06em;
+  color:var(--ink-dim);opacity:.75;
+}
+.pf-hist__bar{
+  flex:1;height:6px;border-radius:3px;overflow:hidden;
+  background:rgba(255,255,255,.05);margin:0 10px;
+}
+.pf-hist__bar i{
+  display:block;height:100%;width:0;border-radius:3px;
+  transition:width .45s cubic-bezier(.2,.9,.3,1);
+}
+.pf-hist__bar i.ok{background:rgba(127,184,143,.75)}
+.pf-hist__bar i.warn{background:rgba(210,170,90,.75)}
+.pf-hist__bar i.bad{background:rgba(224,138,122,.8)}
+.pf-hist__p{
+  flex:0 0 42px;text-align:right;font-weight:400;
+  font:400 10px/1.4 ui-monospace,monospace;color:var(--ink-dim);
+}
+.pf-hist__tip{
+  margin:10px 0 0;font-size:9.5px;line-height:1.95;letter-spacing:.04em;
+  color:var(--ink-dim);opacity:.55;
+}
+
+/* ---------------- 表格 ---------------- */
+
+.pf-table{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.pf-row{
+  display:flex;align-items:center;
+  padding:8px 12px;font-size:10.5px;
+  border-bottom:1px solid rgba(255,255,255,.045);
+}
+.pf-row:last-child{border-bottom:0}
+.pf-row__n{
+  flex:0 0 30%;font-weight:400;color:var(--ink);
+  letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pf-row__bar{
+  flex:1;height:4px;border-radius:2px;overflow:hidden;margin:0 10px;
+  background:rgba(255,255,255,.05);
+}
+.pf-row__bar i{display:block;height:100%;background:rgba(232,201,154,.55);border-radius:2px}
+.pf-row__v{flex:0 0 64px;text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+.pf-row__j{flex:0 0 60px;text-align:right;color:var(--ink-dim);opacity:.7}
+.pf-row__w{
+  flex:0 0 92px;text-align:right;color:var(--ink-dim);opacity:.55;font-size:9px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.pf-tag{
+  font-style:normal;padding:1px 4px;border-radius:2px;
+  border:1px solid rgba(232,201,154,.22);color:var(--gold);
+}
+.pf-tag--ok{border-color:rgba(127,184,143,.30);color:#9fd8a6}
+.pf-tag--warn{border-color:rgba(210,170,90,.32);color:#d2aa5a}
+.pf-tag--bad{border-color:rgba(224,138,122,.34);color:#e08a7a}
+
+.pf-empty{
+  margin:0;padding:14px 12px;font-size:10px;line-height:1.9;
+  letter-spacing:.06em;color:var(--ink-dim);opacity:.6;
+  border:1px dashed var(--line);border-radius:var(--radius);text-align:center;
+}
+
+/* ---------------- 档位 ---------------- */
+
+.pf-caps{display:flex;gap:8px;flex-wrap:wrap}
+.pf-cap{
+  flex:1 1 0;min-width:64px;
+  display:flex;flex-direction:column;align-items:center;
+  padding:9px 4px;line-height:1.5;
+}
+.pf-cap b{
+  font:400 15px/1.4 ui-monospace,monospace;letter-spacing:.04em;
+}
+.pf-cap i{
+  font-style:normal;font-size:8.5px;letter-spacing:.06em;
+  opacity:.6;margin-top:2px;white-space:nowrap;
+}
+.pf-cap.is-on{
+  border-color:rgba(232,201,154,.55) !important;
+  background:rgba(232,201,154,.10) !important;
+  color:var(--gold);
+}
+.pf-cap.is-over{opacity:.62}
+.pf-cap.is-over i{color:rgba(232,201,154,.7);opacity:.9}
+
+/* 刷新率诊断：把测量过程摊开 —— 用户能自己判断这个数字可不可信 */
+.pf-hz{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:1px;
+  margin-top:12px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.06);
+}
+.pf-hz__cell{
+  background:rgba(8,9,16,.72);padding:8px 10px;
+  display:flex;flex-direction:column;gap:3px;
+}
+.pf-hz__cell span{
+  font-size:8.5px;letter-spacing:.14em;color:var(--ink-dim);opacity:.55;
+}
+.pf-hz__cell b{
+  font:400 12px/1.3 ui-monospace,monospace;
+  color:var(--gold);letter-spacing:.02em;
+}
+.pf-hz__btn{
+  grid-column:1 / -1;width:100%;padding:8px;
+  font-size:9.5px;letter-spacing:.2em;
+  background:rgba(232,201,154,.05);
+}
+
+.pf-note{
+  margin:12px 0 0;font-size:9.5px;line-height:1.95;letter-spacing:.04em;
+  color:var(--ink-dim);opacity:.62;
+}
+.pf-note b{color:var(--gold);font-weight:400}
+.pf-bad{color:#e08a7a}
+.pf-note--self{margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.05);opacity:.42}
+
+/* ---------------- 底部按钮 ---------------- */
+
+.pf-foot{display:flex;gap:8px;margin-top:18px}
+.pf-foot .btn{
+  flex:1;white-space:nowrap;letter-spacing:.1em;font-size:10px;
+  padding-left:4px;padding-right:4px;
+}
+
+.pf-empty--follow{
+  margin-top:8px;border-style:solid;border-color:transparent;
+  text-align:left;padding:4px 2px;opacity:.45;
+}
+
+/* ---------------- 小节标题 ---------------- */
+
+.pf-sec{
+  margin:22px 0 10px;font-size:9.5px;font-weight:400;
+  letter-spacing:.1em;color:var(--ink-dim);opacity:.62;
+}
+.pf-sec:first-of-type{margin-top:0}
+
+/* ---------------- 窄屏 ---------------- */
+
+@media (max-width:380px){
+  .pf-hero{flex-wrap:wrap}
+  .pf-hero__side{
+    flex-direction:row;flex-wrap:wrap;align-items:center;
+    width:100%;margin-top:10px;text-align:left;
+  }
+  .pf-hero__side span{margin-right:14px}
+  .pf-hero__main b{font-size:30px}
+  .pf-row__w{display:none}
+  .pf-row__j{flex-basis:52px}
+}

@@ -1,0 +1,352 @@
+/* =========================================================
+   夜莺 · 标题屏氛围背景  css/atmos.css
+   ---------------------------------------------------------
+   设计原则（v4.8）
+     · 一屏只留「一层底色 + 一层流光 + 一层极轻纹理」。
+       不再叠月亮 / 浮尘 / 四角饰线 / 雾带 —— 那些是「热闹」，
+       不是「高级」。
+     · 五套氛围全部用 CSS 渐变画，零图片、零额外请求。
+     · 选哪套由 NGAtmos 决定：按故事 id 稳定映射（同一故事
+       永远同一套），玩家在设置里可覆盖为固定值。
+     · v4.8 两处大改：
+       ① 整体提亮 1.6~2.2 倍。v4.7 为了「干净」把底色压到
+          RGB(10,18,20)，在手机 OLED 上等于纯黑，玩家反馈
+          「有时候太黑」。现在最暗的一套也在 RGB(20,40,44)。
+       ② 新增流光层 .atmo-flow：三个大色斑 + 一条斜光带，
+          参考 ReactBits Aurora 与 fluid-shader 的 mesh gradient
+          做法 —— 色斑本身是径向渐变（已经够柔），只让
+          transform 动，不逐帧重算模糊，等于纯合成层开销。
+
+   变量契约：
+     --atmo-top / --atmo-mid / --atmo-bot   纵向三段底色
+     --atmo-glow                            主光颜色（带 alpha）
+     --atmo-gx / --atmo-gy                  主光落点
+     --atmo-tex / --atmo-tex-size / --atmo-tex-o   纹理
+     --flow-a / --flow-b / --flow-c         三个流光色斑
+     --flow-band                            斜光带颜色
+   ========================================================= */
+
+/* ---------------- 底色层 ---------------- */
+.title-sky{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  overflow:hidden;
+  background:
+    radial-gradient(92% 64% at var(--atmo-gx,50%) var(--atmo-gy,15%),
+      var(--atmo-glow,rgba(150,196,184,.12)) 0%,
+      rgba(0,0,0,0) 60%),
+    linear-gradient(180deg,
+      var(--atmo-top,#0a1214) 0%,
+      var(--atmo-mid,#0d1a1c) 48%,
+      var(--atmo-bot,#05090a) 100%);
+  transition:background 1.1s ease;
+}
+
+/* ---------------- 流光层 ----------------
+   三个色斑尺寸都是屏宽的 60~78%，blur 只做一次（合成层缓存），
+   动画只改 transform。低端机在设置里选「关」即整层 display:none，
+   连合成层都不会建。 */
+.atmo-flow{
+  position:absolute;inset:-24%;display:block;pointer-events:none;
+  opacity:.82;transition:opacity 1.1s ease;
+}
+.atmo-flow b{
+  position:absolute;display:block;border-radius:50%;
+  filter:blur(46px);
+  will-change:transform;
+  transform:translate3d(0,0,0);
+  backface-visibility:hidden;
+}
+.atmo-flow b:nth-child(1){
+  width:66%;height:52%;left:2%;top:4%;
+  background:radial-gradient(closest-side,var(--flow-a,rgba(120,214,196,.40)),transparent 74%);
+  animation:flowA 29s ease-in-out infinite alternate;
+}
+.atmo-flow b:nth-child(2){
+  width:58%;height:46%;right:0%;top:18%;
+  background:radial-gradient(closest-side,var(--flow-b,rgba(96,170,190,.32)),transparent 74%);
+  animation:flowB 37s ease-in-out infinite alternate;
+}
+.atmo-flow b:nth-child(3){
+  width:74%;height:50%;left:12%;bottom:2%;
+  background:radial-gradient(closest-side,var(--flow-c,rgba(180,220,214,.24)),transparent 76%);
+  animation:flowC 45s ease-in-out infinite alternate;
+}
+/* 斜光带：一块很宽的线性渐变，缓慢摆角 —— 极光「扫过去」的那一下 */
+.atmo-flow em{
+  position:absolute;left:-40%;top:-14%;width:180%;height:64%;
+  display:block;
+  background:linear-gradient(97deg,
+    transparent 0%,var(--flow-band,rgba(210,244,236,.12)) 34%,
+    transparent 66%);
+  filter:blur(40px);
+  will-change:transform;
+  animation:flowBand 52s ease-in-out infinite alternate;
+}
+
+@keyframes flowA{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(14%,7%,0) scale(1.16)}
+  100%{transform:translate3d(-6%,13%,0) scale(.94)}
+}
+@keyframes flowB{
+  0%{transform:translate3d(0,0,0) scale(1.05)}
+  50%{transform:translate3d(-13%,11%,0) scale(.92)}
+  100%{transform:translate3d(6%,-5%,0) scale(1.12)}
+}
+@keyframes flowC{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(9%,-9%,0) scale(1.12)}
+  100%{transform:translate3d(-11%,3%,0) scale(1.02)}
+}
+@keyframes flowBand{
+  0%{transform:rotate(-7deg) translate3d(-5%,2%,0)}
+  50%{transform:rotate(3deg) translate3d(6%,-4%,0)}
+  100%{transform:rotate(-4deg) translate3d(-2%,6%,0)}
+}
+
+/* 三档：关 / 微光 / 流光（默认流光） */
+html[data-flow="off"] .atmo-flow{display:none}
+html[data-flow="soft"] .atmo-flow{opacity:.40}
+html[data-flow="soft"] .atmo-flow em{opacity:.5}
+
+/* ---------------- 纹理层：极轻，只负责「不空」 ---------------- */
+/* v4.7 修正：原来用 soft-light 混合，在 RGB 10~45 这么深的底色上
+   几乎不改变任何像素 —— 雨丝和纸纤维全糊成一片黑，等于没画。
+   改回 normal 叠加 + 更低的 alpha：白线直接压在深底上，是「暗处
+   能看见一点材质」的程度，不会变成噪点。 */
+.title-sky::before{
+  content:'';position:absolute;inset:0;
+  background-image:var(--atmo-tex,none);
+  background-size:var(--atmo-tex-size,auto);
+  background-repeat:repeat;
+  opacity:var(--atmo-tex-o,0);
+  transition:opacity 1.1s ease;
+}
+
+/* ---------------- 压暗层：保证底部 dock 与版权行可读 ---------------- */
+/* v4.8 减淡：底色提亮后如果还按原来的 .38 压底，最下面又会塌回纯黑，
+   等于白提。现在只在最底部收 24%，够托住 dock 上的字。 */
+.title-sky::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,
+    rgba(0,0,0,0) 52%,
+    rgba(0,0,0,.10) 76%,
+    rgba(0,0,0,.24) 100%);
+}
+
+/* 旧装饰统一收掉：DOM 留着（motion 时间线还在写它们），视觉上不出现 */
+.title-corner,
+.title-mote{display:none !important}
+
+/* 雾带只在「雾」氛围出现，且比原来淡一半 */
+.title-mist{display:none;opacity:.34}
+html[data-atmos="mist"] .title-mist{
+  display:block;
+  background:linear-gradient(180deg,
+    transparent 0%,rgba(168,204,196,.07) 40%,rgba(168,204,196,.05) 62%,transparent 100%);
+  filter:blur(18px);
+}
+
+/* 月盘只在「灯下」氛围出现，压到很淡，不再当视觉主体 */
+.title-moon{display:none}
+html[data-atmos="lamp"] .title-moon{
+  display:block;opacity:.22;width:26px;height:26px;
+  box-shadow:0 0 24px 8px rgba(232,196,132,.09),
+             0 0 90px 34px rgba(232,196,132,.04);
+  filter:blur(.8px);
+}
+html[data-atmos="lamp"] .title-moon::before{opacity:.4}
+
+/* =========================================================
+   五套氛围
+   ========================================================= */
+
+/* ① 雾 · 青灰 —— 默认，最中性，配夜莺的雨城。
+   v4.8：底色整体抬到 RGB(20~52)，是「有雾的夜色」而不是纯黑。 */
+html[data-atmos="mist"]{
+  --atmo-top:#122227;--atmo-mid:#183136;--atmo-bot:#091113;
+  --atmo-glow:rgba(168,226,210,.30);
+  --atmo-gx:50%;--atmo-gy:13%;
+  --flow-a:rgba(118,214,196,.40);
+  --flow-b:rgba(92,168,190,.30);
+  --flow-c:rgba(186,230,220,.22);
+  --flow-band:rgba(206,246,236,.13);
+  --atmo-tex:none;--atmo-tex-o:0;
+}
+
+/* ② 雨 · 冷蓝 —— 细斜线像隔着窗玻璃的雨脚 */
+html[data-atmos="rain"]{
+  --atmo-top:#0b1a29;--atmo-mid:#112f42;--atmo-bot:#060d14;
+  --atmo-glow:rgba(132,190,240,.28);
+  --atmo-gx:72%;--atmo-gy:10%;
+  --flow-a:rgba(86,152,224,.38);
+  --flow-b:rgba(60,116,190,.30);
+  --flow-c:rgba(168,206,244,.20);
+  --flow-band:rgba(200,228,255,.12);
+  --atmo-tex:
+    repeating-linear-gradient(102deg,rgba(198,222,236,.55) 0 1px,transparent 1px 9px),
+    repeating-linear-gradient(102deg,rgba(198,222,236,.22) 0 1px,transparent 1px 27px);
+  --atmo-tex-size:auto;
+  --atmo-tex-o:.055;
+}
+
+/* ③ 纸 · 灰褐 —— 旧稿纸的纤维感，配回忆向故事。
+   刻意比「灯下」少一分橙、多一分灰：两套都暖，只靠亮度分不开，
+   必须让色相本身不一样，否则玩家以为没切换。 */
+html[data-atmos="paper"]{
+  --atmo-top:#231e19;--atmo-mid:#2c251e;--atmo-bot:#100e0b;
+  --atmo-glow:rgba(216,198,172,.26);
+  --atmo-gx:38%;--atmo-gy:18%;
+  --flow-a:rgba(206,172,124,.30);
+  --flow-b:rgba(154,138,122,.24);
+  --flow-c:rgba(240,226,204,.18);
+  --flow-band:rgba(255,240,214,.10);
+  --atmo-tex:
+    repeating-linear-gradient(0deg,rgba(255,238,208,.35) 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(90deg,rgba(255,238,208,.16) 0 1px,transparent 1px 5px);
+  --atmo-tex-size:auto;
+  --atmo-tex-o:.035;
+}
+
+/* ④ 灯 · 暖黄 —— 唯一保留月盘的氛围，像远处一盏没关的灯。
+   色相比「旧纸」更橙、更亮一档，两套并排能立刻分开。 */
+html[data-atmos="lamp"]{
+  --atmo-top:#1e1407;--atmo-mid:#271a0d;--atmo-bot:#0d0804;
+  --atmo-glow:rgba(248,202,124,.34);
+  --atmo-gx:74%;--atmo-gy:12%;
+  --flow-a:rgba(250,196,110,.38);
+  --flow-b:rgba(228,146,64,.28);
+  --flow-c:rgba(255,228,176,.20);
+  --flow-band:rgba(255,232,184,.13);
+  --atmo-tex:none;--atmo-tex-o:0;
+}
+
+/* ⑤ 深水 · 墨绿 —— 最暗的一套，配结局 / 尾声。
+   即使是「最暗」，也守住 RGB(20,40,44) 的下限。 */
+html[data-atmos="deep"]{
+  --atmo-top:#0a1e20;--atmo-mid:#0f2e32;--atmo-bot:#050e10;
+  --atmo-glow:rgba(104,214,200,.28);
+  --atmo-gx:50%;--atmo-gy:22%;
+  --flow-a:rgba(58,198,186,.34);
+  --flow-b:rgba(34,118,138,.30);
+  --flow-c:rgba(128,226,212,.18);
+  --flow-band:rgba(168,246,232,.11);
+  --atmo-tex:
+    repeating-radial-gradient(120% 80% at 50% 96%,rgba(150,205,198,.30) 0 1px,transparent 1px 26px);
+  --atmo-tex-size:auto;
+  --atmo-tex-o:.050;
+}
+
+/* 无 GSAP 时的入场：只淡入底色，不做位移 */
+html:not(.has-gsap) .title-sky{animation:atmoIn 1.1s ease both}
+@keyframes atmoIn{from{opacity:0}}
+
+/* 柔光模式：去掉纹理与光晕，只留纯底色（省一次全屏混合） */
+html.soft-motion .title-sky::before,
+html[data-motion="soft"] .title-sky::before{display:none}
+
+/* 减动效：色斑留在原位当静态光晕，不逐帧动 —— 画面不空，也不烧电 */
+@media (prefers-reduced-motion:reduce){
+  .atmo-flow b,.atmo-flow em{animation:none !important}
+}
+html.soft-motion .atmo-flow b,
+html.soft-motion .atmo-flow em,
+html[data-motion="soft"] .atmo-flow b,
+html[data-motion="soft"] .atmo-flow em{animation:none !important}
+html.no-motion .atmo-flow{display:none}
+
+/* =========================================================
+   v4.8 · 亮背景下的可读性补偿
+   ---------------------------------------------------------
+   底色从「死黑」抬到「有色夜色」之后，原来靠纯黑托着的一批小字
+   （dock 标签、档案条、提示语）开始发灰。这里不去压暗背景
+   ——那是玩家要的——而是把这批字的亮度与托底阴影补上。
+   全部限定在 .title-screen 下，不碰正文与面板。
+   ========================================================= */
+/* 标题是 background-clip:text 的渐变字，text-shadow 在透明填充上会
+   变成脏边 —— 所以不能加暗投影，只能把渐变本身提亮，并加强金色辉光。
+   比原来亮一档：在 RGB(46~55) 的底色上，原来 #b08d55 的下半截会糊。 */
+.title-screen{
+  --title-grad-1:#fff1d4;
+  --title-grad-2:#f3d9ae;
+  --title-grad-3:#d2b078;
+}
+.title-screen .title span{
+  /* v5.2 · 大范围的「雾」交给下面的泛光层，这里只留一圈贴字的描边光 */
+  filter:drop-shadow(0 0 10px rgba(255,226,178,.30));
+}
+
+/* =========================================================
+   v5.2 · 字的泛光（bloom）
+   ---------------------------------------------------------
+   不克隆节点、不动排版：每个标题字用 ::before / ::after 在自己
+   的盒子里把同一个字再画一遍（content:attr(data-ch)），
+   一层大模糊当「晕」、一层小模糊当「核」，两层各自呼吸。
+
+   · 泛光垫在文字下方（z-index:-1 + isolation），文字本体仍是
+     background-clip:text 的渐变字 —— 笔画不会被糊掉，也不会像
+     text-shadow 那样在透明填充上留脏边。
+   · 颜色全取主题变量（--title-grad-1/2），换主题自动跟着变。
+   · --bd / --dur / --bo / --bb / --bs 由 render 层按字随机写入，
+     相位、亮度、模糊半径每次进标题页都重掷 —— 「每一次看字都不同」。
+   · blur 固定、只动 opacity / transform（合成属性），两个字四层，
+     不进每帧重栅格；面板打开与降级档统一按停。
+   ========================================================= */
+.title-screen .title span{position:relative;isolation:isolate}
+.title-screen .title span::before,
+.title-screen .title span::after{
+  content:attr(data-ch);
+  position:absolute;left:0;top:0;
+  margin:0;padding:0;
+  line-height:inherit;letter-spacing:inherit;text-indent:inherit;
+  background:none;
+  color:var(--gold,#e8c99a);
+  -webkit-text-fill-color:currentColor;
+  pointer-events:none;-webkit-user-select:none;user-select:none;
+  z-index:-1;
+  opacity:calc(var(--bo,.42) * .42);
+  will-change:opacity,transform;
+  animation:ngBloom var(--dur,7.5s) ease-in-out var(--bd,0s) infinite;
+}
+/* 晕：大半径、低亮度 —— 负责「这字整体在发光」 */
+.title-screen .title span::before{
+  filter:blur(var(--bb,13px));
+}
+/* 光：不用 blur，用两层 drop-shadow 沿 alpha 轮廓外扩 ——
+   光贴着笔画渗出来，边缘清楚，不像 blur 那样糊成一团雾。 */
+.title-screen .title span::after{
+  color:var(--title-grad-1,#fff1d4);
+  filter:drop-shadow(0 0 4px currentColor) drop-shadow(0 0 calc(var(--bb,13px) * 1.05) currentColor);
+  animation-name:ngBloomCore;
+  animation-duration:calc(var(--dur,7.5s) * .58);
+  animation-delay:calc(var(--bd,0s) * .8);
+}
+@keyframes ngBloom{
+  0%,100%{opacity:calc(var(--bo,.42) * .38);transform:scale(1)}
+  46%{opacity:calc(var(--bo,.42) * .95);transform:scale(calc(1 + var(--bs,.07)))}
+}
+@keyframes ngBloomCore{
+  0%,100%{opacity:calc(var(--bo,.42) * 1.05);transform:scale(1)}
+  52%{opacity:calc(var(--bo,.42) * 1.70);transform:scale(calc(1 + var(--bs,.07) * .5))}
+}
+/* 面板打开：与其它环境层同步按停（相位不散） */
+html.ng-panel-open .title-screen .title span::before,
+html.ng-panel-open .title-screen .title span::after{animation-play-state:paused}
+/* 柔和档：只留第一遍呼吸，之后静态柔光 */
+html.soft-motion .title-screen .title span::before,
+html.soft-motion .title-screen .title span::after{animation-iteration-count:1!important}
+/* 关闭动效 / 系统减少动态：停在静态柔光 */
+html.no-motion .title-screen .title span::before,
+html.no-motion .title-screen .title span::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .title-screen .title span::before,
+  :where(html:not(.soft-motion):not(.full-motion)) .title-screen .title span::after{animation:none!important}
+}
+.title-screen .subtitle,
+.title-screen .hint,
+.title-screen .title-last{text-shadow:0 1px 12px rgba(0,0,0,.75)}
+.title-screen .title-archive{color:#a8a4b6;text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.title-screen .dock-btn{color:#9b97a9}
+.title-screen .dock-btn .i{opacity:.92}
+.title-screen .dock-btn em{opacity:.82;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+.title-screen .btn{text-shadow:0 1px 10px rgba(0,0,0,.6)}

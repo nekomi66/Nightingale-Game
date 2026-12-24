@@ -1,0 +1,182 @@
+/* =========================================================
+   夜莺 · 多语言样式  css/i18n.css
+   ---------------------------------------------------------
+   中文版是「字距排版」：标题 0.34em、正文 0.05em、按钮 0.34em。
+   换成英文后同一套字距会把单词拆得像散落的字母，所以这里只做
+   一件事：**在 html[lang="en"] 下把字距收回正常值**，并换一套
+   拉丁衬线字体。中文（lang="zh-CN"）完全不受影响 —— 所有规则都
+   挂在 html[lang^="en"] 下，等于一份「英文专用的补丁样式」。
+
+   另外两小块：
+     · 语言切换按钮（标题屏 dock / 游戏 HUD / 设置面板分段条）
+     · 英文标题的字号（Nightingale 比「夜莺」长得多，得先收一档）
+   ========================================================= */
+
+/* =========================================================
+   ① 拉丁字体 + 全局字距回收
+   ========================================================= */
+/* v4.8 · 这里原来写死了一套「Iowan / Palatino / Georgia」拉丁衬线，
+   结果把玩家的字体选择整个盖掉 —— 切八套字体，英文部分永远是同一副
+   面孔。改成跟随 --font-family：每套字体包都配了气质相符的拉丁字，
+   Latin 族排在字体栈首位，英文自然会走它。 */
+html[lang^="en"] body{
+  font-family:var(--font-family);
+  letter-spacing:.012em;
+  font-feature-settings:"kern" 1,"liga" 1;
+}
+
+/* 组件里写死的 0.14–0.72em 全部压回 0.02em。
+   选择器权重 (0,1,2) 高于单类名（0,1,0）和「类 + 标签」（0,1,1），
+   所以不用 !important 也能盖住；下面需要保留宽字距的再单独提权重。 */
+html[lang^="en"] body *:not(svg):not(svg *){
+  letter-spacing:.02em;
+  text-indent:0;
+}
+
+/* —— 保留「字距感」的几处：副标题、提示、竖排装饰 —— */
+html[lang^="en"] .subtitle,
+html[lang^="en"] .hint,
+html[lang^="en"] .spl-en,
+html[lang^="en"] .spl-corner,
+html[lang^="en"] .title-archive,
+html[lang^="en"] .ending-end-tag{
+  letter-spacing:.26em;
+  text-indent:.26em;
+}
+
+/* =========================================================
+   ② 标题：Nightingale 比两个字长得多
+   ========================================================= */
+html[lang^="en"] .title{
+  font-size:clamp(34px,8.2vw,64px);
+  letter-spacing:.01em;
+  text-indent:0;
+}
+html[lang^="en"] .title span{
+  letter-spacing:.01em;
+  animation-duration:1.6s;
+}
+html[lang^="en"] .title-wrap{padding:34px 0}
+
+html[lang^="en"] .spl-title{
+  font-size:clamp(30px,7.4vw,58px);
+  letter-spacing:.01em;
+  text-indent:0;
+}
+html[lang^="en"] .spl-tagline{letter-spacing:.06em}
+html[lang^="en"] .spl-enter{letter-spacing:.22em;text-indent:.22em}
+
+/* =========================================================
+   ③ 按钮 / 选项 / 面板头：中文字距是「节奏」，英文只要呼吸
+   ========================================================= */
+html[lang^="en"] .btn{
+  letter-spacing:.14em;
+  text-indent:.14em;
+  font-size:13.5px;
+}
+html[lang^="en"] .btn.small{font-size:11.5px;letter-spacing:.08em;text-indent:.08em}
+html[lang^="en"] .btn.ghost{font-size:12.5px}
+
+html[lang^="en"] .panel-head h2{letter-spacing:.18em;text-indent:.18em;font-size:13.5px}
+html[lang^="en"] .icon-btn{letter-spacing:.1em;font-size:11.5px}
+html[lang^="en"] .setting-label span{letter-spacing:.04em}
+html[lang^="en"] .setting-label b{letter-spacing:.02em}
+html[lang^="en"] .setting-note{letter-spacing:.01em}
+
+html[lang^="en"] .choices .choice,
+html[lang^="en"] .choice{letter-spacing:.04em;text-indent:0}
+
+/* 正文：英文行长更短，行距略收，读起来才不散 */
+html[lang^="en"] .text-flow p{letter-spacing:.01em}
+html[lang^="en"] .text-flow{line-height:1.95}
+
+/* =========================================================
+   ④ 标题屏 dock（七个入口，英文标签更长）
+   ========================================================= */
+html[lang^="en"] .title-dock{max-width:min(470px,100%)}
+html[lang^="en"] .dock-btn{
+  font-size:8px;
+  letter-spacing:.02em;
+  text-indent:0;
+}
+html[lang^="en"] .dock-btn span{white-space:nowrap}
+html[lang^="en"] .dock-btn em{font-size:8px}
+
+/* =========================================================
+   ⑤ 语言切换按钮
+   ---------------------------------------------------------
+   三处入口共用一套「分段条」外观：
+     标题屏 dock 里一枚（lang-dock）
+     游戏 HUD 里一枚图标（icon-btn，沿用原样式）
+     设置 › 系统 里一枚两段（lang-seg）
+   ========================================================= */
+.lang-seg{display:flex;gap:8px;width:100%}
+.lang-seg .btn{
+  flex:1 1 0;
+  width:auto;
+  margin:0;
+  padding:10px 8px;
+  opacity:.62;
+  letter-spacing:.08em;
+  text-indent:.08em;
+}
+.lang-seg .btn.on{
+  opacity:1;
+  border-color:var(--gold-deep);
+  color:var(--gold);
+  background:var(--accent-a10);
+  box-shadow:inset 0 0 18px var(--accent-a06);
+}
+.lang-seg .btn.on::after{
+  content:'';
+  position:absolute;
+  left:50%;bottom:5px;
+  width:14px;height:1px;
+  transform:translateX(-50%);
+  background:var(--gold);
+  opacity:.6;
+}
+
+/* HUD 里的语言图标：和「回看 / 菜单」同尺寸，切完语言闪一下 */
+.hud .icon-btn[data-act="lang"]{position:relative}
+.hud .icon-btn[data-act="lang"] .i{vertical-align:-2px}
+
+/* =========================================================
+   ⑥ 英文下的几个「一行放不下」的收口
+   ========================================================= */
+html[lang^="en"] .title-actions .btn{min-width:220px}
+html[lang^="en"] .ending-actions .btn{min-width:180px}
+html[lang^="en"] .set-summary{letter-spacing:.02em}
+html[lang^="en"] .set-summary .sum b{letter-spacing:.02em}
+html[lang^="en"] .notice-poem{letter-spacing:.12em;text-indent:.12em;font-size:15px}
+html[lang^="en"] .notice-p{letter-spacing:.01em}
+html[lang^="en"] .loading-quote{letter-spacing:.14em;text-indent:.14em}
+html[lang^="en"] .loading-kicker{letter-spacing:.34em;text-indent:.34em}
+html[lang^="en"] .loading-text{letter-spacing:.26em;text-indent:.26em}
+html[lang^="en"] .credits{letter-spacing:.1em}
+
+/* =========================================================
+   ⑦ 标题页顶部那条「档案」：英文更长，收字号、收间距
+   ========================================================= */
+html[lang^="en"] .title-archive{
+  font-size:9px;
+  letter-spacing:.06em;
+  gap:8px;
+  padding:7px 14px;
+}
+html[lang^="en"] .title-archive .bar{width:24px}
+
+/* 「上次停在」那句：中文用「」引，英文改用引号 */
+html[lang^="en"] .title-last .where{letter-spacing:.18em;text-indent:.18em}
+html[lang^="en"] .title-last .quote::before{content:'“'}
+html[lang^="en"] .title-last .quote::after{content:'”'}
+
+/* 结局页：英文的 END 标签与小标题 */
+html[lang^="en"] .ending-name{letter-spacing:.08em;text-indent:0;font-size:clamp(26px,7vw,38px)}
+html[lang^="en"] .ending-stats span{letter-spacing:.06em}
+html[lang^="en"] .ending-progress{letter-spacing:.12em;text-indent:.12em}
+
+/* 存档 / 成就 / 回忆卡片：中文的「两字节奏」在英文里显得更空，收一点 */
+html[lang^="en"] .save-card .card-title,
+html[lang^="en"] .ach-name,
+html[lang^="en"] .night-name{letter-spacing:.02em}

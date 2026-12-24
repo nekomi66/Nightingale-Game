@@ -1,0 +1,494 @@
+/* =========================================================
+   《夜莺》· v11.2  一镜到底 / 选项复出 / 零散补齐
+   ---------------------------------------------------------
+   这一层只做三件事，全部是「加在没动画的地方」，不覆盖已有动效：
+
+     ① 一镜到底：两片永不重置的光雾（96s / 168s），标题页、正文、
+        面板底下都是同一片空气在动 —— 换节点不换镜头。
+        换节点时它还会朝反方向推 7px（换夜 26px），2.8s 归位，
+        像镜头跟着文字走，而不是一页一页切。
+
+     ② 选项复出：关掉面板、从回看里退回来的时候，选项重新浮一次。
+
+     ③ 零散补齐：进度条、正文侧栏、结局页的小件、正文页顶栏。
+   ========================================================= */
+
+/* ---------- ① 一镜到底的两片光 ---------- */
+.ng-take,
+.ng-take-2{
+  position:fixed;inset:-14%;z-index:2;pointer-events:none;
+  mix-blend-mode:screen;will-change:transform;
+  transform:translate3d(var(--ng-cam-x, 0px), var(--ng-cam-y, 0px), 0);
+  transition:transform 2.8s cubic-bezier(.22,.61,.36,1);
+}
+.ng-take{opacity:.55}
+.ng-take-2{opacity:.32;transition-duration:3.6s}
+
+.ng-take::before,
+.ng-take-2::before{
+  content:'';position:absolute;inset:0;display:block;
+}
+.ng-take::before{
+  background:
+    radial-gradient(46% 38% at 30% 26%, var(--ambient-a, rgba(98,150,158,.16)), transparent 70%),
+    radial-gradient(40% 34% at 72% 74%, var(--ambient-b, rgba(232,201,154,.10)), transparent 72%);
+  animation:ngTakeA 96s ease-in-out infinite alternate;
+}
+.ng-take-2::before{
+  background:
+    radial-gradient(52% 44% at 66% 32%, rgba(120,150,200,.10), transparent 74%),
+    radial-gradient(44% 40% at 24% 78%, rgba(200,150,120,.07), transparent 72%);
+  animation:ngTakeB 168s ease-in-out infinite alternate;
+}
+@keyframes ngTakeA{
+  from{transform:translate3d(-1.4%, -0.9%, 0) scale(1.03)}
+  to  {transform:translate3d(1.5%, 1.1%, 0) scale(1.07)}
+}
+@keyframes ngTakeB{
+  from{transform:translate3d(1.2%, 0.8%, 0) scale(1.06) rotate(.4deg)}
+  to  {transform:translate3d(-1.6%, -1.2%, 0) scale(1.02) rotate(-.4deg)}
+}
+
+/* 换夜：镜头拉远一点（class 由 render 挂 1.4s） */
+html.ng-take-wide .ng-take{transform:translate3d(var(--ng-cam-x, 0px), calc(var(--ng-cam-y, 0px) - 1%), 0) scale(1.03)}
+html.ng-take-wide .ng-take-2{transform:translate3d(var(--ng-cam-x, 0px), calc(var(--ng-cam-y, 0px) + 1%), 0) scale(.99)}
+
+/* 手机 / WebView：混合模式在这类 GPU 上很贵（项目里其它全屏层早就改回 normal 了），
+   这里跟着同一条纪律走 —— 光还在，只是不再走 screen 混合，两层合并成一层弱光 */
+html[data-render="mobile"] .ng-take,
+html[data-render="mobile"] .ng-take-2{mix-blend-mode:normal;opacity:.3}
+html[data-render="mobile"] .ng-take-2{opacity:.16}
+
+/* ---------- ② 选项复出 ---------- */
+@keyframes ngChoiceIn{
+  0%  {opacity:0;transform:translateY(14px) scale(.99);filter:blur(5px)}
+  60% {opacity:1;filter:blur(0)}
+  100%{opacity:1;transform:none;filter:none}
+}
+.choices.ng-choices-in .choice{
+  animation:ngChoiceIn .54s cubic-bezier(.22,.61,.36,1) both;
+  animation-delay:calc(min(var(--i, 0) * 65ms, 260ms));
+}
+/* 关动效 / 减少动态：一句都不补 */
+@media (prefers-reduced-motion:reduce){
+  .ng-take::before,.ng-take-2::before{animation:none}
+  .choices.ng-choices-in .choice{animation:none}
+}
+html[data-fx="off"] .ng-take,
+html[data-fx="off"] .ng-take-2{display:none}
+
+/* ---------- ③ 零散补齐 ---------- */
+
+/* 进度条：数字跳的时候，条是「长过去」的，不是「跳过去」的 */
+.ng-read-progress i,
+.side-prog span,
+.side-bar span,
+.end-progress i,
+.ending-progress i{transition:width .85s cubic-bezier(.22,.61,.36,1)}
+
+/* 正文页两侧栏：每次重建轻轻贴边进来（只一次，不循环） */
+@keyframes ngSideIn{from{opacity:0;transform:translateX(var(--ng-side-dir, -8px))}to{opacity:1;transform:none}}
+.game-side{animation:ngSideIn .8s cubic-bezier(.22,.61,.36,1) backwards}
+.game-side.side-right{--ng-side-dir:8px}
+
+/* 正文页顶栏：跟着第一句一起落下 */
+@keyframes ngHudIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.game-screen .hud{animation:ngHudIn .62s cubic-bezier(.22,.61,.36,1) backwards}
+
+/* 结局页：符号先亮，名字后到，后记最后 —— 三拍，不是整块 */
+@keyframes ngEndSym{
+  0%{opacity:0;transform:scale(.9);filter:blur(6px)}
+  55%{opacity:1;filter:blur(0)}
+  100%{opacity:1;transform:none;filter:none}}
+.ending-screen .ending-symbol{animation:ngEndSym .9s cubic-bezier(.22,.61,.36,1) backwards}
+.ending-screen .ending-name{animation:ngFadeUp .7s cubic-bezier(.22,.61,.36,1) .18s backwards}
+.ending-screen .ending-rule{animation:ngFadeIn .8s ease .3s backwards}
+.ending-screen .ending-actions .btn{animation:ngFadeUp .6s ease backwards;animation-delay:calc(.45s + var(--i, 0) * .07s)}
+
+/* 面板：内层已有入场，这里给遮罩一层极慢的呼吸，玻璃才不像贴图 */
+@keyframes ngVeilBreath{0%,100%{opacity:1}50%{opacity:.94}}
+.panel .panel-veil{animation:ngVeilBreath 9s ease-in-out infinite}
+
+@media (prefers-reduced-motion:reduce){
+  .game-side,.game-screen .hud,
+  .ending-screen .ending-symbol,.ending-screen .ending-name,
+  .ending-screen .ending-rule,.ending-screen .ending-actions .btn,
+  .panel .panel-veil{animation:none}
+}
+
+/* =========================================================
+   v11.3 · 故事侧新字段的落地面
+   （again 第二遍 / [[线索]] 残缺 / 沉默选项 / 遗忘 / 身上带着的东西）
+   ========================================================= */
+
+/* 读不全的那几个字：不是空白，是一块压平的字 —— 你知道那儿有东西 */
+.ng-blank{
+  color:var(--ink-dim);opacity:.5;
+  font-family:ui-monospace,"SF Mono",monospace;
+  letter-spacing:-.06em;
+  cursor:help;
+  -webkit-user-select:none;user-select:none;
+}
+
+/* 沉默的选项：一排虚线，字很淡，像一个没说完的句子 */
+.choice.silent{
+  border-color:rgba(255,255,255,.10);
+  background:transparent;
+  justify-content:center;
+}
+.choice.silent .silent-text{
+  color:var(--ink-dim);opacity:.72;
+  letter-spacing:.24em;font-size:.92em;
+}
+.choice.silent:hover .silent-text,
+.choice.silent:active .silent-text{opacity:1}
+/* 按下去之后那 2.5 秒：按钮定住，只剩一点呼吸，像话没出口 */
+.choice.is-waiting{
+  opacity:.55;pointer-events:none;
+  animation:ngSilentHold 2.5s ease-in-out both;
+}
+@keyframes ngSilentHold{0%{opacity:.55}70%{opacity:.32}100%{opacity:.32}}
+
+/* 忘掉：一枚不起眼的小按钮，悬停才显形（触屏上一直在） */
+.clue-forget{
+  align-self:flex-start;
+  margin-top:8px;padding:0;
+  border:0;background:none;cursor:pointer;
+  color:var(--ink-dim);opacity:0;
+  font-family:inherit;font-size:10.5px;letter-spacing:.22em;
+  transition:opacity .35s ease,color .35s ease;
+}
+.clue:hover .clue-forget{opacity:.55}
+.clue-forget:hover{opacity:1;color:#c98f8f}
+@media (hover:none){ .clue-forget{opacity:.4} }
+
+/* 已忘掉的那些：单独一块，灰、静、不吓人 */
+.ng-forgot{
+  margin-top:26px;padding-top:18px;
+  border-top:1px solid rgba(255,255,255,.06);
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+}
+.ng-forgot__head{
+  width:100%;font-size:10.5px;letter-spacing:.24em;color:var(--ink-dim);opacity:.7;
+}
+.ng-forgot__tag{
+  padding:4px 10px;border:1px dashed rgba(255,255,255,.12);border-radius:999px;
+  font-size:11px;color:var(--ink-dim);opacity:.55;letter-spacing:.12em;
+}
+.ng-forgot .btn{margin-top:6px}
+.ng-forgot__note{
+  width:100%;margin:2px 0 0;font-size:10.5px;line-height:1.9;
+  color:var(--ink-dim);opacity:.5;letter-spacing:.08em;
+}
+
+/* 身上还带着：不是这一篇的东西，字比线索小一档 */
+.ng-carry{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin:14px 0 4px;padding:10px 14px;
+  border:1px solid rgba(255,255,255,.05);border-radius:var(--radius-sm);
+  background:rgba(255,255,255,.012);
+  animation:ngFadeUp .7s cubic-bezier(.22,.61,.36,1) backwards;
+}
+.ng-carry__label{
+  font-size:10px;letter-spacing:.26em;color:var(--ink-dim);opacity:.62;
+}
+.ng-carry__item{
+  font-size:11.5px;letter-spacing:.14em;color:var(--ink);opacity:.86;
+}
+.ng-carry__item em{
+  font-style:normal;margin-left:6px;
+  font-size:9.5px;color:var(--ink-dim);opacity:.6;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .choice.is-waiting,.ng-carry{animation:none}
+}
+
+/* =========================================================
+   v11.5 · 正文里的高亮字段（.hl-*）
+   ---------------------------------------------------------
+   01-title.css 已经给了六种高亮：大小 / 颜色 / 循环呼吸。
+   这里补上它缺的两样：**字体** 和 **出现的那一下**。
+
+   语义对照（作者按这个选，别按好看选）：
+     .hl-loud     喊出来 / 顶点 / 终于         → 海报体，涨一下再落定
+     .hl-warm     温柔 / 光 / 在一起           → 圆体，先亮一下
+     .hl-cold     时间 / 数字 / 编号 / 事实     → 等宽体，从雾里清楚
+     .hl-soft     自我否定 / 没说出口 / 空      → 楷体，缩小、淡入
+     .hl-fade     记忆 / 味道 / 远去的声音      → 仿宋，从模糊里浮出来
+     .hl-shatter  崩溃 / 断裂 / 喊不出来        → 海报体，色差炸一下
+     .hl-hand     手写的 / 便条 / 名字          → 毛笔体
+     .hl-echo     重复 / 回声 / 别人的话        → 宋体，拉开字距
+     .hl-num      具体数字 / 时刻 / 金额        → 等宽等宽数字，不跳
+
+   全部只动 transform / opacity / filter / 字体 —— 不碰 .tw 的透明度，
+   所以逐字打字机照旧，一个字都不会卡。
+   ========================================================= */
+
+/* 基础高亮：不指定字体时跟随正文 */
+.hl{font-family:inherit}
+
+/* —— 喊出来 —— */
+.hl-loud{
+  font-family:"NG poster","NG hei",var(--font-family);
+  font-size:1.26em;letter-spacing:.06em;
+  animation:hlLoudIn .62s cubic-bezier(.22,.61,.36,1) both,
+            hlLoud 6.5s ease-in-out .62s infinite;
+}
+@keyframes hlLoudIn{
+  0%{opacity:0;transform:scale(1.16)}
+  58%{opacity:1;transform:scale(.985)}
+  100%{opacity:1;transform:scale(1)}
+}
+
+/* —— 温柔 —— */
+.hl-warm{
+  font-family:"NG round","NG kai",var(--font-family);
+  font-size:1.04em;
+  animation:hlWarmIn .9s cubic-bezier(.22,.61,.36,1) both,
+            hlWarm 7.5s ease-in-out .9s infinite;
+}
+@keyframes hlWarmIn{
+  0%{opacity:0;filter:brightness(1.7) blur(2px)}
+  60%{opacity:1;filter:brightness(1.05) blur(0)}
+  100%{opacity:.86;filter:none}
+}
+
+/* —— 事实 / 数字 —— */
+.hl-cold{
+  font-family:"NG mono","NG hei",ui-monospace,monospace;
+  font-size:.9em;
+  animation:hlColdIn .8s cubic-bezier(.22,.61,.36,1) both;
+}
+@keyframes hlColdIn{
+  0%{opacity:0;filter:blur(3px)}
+  100%{opacity:1;filter:blur(0)}
+}
+
+/* —— 自我否定 —— */
+.hl-soft{
+  font-family:"NG kai","NG song",var(--font-family);
+  font-size:.84em;
+  animation:hlSoftIn .95s cubic-bezier(.22,.61,.36,1) both;
+}
+@keyframes hlSoftIn{
+  0%{opacity:0;filter:blur(2px);transform:scale(1.03)}
+  100%{opacity:1;filter:blur(0);transform:none}
+}
+
+/* —— 记忆 / 褪色 —— */
+.hl-fade{
+  font-family:"NG fang","NG song",var(--font-family);
+  font-size:.95em;
+  animation:hlFadeIn 1.15s cubic-bezier(.22,.61,.36,1) both,
+            hlFade 9s ease-in-out 1.15s infinite;
+}
+@keyframes hlFadeIn{
+  0%{opacity:0;filter:blur(4px)}
+  70%{opacity:.78;filter:blur(.5px)}
+  100%{opacity:.72;filter:blur(.35px)}
+}
+
+/* —— 碎裂 —— */
+.hl-shatter{
+  font-family:"NG poster","NG hei",var(--font-family);
+  animation:hlShatterIn .52s steps(4,end) both,
+            hlTremor 5.6s steps(1,end) .52s infinite;
+}
+@keyframes hlShatterIn{
+  0%{opacity:0;text-shadow:3px 0 rgba(232,201,154,.5),-3px 0 rgba(126,158,196,.45)}
+  60%{opacity:1;text-shadow:1px 0 rgba(232,201,154,.34),-1px 0 rgba(126,158,196,.30)}
+  100%{opacity:1}
+}
+
+/* —— 新加三种：手写 / 回声 / 数字 —— */
+.hl-hand{
+  font-family:"NG brush","NG kai",var(--font-family);
+  font-size:1.06em;letter-spacing:.02em;
+  color:var(--gold);
+  text-shadow:0 0 12px var(--accent-a35);
+}
+.hl-echo{
+  font-family:"NG song","NG fang",var(--font-family);
+  font-size:.9em;letter-spacing:.22em;opacity:.6;
+}
+.hl-num{
+  font-family:"NG mono","NG hei",ui-monospace,monospace;
+  font-size:.94em;letter-spacing:.06em;
+  font-variant-numeric:tabular-nums;
+}
+
+/* 关动效：保留字体 / 大小 / 颜色 / 字距的差异，只是不再动 */
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .hl-loud,
+  :where(html:not(.soft-motion):not(.full-motion)) .hl-warm,
+  :where(html:not(.soft-motion):not(.full-motion)) .hl-soft,
+  :where(html:not(.soft-motion):not(.full-motion)) .hl-cold,
+  :where(html:not(.soft-motion):not(.full-motion)) .hl-fade,
+  :where(html:not(.soft-motion):not(.full-motion)) .hl-shatter{animation:none}
+}
+html.soft-motion .hl-loud,
+html.soft-motion .hl-warm,
+html.soft-motion .hl-soft,
+html.soft-motion .hl-cold,
+html.soft-motion .hl-fade,
+html.soft-motion .hl-shatter{animation:none}
+html[data-fx="off"] .hl-loud,
+html[data-fx="off"] .hl-warm,
+html[data-fx="off"] .hl-soft,
+html[data-fx="off"] .hl-cold,
+html[data-fx="off"] .hl-fade,
+html[data-fx="off"] .hl-shatter{animation:none}
+
+/* =========================================================
+   v11.6 · 表 / 词条卡 / 「问了几次」
+   ========================================================= */
+
+/* —— 表：氧气、电量、剩下的时间 —— */
+.meter{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:10.5px;letter-spacing:.16em;color:var(--ink-dim);
+  -webkit-user-select:none;user-select:none;
+}
+.meter__bar{
+  position:relative;width:54px;height:2px;border-radius:2px;
+  background:rgba(255,255,255,.10);overflow:hidden;
+}
+.meter__bar i{
+  display:block;height:100%;background:var(--ec);
+  transition:width .8s cubic-bezier(.22,.61,.36,1);
+}
+.meter__v{color:var(--ec);font-weight:400;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.meter.low .meter__name,
+.meter.low .meter__v{color:#d08a7a}
+.meter.low .meter__bar i{background:#d08a7a;animation:meterPulse 2.2s ease-in-out infinite}
+@keyframes meterPulse{0%,100%{opacity:1}50%{opacity:.42}}
+
+/* —— 词条卡：正文里 {{gauge}} —— */
+.ng-term{
+  position:relative;cursor:help;
+  border-bottom:1px dashed var(--accent-a35);
+  padding-bottom:.5px;
+  outline:none;
+}
+.ng-term__c{
+  position:absolute;left:0;bottom:145%;z-index:60;
+  width:max-content;max-width:240px;
+  padding:10px 13px;
+  border:1px solid var(--line);border-left:2px solid var(--ec);
+  border-radius:var(--radius-sm);
+  background:var(--panel-bg, var(--bg));
+  color:var(--ink);font-size:12px;line-height:1.9;letter-spacing:.06em;
+  opacity:0;transform:translateY(4px);pointer-events:none;
+  transition:opacity .28s ease,transform .28s ease;
+  box-shadow:0 10px 34px rgba(0,0,0,.52);
+}
+.ng-term:hover .ng-term__c,
+.ng-term:focus .ng-term__c,
+.ng-term:active .ng-term__c{opacity:1;transform:none}
+
+/* —— 结局页：问了几次 —— */
+.ending-ask{
+  font-size:11px;letter-spacing:.22em;color:var(--ink-dim);opacity:.62;
+  margin:8px 0 10px;text-align:center;
+}
+.ending-ask b{color:var(--gold);font-weight:400;margin:0 4px}
+
+@media (prefers-reduced-motion:reduce){
+  .meter.low .meter__bar i{animation:none}
+}
+
+/* =========================================================
+   v11.7 · 脚印 / 章节扉页 / 存档一句话 / 结局并排
+   ========================================================= */
+
+/* —— 这一夜的脚印：结局页 —— */
+.trail{margin:22px 0 6px;max-width:520px;text-align:left}
+.trail__head{
+  font-size:10px;letter-spacing:.28em;color:var(--ink-dim);opacity:.55;
+  margin-bottom:10px;
+}
+.trail__i{border-top:1px solid rgba(255,255,255,.045)}
+.trail__i:last-child{border-bottom:1px solid rgba(255,255,255,.045)}
+.trail__i summary{
+  list-style:none;cursor:pointer;
+  display:flex;align-items:baseline;gap:10px;
+  padding:7px 2px;
+  font-size:12.5px;line-height:1.9;color:var(--ink-dim);
+  transition:color .3s ease;
+}
+.trail__i summary::-webkit-details-marker{display:none}
+.trail__i summary:hover{color:var(--ink)}
+.trail__n{
+  font-family:ui-monospace,"SF Mono",monospace;
+  font-size:9.5px;letter-spacing:.1em;color:var(--gold-deep);opacity:.7;
+  flex:0 0 auto;
+}
+.trail__i p{
+  margin:0 0 10px 26px;font-size:12.5px;line-height:2;
+  color:var(--ink);opacity:.72;
+}
+.trail__i[open] summary{color:var(--ink)}
+
+/* —— 章节扉页 —— */
+.chapter-card{
+  position:fixed;inset:0;z-index:60;
+  display:flex;align-items:center;justify-content:center;
+  background:
+    radial-gradient(60% 42% at 50% 46%, rgba(255,255,255,.03), transparent 70%),
+    var(--bg);
+  cursor:pointer;
+  animation:chapterIn .7s cubic-bezier(.22,.61,.36,1) both;
+}
+@keyframes chapterIn{from{opacity:0}to{opacity:1}}
+.chapter-card.out{animation:chapterOut .7s ease both}
+@keyframes chapterOut{from{opacity:1}to{opacity:0}}
+.chapter-card__inner{text-align:center;padding:0 32px;max-width:520px}
+.chapter-card__no{
+  font-size:10px;letter-spacing:.42em;color:var(--ink-dim);opacity:.55;
+  margin-bottom:18px;text-transform:uppercase;
+}
+.chapter-card__name{
+  margin:0 0 16px;font-weight:400;
+  font-size:clamp(26px,4.2vmin,44px);letter-spacing:.26em;text-indent:.26em;
+  color:var(--ink);
+  text-shadow:0 0 34px var(--accent-a22);
+  animation:ngFadeUp .9s cubic-bezier(.22,.61,.36,1) .12s both;
+}
+.chapter-card__desc{
+  margin:0;font-size:13px;line-height:2.1;letter-spacing:.14em;
+  color:var(--ink-dim);opacity:.8;
+  animation:ngFadeUp .9s cubic-bezier(.22,.61,.36,1) .3s both;
+}
+
+/* —— 存档卡：你停在这一句 —— */
+.save-card__line{
+  margin:6px 0 0;font-size:11px;line-height:1.9;letter-spacing:.1em;
+  color:var(--ink-dim);opacity:.62;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+
+/* —— 结局并排：记忆面板从长列表改成卡片墙 —— */
+.mem-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(228px, 1fr));
+  gap:10px;
+}
+.mem-list .end-item{
+  border:1px solid rgba(255,255,255,.055);
+  border-radius:var(--radius-sm);
+  padding:14px 14px;
+  background:linear-gradient(180deg, rgba(255,255,255,.016), rgba(255,255,255,.006));
+  transition:border-color .35s ease, background .35s ease, transform .35s ease;
+}
+.mem-list .end-item:hover{
+  border-color:var(--accent-a22);
+  transform:translateY(-1px);
+}
+.mem-list .end-item.open{grid-column:1 / -1}
+.mem-list .end-detail{display:block;margin-top:6px}
+
+@media (prefers-reduced-motion:reduce){
+  .chapter-card,.chapter-card__name,.chapter-card__desc{animation:none}
+  .mem-list .end-item:hover{transform:none}
+}

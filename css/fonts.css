@@ -1,0 +1,157 @@
+/* =========================================================
+   夜莺 · 预制字体  css/fonts.css
+   ---------------------------------------------------------
+   八套方案，每套 = 一款中文 + 一款配对的西文。
+   全部开源 / 免费可商用，来源与许可证见 docs/字体清单.md。
+
+   加载策略
+     @font-face 只是声明，浏览器不会预下载；
+     只有当 --font-family 真正命中某一族时，才去取那个 woff2。
+     所以八套全写进来，玩家实际只下载自己选中的那套。
+
+   命名
+     中文族 "NG <id>"        西文族 "NG <id> Latin"
+     正文链里西文在前、中文在后：英文走西文，汉字回落中文。
+   ========================================================= */
+
+/* ---------- 01 文楷 · 霞鹜文楷 + EB Garamond ---------- */
+@font-face{font-family:"NG kai";src:url("../fonts/kai-zh.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"NG kai Latin";src:url("../fonts/kai-latin.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* ---------- 02 宋雅 · 思源宋体 + Cormorant Garamond ---------- */
+@font-face{font-family:"NG song";src:url("../fonts/song-zh.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"NG song Latin";src:url("../fonts/song-latin.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* ---------- 03 墨黑 · 思源黑体 + Inter ---------- */
+@font-face{font-family:"NG hei";src:url("../fonts/hei-zh.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"NG hei Latin";src:url("../fonts/hei-latin.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* ---------- 04 海报 · 得意黑 + Space Grotesk ---------- */
+@font-face{font-family:"NG poster";src:url("../fonts/poster-zh.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;size-adjust:96%}
+@font-face{font-family:"NG poster Latin";src:url("../fonts/poster-latin.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* ---------- 05 旧稿 · 朱雀仿宋 + Lora ---------- */
+@font-face{font-family:"NG fang";src:url("../fonts/fang-zh.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"NG fang Latin";src:url("../fonts/fang-latin.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* ---------- 06 圆光 · 站酷快乐体 + Nunito ---------- */
+@font-face{font-family:"NG round";src:url("../fonts/round-zh.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;size-adjust:104%}
+@font-face{font-family:"NG round Latin";src:url("../fonts/round-latin.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* ---------- 07 手记 · 马善政毛笔楷书 + Caveat ---------- */
+@font-face{font-family:"NG brush";src:url("../fonts/brush-zh.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"NG brush Latin";src:url("../fonts/brush-latin.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+/* ---------- 08 打字机 · 更纱等距黑 + JetBrains Mono ---------- */
+@font-face{font-family:"NG mono";src:url("../fonts/mono-zh.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"NG mono Latin";src:url("../fonts/mono-latin.woff2") format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+
+
+/* ---------- 补字层 · 只覆盖八套字体真正缺的 58 个码位 ----------
+   来源：从 Noto Serif/Sans CJK SC（SIL OFL）子集出来的 5KB 小文件。
+   为什么需要：八套字体各自只带 ~3970 字形，`鹜` `坨` `摁` 这类字、
+   以及 `→ ‹ › ▍ ● ★` 这些符号并不在里面。以前靠系统 fallback 撞运气，
+   撞不到就是方块 / 空白 —— 也就是「有些字就是不显示」。
+   unicode-range 精确到码位，别的字一律不经过这里，字体方案不受影响。 */
+@font-face{font-family:"NG gap Serif";src:url("../fonts/gap-serif.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+2010,U+2015,U+2039-203A,U+2190,U+2192,U+2194,U+21C4-21C5,U+2212,U+2229,U+2248,U+2260-2261,U+2264-2265,U+2307,U+2312,U+2318,U+2460-2468,U+24DE,U+2500,U+2514,U+251C,U+2581-2588,U+258D,U+25C6,U+25C9,U+25CF,U+2600,U+2602,U+2605,U+260E,U+266A,U+26A0,U+2713,U+5768,U+6441,U+9E5C,U+FF1C-FF1E,U+FF5C}
+@font-face{font-family:"NG gap Sans";src:url("../fonts/gap-sans.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap;unicode-range:U+2010,U+2015,U+2039-203A,U+2190,U+2192,U+2194,U+21C4-21C5,U+2212,U+2229,U+2248,U+2260-2261,U+2264-2265,U+2307,U+2312,U+2318,U+2460-2468,U+24DE,U+2500,U+2514,U+251C,U+2581-2588,U+258D,U+25C6,U+25C9,U+25CF,U+2600,U+2602,U+2605,U+260E,U+266A,U+26A0,U+2713,U+5768,U+6441,U+9E5C,U+FF1C-FF1E,U+FF5C}
+
+/* =========================================================
+   方案 → 字体栈
+   ---------------------------------------------------------
+   末尾都留系统字体兜底：woff2 还没下来、或老浏览器不认 woff2 时，
+   先按系统字显示，不会出现空白。
+   海报套的正文故意不用得意黑（它只有斜体、长段落会累），
+   改成「标题得意黑 + 正文思源黑」，这是八套里唯一中西文分家的。
+   ========================================================= */
+
+html[data-font="kai"]{
+  --font-family:"NG gap Serif","NG kai Latin","NG kai","LXGW WenKai","Kaiti SC",KaiTi,"Songti SC","Noto Serif CJK SC","Source Han Serif SC","Noto Sans CJK SC","Source Han Sans SC","Droid Sans Fallback",serif,sans-serif;
+}
+html[data-font="song"]{
+  --font-family:"NG gap Serif","NG song Latin","NG song","Source Han Serif SC","Noto Serif SC","Songti SC",STSong,SimSun,"Noto Serif CJK SC","Source Han Serif SC","Noto Sans CJK SC","Source Han Sans SC","Droid Sans Fallback",serif,sans-serif;
+}
+html[data-font="hei"]{
+  --font-family:"NG gap Sans","NG hei Latin","NG hei","Source Han Sans SC","Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","HarmonyOS Sans SC","Droid Sans Fallback",sans-serif;
+}
+html[data-font="poster"]{
+  --font-family:"NG gap Sans","NG poster Latin","NG hei","Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","HarmonyOS Sans SC","Droid Sans Fallback",sans-serif;
+}
+html[data-font="fang"]{
+  --font-family:"NG gap Serif","NG fang Latin","NG fang","FangSong","STFangsong","Songti SC","Noto Serif CJK SC","Source Han Serif SC","Noto Sans CJK SC","Source Han Sans SC","Droid Sans Fallback",serif,sans-serif;
+}
+html[data-font="round"]{
+  --font-family:"NG gap Sans","NG round Latin","NG round","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","HarmonyOS Sans SC","Droid Sans Fallback",sans-serif;
+}
+html[data-font="brush"]{
+  --font-family:"NG gap Serif","NG brush Latin","NG brush","Kaiti SC",KaiTi,"STKaiti","Noto Serif CJK SC","Source Han Serif SC","Noto Sans CJK SC","Source Han Sans SC","Droid Sans Fallback",serif,sans-serif;
+}
+html[data-font="mono"]{
+  --font-family:"NG gap Sans","NG mono Latin","NG mono","Sarasa Mono SC","Menlo","Noto Sans Mono CJK SC","Noto Sans CJK SC","Droid Sans Fallback",monospace,sans-serif;
+}
+
+/* 海报套：标题单独换得意黑。字距收紧一点——斜切字面本来就宽，
+   不收紧标题在窄屏会换行。 */
+html[data-font="poster"] .title,
+html[data-font="poster"] .title-wrap{
+  font-family:"NG poster","NG hei","Source Han Sans SC","PingFang SC","Noto Sans CJK SC","Source Han Sans SC","HarmonyOS Sans SC","Droid Sans Fallback",sans-serif;
+  letter-spacing:.02em;
+}
+/* 得意黑只有 oblique 一个字重，浏览器再合成粗体会糊，锁死 400 */
+html[data-font="poster"] .title{font-weight:400}
+
+/* 手记套：毛笔字面偏小，正文略放大一点，标题反而要收，避免太飘 */
+html[data-font="brush"] .title{letter-spacing:.06em}
+
+/* =========================================================
+   设置面板 · 字体选择网格
+   ---------------------------------------------------------
+   一张卡就是一套方案：上面用它自己的字形写「夜莺 Aa」，
+   下面标方案名与气质标签（楷 / 宋 / 黑 / 斜 / 仿 / 圆 / 笔 / 码）。
+   样张的字体由 .font-card__sample[data-font] 单独指定——
+   卡片在 html[data-font] 之下，不能直接吃那条规则。
+   ========================================================= */
+.font-row .font-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;margin-top:2px;
+}
+.font-card{
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:11px 6px 9px;border:1px solid rgba(255,255,255,.07);
+  border-radius:var(--radius-sm);background:rgba(255,255,255,.012);
+  color:var(--ink-dim);cursor:pointer;
+  -webkit-appearance:none;appearance:none;font-family:var(--font-family);
+  transition:border-color .35s ease,background .35s ease,color .35s ease,transform .18s ease;
+}
+.font-card:active{transform:scale(.985)}
+.font-card__sample{
+  display:block;font-size:22px;line-height:1.2;color:var(--ink);
+  letter-spacing:.02em;white-space:nowrap;
+}
+.font-card__meta{display:flex;flex-direction:column;align-items:center;gap:1px}
+.font-card__meta b{font-weight:400;font-size:11px;letter-spacing:.22em;text-indent:.22em;color:var(--ink-dim)}
+.font-card__meta em{font-style:normal;font-size:9px;letter-spacing:.14em;opacity:.5}
+.font-card.active{
+  border-color:var(--accent-a35,rgba(232,201,154,.35));
+  background:var(--accent-a06,rgba(232,201,154,.06));
+}
+.font-card.active .font-card__meta b{color:var(--gold)}
+.font-card.active::after{
+  content:'';position:absolute;top:6px;right:6px;width:4px;height:4px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 6px var(--gold);opacity:.9;
+}
+
+/* 样张：每套用自己的字形 */
+.font-card__sample[data-font="kai"]{font-family:"NG kai Latin","NG kai","Kaiti SC","Noto Serif CJK SC","Droid Sans Fallback",serif,sans-serif}
+.font-card__sample[data-font="song"]{font-family:"NG song Latin","NG song","Songti SC","Noto Serif CJK SC","Droid Sans Fallback",serif,sans-serif}
+.font-card__sample[data-font="hei"]{font-family:"NG hei Latin","NG hei","PingFang SC","Noto Sans CJK SC","Droid Sans Fallback",sans-serif}
+.font-card__sample[data-font="poster"]{font-family:"NG poster","NG hei","PingFang SC","Noto Sans CJK SC","Droid Sans Fallback",sans-serif}
+.font-card__sample[data-font="fang"]{font-family:"NG fang Latin","NG fang","FangSong","Noto Serif CJK SC","Droid Sans Fallback",serif,sans-serif}
+.font-card__sample[data-font="round"]{font-family:"NG round Latin","NG round","PingFang SC","Noto Sans CJK SC","Droid Sans Fallback",sans-serif}
+.font-card__sample[data-font="brush"]{font-family:"NG brush Latin","NG brush","Kaiti SC","Noto Serif CJK SC","Droid Sans Fallback",serif,sans-serif}
+.font-card__sample[data-font="mono"]{font-family:"NG mono Latin","NG mono","Sarasa Mono SC","Noto Sans CJK SC","Droid Sans Fallback",monospace,sans-serif}
+
+/* 窄屏（≤340px）缩一档样张字号，避免「夜莺 Aa」被卡片裁掉 */
+@media (max-width:340px){
+  .font-card__sample{font-size:19px}
+}

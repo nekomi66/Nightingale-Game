@@ -1,0 +1,392 @@
+/* =========================================================
+   《夜莺》· 08-lantern.css  ·  视觉与动效增强层
+   ---------------------------------------------------------
+   全部以 nglx- 前缀命名，不与既有 161 个 keyframes 冲突。
+   100 项动画/视觉增强，逐条编号，方便核对。
+
+   门禁（与全站一致）：
+     · 系统 prefers-reduced-motion 且玩家没在设置里选 full/soft → 全部熄火
+     · html.no-motion / html.ngv12-lite（弱机）→ 大部分熄火，只留必要的淡入
+     · 只动 transform / opacity / filter，不触发布局抖动 → 动效流畅连贯
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   0 · 变量：作为本层所有动效的单一调色/节奏源
+   --------------------------------------------------------- */
+:root{
+  --nglx-ease: cubic-bezier(.22,.61,.36,1);
+  --nglx-ease-soft: cubic-bezier(.4,0,.2,1);
+  --nglx-ease-back: cubic-bezier(.34,1.56,.64,1);
+  --nglx-glow: rgba(232,196,138,.5);
+  --nglx-sea: rgba(143,182,196,.5);
+  --nglx-t: .6s;
+  --nglx-t-slow: 1.1s;
+}
+
+/* =========================================================
+   100 项 keyframes（01–100）
+   每项后注释其在功能层的挂载点
+   ========================================================= */
+@keyframes nglx-fade-in{from{opacity:0}to{opacity:1}}                              /* 01 通用淡入 */
+@keyframes nglx-fade-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}} /* 02 上浮入 */
+@keyframes nglx-fade-down{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}} /* 03 下沉入 */
+@keyframes nglx-fade-left{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}} /* 04 左滑入 */
+@keyframes nglx-fade-right{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}} /* 05 右滑入 */
+@keyframes nglx-blur-in{from{opacity:0;filter:blur(7px)}to{opacity:1;filter:blur(0)}} /* 06 去模糊入 */
+@keyframes nglx-dissolve{0%{opacity:0;filter:blur(3px)}100%{opacity:1;filter:blur(0)}} /* 07 溶解 */
+@keyframes nglx-ink-form{0%{opacity:0;filter:blur(9px);letter-spacing:.4em}100%{opacity:1;filter:blur(0);letter-spacing:normal}} /* 08 墨迹凝形 */
+@keyframes nglx-lantern-on{0%{opacity:0;filter:brightness(2.2)}60%{opacity:1;filter:brightness(1.4)}100%{filter:brightness(1)}} /* 09 灯亮 */
+@keyframes nglx-breathe{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}} /* 10 呼吸 */
+@keyframes nglx-breathe-slow{0%,100%{opacity:.4;transform:scale(.98)}50%{opacity:.85;transform:scale(1.03)}} /* 11 慢呼吸 */
+@keyframes nglx-heartbeat{0%,100%{transform:scale(1)}14%{transform:scale(1.05)}28%{transform:scale(1)}42%{transform:scale(1.04)}56%{transform:scale(1)}} /* 12 心跳 */
+@keyframes nglx-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.78;transform:scale(1.02)}} /* 13 搏动 */
+@keyframes nglx-shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}} /* 14 流光扫 */
+@keyframes nglx-twinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}} /* 15 星光 */
+@keyframes nglx-drift-y{0%{transform:translateY(0)}50%{transform:translateY(-10px)}100%{transform:translateY(0)}} /* 16 纵向漂浮 */
+@keyframes nglx-drift-x{0%{transform:translateX(0)}50%{transform:translateX(12px)}100%{transform:translateX(0)}} /* 17 横向漂浮 */
+@keyframes nglx-sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}} /* 18 摇曳 */
+@keyframes nglx-sway-slow{0%,100%{transform:rotate(-.5deg)}50%{transform:rotate(.5deg)}} /* 19 慢摇 */
+@keyframes nglx-tremble{0%,100%{transform:translateY(0)}25%{transform:translateY(-.7px)}75%{transform:translateY(.7px)}} /* 20 细颤 */
+@keyframes nglx-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-2.6px)}40%{transform:translateX(2.6px)}60%{transform:translateX(-1.6px)}80%{transform:translateX(1.6px)}} /* 21 抖动 */
+@keyframes nglx-flicker{0%,100%{opacity:1}30%{opacity:.4}32%{opacity:.95}55%{opacity:.55}58%{opacity:1}} /* 22 闪烁 */
+@keyframes nglx-glitch{0%,100%{transform:none;filter:none}20%{transform:translateX(2px);filter:drop-shadow(2px 0 rgba(255,80,80,.5))}40%{transform:translateX(-2px);filter:drop-shadow(-2px 0 rgba(80,180,255,.5))}60%{transform:translateX(1px)}} /* 23 故障 */
+@keyframes nglx-ripple-ring{0%{transform:scale(.3);opacity:.7}100%{transform:scale(2.4);opacity:0}} /* 24 涟漪扩散 */
+@keyframes nglx-halo{0%,100%{box-shadow:0 0 0 rgba(232,196,138,0)}50%{box-shadow:0 0 34px var(--nglx-glow)}} /* 25 光晕 */
+@keyframes nglx-glow-pulse{0%,100%{filter:drop-shadow(0 0 2px var(--nglx-glow))}50%{filter:drop-shadow(0 0 12px var(--nglx-glow))}} /* 26 辉光呼吸 */
+@keyframes nglx-slide-up-in{from{transform:translateY(100%)}to{transform:translateY(0)}} /* 27 面板上滑 */
+@keyframes nglx-slide-down-out{from{transform:translateY(0)}to{transform:translateY(100%)}} /* 28 面板下滑 */
+@keyframes nglx-zoom-in{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}} /* 29 缩放入 */
+@keyframes nglx-zoom-out{from{opacity:0;transform:scale(1.06)}to{opacity:1;transform:scale(1)}} /* 30 放大出 */
+@keyframes nglx-pop{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}} /* 31 弹入 */
+@keyframes nglx-card-in{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}} /* 32 卡片入 */
+@keyframes nglx-stagger-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}} /* 33 错峰入 */
+@keyframes nglx-letter-seal{0%{transform:scale(1.3) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}} /* 34 封信落印 */
+@keyframes nglx-page-turn{0%{transform:perspective(800px) rotateY(-8deg);opacity:.4}100%{transform:none;opacity:1}} /* 35 翻页 */
+@keyframes nglx-curtain{0%{clip-path:inset(0 0 100% 0)}100%{clip-path:inset(0 0 0 0)}} /* 36 幕拉开 */
+@keyframes nglx-reveal-x{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}} /* 37 横向揭开 */
+@keyframes nglx-reveal-y{0%{clip-path:inset(100% 0 0 0)}100%{clip-path:inset(0 0 0 0)}} /* 38 纵向揭开 */
+@keyframes nglx-underline{from{transform:scaleX(0)}to{transform:scaleX(1)}} /* 39 下划线展开 */
+@keyframes nglx-type-caret{0%,49%{opacity:1}50%,100%{opacity:0}} /* 40 光标 */
+@keyframes nglx-wave{0%,100%{transform:translateX(0) scaleY(1)}50%{transform:translateX(4px) scaleY(1.05)}} /* 41 波浪 */
+@keyframes nglx-float-up{0%{opacity:0;transform:translateY(8px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}} /* 42 飘散上浮 */
+@keyframes nglx-embers{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:.9}100%{opacity:0;transform:translateY(-60px) scale(1.1)}} /* 43 余烬 */
+@keyframes nglx-rain-fall{0%{transform:translateY(-20px);opacity:0}10%{opacity:.7}100%{transform:translateY(110vh);opacity:0}} /* 44 落雨 */
+@keyframes nglx-snow-fall{0%{transform:translate(-8px,-10px) rotate(0);opacity:0}10%{opacity:.85}100%{transform:translate(18px,105vh) rotate(220deg);opacity:0}} /* 45 落雪 */
+@keyframes nglx-dust-mote{0%{transform:translate3d(0,0,0);opacity:0}30%{opacity:.5}100%{transform:translate3d(24px,-40px,0);opacity:0}} /* 46 浮尘 */
+@keyframes nglx-aurora-shift{0%,100%{transform:translateX(-3%) skewX(-4deg);opacity:.5}50%{transform:translateX(3%) skewX(4deg);opacity:.8}} /* 47 极光 */
+@keyframes nglx-fog-drift{0%{transform:translateX(0)}50%{transform:translateX(-2%)}100%{transform:translateX(0)}} /* 48 雾漂 */
+@keyframes nglx-vignette{0%,100%{opacity:.7}50%{opacity:.95}} /* 49 暗角 */
+@keyframes nglx-focus-pull{0%{filter:blur(2px);opacity:.6}100%{filter:blur(0);opacity:1}} /* 50 聚焦 */
+@keyframes nglx-dim-out{from{opacity:1}to{opacity:.35}} /* 51 淡出弱化 */
+@keyframes nglx-bright-in{from{opacity:.35}to{opacity:1}} /* 52 提亮 */
+@keyframes nglx-color-warm{0%,100%{filter:sepia(0)}50%{filter:sepia(.18) saturate(1.1)}} /* 53 暖色 */
+@keyframes nglx-color-cool{0%,100%{filter:hue-rotate(0)}50%{filter:hue-rotate(-12deg)}} /* 54 冷色 */
+@keyframes nglx-grain-shift{0%,100%{transform:translate(0,0)}25%{transform:translate(-1%,1%)}50%{transform:translate(1%,-1%)}75%{transform:translate(-1%,-1%)}} /* 55 颗粒 */
+@keyframes nglx-parallax{0%{transform:translateY(0)}100%{transform:translateY(-8%)}} /* 56 视差 */
+@keyframes nglx-ken-burns{0%{transform:scale(1) translate(0)}100%{transform:scale(1.08) translate(-1%)}} /* 57 缓推镜 */
+@keyframes nglx-shake-y{0%,100%{transform:translateY(0)}30%{transform:translateY(-3px)}60%{transform:translateY(2px)}} /* 58 纵向震 */
+@keyframes nglx-tilt-in{from{opacity:0;transform:perspective(600px) rotateX(12deg)}to{opacity:1;transform:none}} /* 59 倾斜入 */
+@keyframes nglx-flip-in{from{opacity:0;transform:perspective(600px) rotateY(90deg)}to{opacity:1;transform:none}} /* 60 翻转入 */
+@keyframes nglx-bounce-in{0%{opacity:0;transform:scale(.6)}55%{opacity:1;transform:scale(1.1)}75%{transform:scale(.96)}100%{transform:scale(1)}} /* 61 弹跳入 */
+@keyframes nglx-spring{0%{transform:translateX(0)}35%{transform:translateX(6px)}70%{transform:translateX(-3px)}100%{transform:translateX(0)}} /* 62 弹簧 */
+@keyframes nglx-nudge{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}} /* 63 轻推 */
+@keyframes nglx-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(3deg)}75%{transform:rotate(-3deg)}} /* 64 摆动 */
+@keyframes nglx-shine-sweep{0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(220%) skewX(-20deg)}} /* 65 光泽扫过 */
+@keyframes nglx-underline-grow{from{width:0}to{width:100%}} /* 66 线生长 */
+@keyframes nglx-dot-pulse{0%,100%{transform:scale(.7);opacity:.4}50%{transform:scale(1);opacity:1}} /* 67 圆点脉冲 */
+@keyframes nglx-ring-expand{from{transform:scale(.8);opacity:.8}to{transform:scale(1.6);opacity:0}} /* 68 圆环扩散 */
+@keyframes nglx-highlight-sweep{0%{background-position:0% 50%}100%{background-position:200% 50%}} /* 69 高亮流动 */
+@keyframes nglx-soft-appear{from{opacity:0}to{opacity:.85}} /* 70 柔和显现 */
+@keyframes nglx-list-reveal{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}} /* 71 列表揭示 */
+@keyframes nglx-count-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} /* 72 数字跳动 */
+@keyframes nglx-badge-pop{0%{transform:scale(.5) rotate(-12deg);opacity:0}70%{transform:scale(1.15) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0)}} /* 73 徽章弹 */
+@keyframes nglx-seal-break{0%{transform:scale(1)}50%{transform:scale(1.1) rotate(3deg)}100%{transform:scale(.9) rotate(-2deg);opacity:.6}} /* 74 拆封 */
+@keyframes nglx-tide-in{0%{transform:translateX(-100%)}100%{transform:translateX(0)}} /* 75 潮涌 */
+@keyframes nglx-tide-out{0%{transform:translateX(0)}100%{transform:translateX(100%)}} /* 76 潮退 */
+@keyframes nglx-beacon{0%,100%{opacity:.3;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}} /* 77 灯塔信标 */
+@keyframes nglx-beam-sweep{0%{transform:rotate(0)}100%{transform:rotate(360deg)}} /* 78 光束扫 */
+@keyframes nglx-paper-flutter{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(1deg) translateY(-3px)}} /* 79 纸页轻颤 */
+@keyframes nglx-ink-bleed{0%{filter:blur(6px);opacity:0}100%{filter:blur(0);opacity:1}} /* 80 墨渗 */
+@keyframes nglx-memory-flash{0%,100%{opacity:1}45%{opacity:.2;filter:brightness(1.8)}} /* 81 记忆闪回 */
+@keyframes nglx-dream-haze{0%,100%{filter:blur(0)}50%{filter:blur(1.5px)}} /* 82 梦境朦胧 */
+@keyframes nglx-depth-in{from{opacity:0;transform:scale(.9) translateZ(-40px)}to{opacity:1;transform:none}} /* 83 纵深 */
+@keyframes nglx-soft-ring{0%{box-shadow:0 0 0 0 rgba(143,182,196,.4)}100%{box-shadow:0 0 0 14px rgba(143,182,196,0)}} /* 84 柔环 */
+@keyframes nglx-type-line{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}} /* 85 逐行显 */
+@keyframes nglx-stamp{0%{transform:scale(2);opacity:0;filter:blur(4px)}60%{opacity:1}100%{transform:scale(1);filter:blur(0)}} /* 86 盖章 */
+@keyframes nglx-wax-seal{0%{transform:scale(0) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}} /* 87 火漆封 */
+@keyframes nglx-breath-text{0%,100%{letter-spacing:.05em}50%{letter-spacing:.09em}} /* 88 字距呼吸 */
+@keyframes nglx-rise-soft{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}} /* 89 缓升 */
+@keyframes nglx-settle{0%{transform:translateY(-6px);opacity:.3}100%{transform:none;opacity:1}} /* 90 落定 */
+@keyframes nglx-hover-lift{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}} /* 91 悬停浮 */
+@keyframes nglx-active-press{0%,100%{transform:scale(1)}50%{transform:scale(.97)}} /* 92 按下 */
+@keyframes nglx-focus-ring{0%,100%{box-shadow:0 0 0 0 rgba(232,196,138,.5)}50%{box-shadow:0 0 0 5px rgba(232,196,138,.12)}} /* 93 聚焦环 */
+@keyframes nglx-entrance-line{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}} /* 94 竖线入 */
+@keyframes nglx-cross-fade{0%{opacity:0}50%{opacity:1}100%{opacity:0}} /* 95 交叉淡 */
+@keyframes nglx-slide-fade-l{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}} /* 96 左淡滑 */
+@keyframes nglx-slide-fade-r{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}} /* 97 右淡滑 */
+@keyframes nglx-scale-fade{from{opacity:0;transform:scale(1.1)}to{opacity:1;transform:scale(1)}} /* 98 缩放淡 */
+@keyframes nglx-muted-in{from{opacity:0;filter:grayscale(1)}to{opacity:.8;filter:grayscale(0)}} /* 99 灰度显 */
+@keyframes nglx-finale{0%{opacity:0;transform:translateY(10px);filter:blur(3px)}100%{opacity:1;transform:none;filter:blur(0)}} /* 100 终章落幕 */
+
+/* =========================================================
+   A · 通用动效工具类（真实挂载点）
+   ========================================================= */
+.nglx-a1{animation:nglx-fade-in var(--nglx-t) var(--nglx-ease) both}
+.nglx-a2{animation:nglx-fade-up var(--nglx-t) var(--nglx-ease) both}
+.nglx-a3{animation:nglx-fade-down var(--nglx-t) var(--nglx-ease) both}
+.nglx-a4{animation:nglx-fade-left var(--nglx-t) var(--nglx-ease) both}
+.nglx-a5{animation:nglx-fade-right var(--nglx-t) var(--nglx-ease) both}
+.nglx-a6{animation:nglx-blur-in var(--nglx-t-slow) var(--nglx-ease-soft) both}
+.nglx-a7{animation:nglx-dissolve var(--nglx-t-slow) ease both}
+.nglx-a8{animation:nglx-ink-form 1.4s var(--nglx-ease) both}
+.nglx-a9{animation:nglx-lantern-on 1.2s var(--nglx-ease) both}
+.nglx-a10{animation:nglx-breathe 4s ease-in-out infinite}
+.nglx-a11{animation:nglx-breathe-slow 6s ease-in-out infinite}
+.nglx-a12{animation:nglx-heartbeat 1.6s ease-in-out infinite}
+.nglx-a13{animation:nglx-pulse 2.4s ease-in-out infinite}
+.nglx-a14{animation:nglx-shimmer 3.2s linear infinite}
+.nglx-a15{animation:nglx-twinkle 3s ease-in-out infinite}
+.nglx-a16{animation:nglx-drift-y 7s ease-in-out infinite}
+.nglx-a17{animation:nglx-drift-x 9s ease-in-out infinite}
+.nglx-a18{animation:nglx-sway 5s ease-in-out infinite}
+.nglx-a19{animation:nglx-sway-slow 8s ease-in-out infinite}
+.nglx-a20{animation:nglx-tremble .3s ease-in-out infinite}
+.nglx-a21{animation:nglx-shake .5s ease both}
+.nglx-a22{animation:nglx-flicker 2.6s steps(1) infinite}
+.nglx-a23{animation:nglx-glitch .5s steps(2) both}
+.nglx-a24{animation:nglx-ripple-ring .8s var(--nglx-ease) both}
+.nglx-a25{animation:nglx-halo 3.6s ease-in-out infinite}
+
+/* =========================================================
+   B · 阅读正文增强（逐字落定 / 高亮错峰 / 段落衔接）
+   ========================================================= */
+html.nglx-on:not(.nglx-master-off) .text-flow p{
+  animation:nglx-settle .5s var(--nglx-ease) both;
+  animation-delay:calc(var(--i, 0) * 26ms);
+  will-change:transform,opacity;
+}
+html.nglx-on:not(.nglx-master-off) .text-flow p .hl{
+  animation:nglx-highlight-sweep 6s linear infinite;
+  background-image:linear-gradient(100deg,transparent 20%,rgba(232,196,138,.22) 45%,transparent 70%);
+  background-size:220% 100%;
+}
+html.nglx-on:not(.nglx-master-off) .text-flow p .hl-warm{animation:nglx-glow-pulse 3.4s ease-in-out infinite}
+html.nglx-on:not(.nglx-master-off) .text-flow p .hl-loud{animation:nglx-pop .6s var(--nglx-ease-back) both}
+html.nglx-on:not(.nglx-master-off) .text-flow p .hl-soft{animation:nglx-soft-appear .8s ease both}
+html.nglx-on:not(.nglx-master-off) .ending-story > p:last-child{animation:nglx-finale 1.3s var(--nglx-ease) both}
+html.nglx-on:not(.nglx-master-off) .caret,html.nglx-on:not(.nglx-master-off) .type-caret{animation:nglx-type-caret 1s steps(1) infinite}
+
+/* =========================================================
+   C · 氛围层增强（雾/极光/辉光/颗粒/尘埃）
+   注：绝不给 .scene-tint 挂以 opacity:0 结尾的动画（否则场景色调 1.6s 后永久消失）
+   ========================================================= */
+html.nglx-on:not(.nglx-nomotion):not(.nglx-master-off) .fog{animation:nglx-fog-drift 18s ease-in-out infinite}
+html.nglx-on:not(.nglx-nomotion):not(.nglx-master-off) .aurora{animation:nglx-aurora-shift 24s ease-in-out infinite;will-change:transform,opacity}
+html.nglx-on:not(.nglx-nomotion):not(.nglx-master-off) .glow{animation:nglx-breathe-slow 7s ease-in-out infinite}
+html.nglx-on:not(.nglx-nomotion):not(.nglx-master-off) .vignette{animation:nglx-vignette 9s ease-in-out infinite}
+html.nglx-on:not(.nglx-nomotion):not(.nglx-master-off) .grain{animation:nglx-grain-shift 1.2s steps(3) infinite}
+html.nglx-on .scene-tint{transition:opacity .9s var(--nglx-ease)}
+html.nglx-on:not(.nglx-nomotion):not(.nglx-master-off) .ngv12-air{animation:nglx-drift-y 11s ease-in-out infinite}
+
+/* =========================================================
+   D · 选项按钮微交互（流畅连贯：只动 transform/border，不无限上下跳动）
+   ========================================================= */
+html.nglx-on .choice{
+  transition:transform .26s var(--nglx-ease),box-shadow .26s ease,border-color .26s ease,background .26s ease;
+}
+html.nglx-on .choice:hover{transform:translateY(-2px)}
+html.nglx-on .choice:active{transform:scale(.985)}
+html.nglx-on .choice:focus-visible{animation:nglx-focus-ring 1.6s ease-in-out infinite;outline:none}
+
+/* =========================================================
+   E · 标题页增强（光晕呼吸 / 门信标，不劫持 GSAP 标题字入场）
+   ========================================================= */
+html.nglx-on.nglx-title-halo .title-stage::after{animation:nglx-halo 5s ease-in-out infinite;pointer-events:none}
+html.nglx-on .v10-cta{transition:transform .28s var(--nglx-ease),box-shadow .28s ease}
+html.nglx-on .v10-cta:hover{transform:translateY(-2px)}
+
+/* 灯塔信标：新故事「亮灯」主题时给主按钮一圈柔环 */
+html[data-story-tone="lamp"].nglx-beacon .v10-cta{animation:nglx-soft-ring 2.6s ease-out infinite}
+
+/* =========================================================
+   F · 三种开始页重设计
+   ---------------------------------------------------------
+   F1 · 第二遍开始（欢迎回来）：多周目印记卡
+   F2 · 关屏/息屏恢复：柔和复苏过渡
+   F3 · 超小屏（≤360px 或 height≤600）：紧凑可读布局
+   ========================================================= */
+
+/* F1 · 第二遍 / 多周目重逢印记 */
+.nglx-return{
+  display:inline-flex;align-items:center;gap:.5em;
+  padding:.35em .9em;margin:.4em 0;
+  border:1px solid rgba(232,196,138,.35);
+  border-radius:999px;
+  background:linear-gradient(100deg,rgba(232,196,138,.05),rgba(232,196,138,.12),rgba(232,196,138,.05));
+  background-size:220% 100%;
+  color:var(--nglx-glow);
+  font-size:.8rem;letter-spacing:.16em;
+  animation:nglx-card-in .6s var(--nglx-ease) both,nglx-shimmer 5s linear infinite;
+}
+.nglx-return .nglx-seal{
+  display:inline-grid;place-items:center;width:1.5em;height:1.5em;
+  border-radius:50%;background:rgba(232,196,138,.15);
+  animation:nglx-wax-seal .7s var(--nglx-ease-back) both;
+}
+.nglx-return[data-visits="2"] .nglx-seal::before{content:'Ⅱ'}
+.nglx-return[data-visits="3"] .nglx-seal::before{content:'Ⅲ'}
+.nglx-return[data-visits="4"] .nglx-seal::before,
+.nglx-return[data-visits="many"] .nglx-seal::before{content:'✦'}
+
+/* F2 · 关屏/息屏恢复：从柔和模糊中醒来 */
+html.nglx-resuming .text-flow,
+html.nglx-resuming .title-stage,
+html.nglx-resuming .choice{
+  animation:nglx-focus-pull .7s var(--nglx-ease) both;
+}
+html.nglx-resuming .nglx-resume-veil{
+  position:fixed;inset:0;z-index:60;pointer-events:none;
+  background:radial-gradient(circle at 50% 45%,rgba(10,14,22,.05),rgba(10,14,22,.55));
+  animation:nglx-fade-in .5s ease both,nglx-cross-fade 1.1s ease forwards;
+}
+
+/* F3 · 超小屏布局：≤360px 或横屏矮屏
+   —— 真实修复 9.5px / 8px 小字与 11px 主按钮（原 css/title.css 的窄屏档） */
+@media (max-width:400px),(max-height:520px){
+  /* 主进入按钮：11px → 14px，触控高度 ≥ 46px */
+  html.nglx-on.nglx-minfont .btn.primary,
+  html.nglx-on.nglx-minfont .v10-cta{
+    font-size:14px !important;min-height:46px;line-height:1.5;
+    letter-spacing:.14em;text-indent:.14em;
+  }
+  /* dock 图标下方小字：9px / 8px → 11px，保证可读 */
+  html.nglx-on.nglx-minfont .dock-btn span,
+  html.nglx-on.nglx-minfont .dock-btn em{font-size:11px !important;letter-spacing:.02em;text-indent:.02em}
+  html.nglx-on.nglx-safe .dock-btn{min-width:44px;min-height:46px;justify-content:center}
+  /* 标题、上次读到、每日一句的可读下限 */
+  html.nglx-on.nglx-minfont .title-last .where,
+  html.nglx-on.nglx-minfont .title-last .quote,
+  html.nglx-on.nglx-minfont .ngv12-daily-title{font-size:12px !important;line-height:1.6}
+  html.nglx-on.nglx-minfont .choice{min-height:46px;padding:12px 16px;font-size:14px}
+  html.nglx-on .nglx-return{font-size:12px;padding:.4em .8em}
+  html.nglx-on .title-stage .title-char{font-size:clamp(38px,13vw,64px)}
+  /* 横屏矮屏：主按钮绝对在视口内、z 抬升 */
+  html.nglx-on.landscape-compact .title-stage,
+  html.nglx-on.wide-home .title-stage{justify-content:center}
+  html.nglx-on .btn.primary,html.nglx-on .v10-cta{position:relative;z-index:2}
+}
+
+/* 竖排窄按钮加宽：dock 标签横排、字号下限 11px（触控与可读性双达标） */
+html.nglx-on .dock-btn span{writing-mode:initial;font-size:11px}
+
+/* =========================================================
+   F4 · 真实可切换的阅读/视觉/无障碍类（修复原 CLASS_MAP 空挂问题）
+   ========================================================= */
+html.nglx-focus .hud{opacity:.24;transition:opacity .35s ease}
+html.nglx-focus .hud:hover{opacity:1}
+html.nglx-soft .text-flow{opacity:.9;filter:contrast(.92)}
+html.nglx-hc .text-flow,html.nglx-hc .choice{color:#f6f4ef !important;border-color:rgba(255,255,255,.32)}
+html.nglx-large .choice,html.nglx-large .btn,html.nglx-large .dock-btn{min-height:50px}
+html.nglx-wide .text-flow p{letter-spacing:.11em !important}
+html.nglx-cb{--accent-a22:rgba(136,204,238,.26);--gold:#88ccee}
+html.nglx-paper .text-box{background-image:radial-gradient(rgba(255,255,255,.022) 1px,transparent 0);background-size:18px 18px}
+html.nglx-warm .text-box{box-shadow:inset 0 0 80px rgba(232,196,138,.04)}
+html.nglx-para .text-flow p{margin-bottom:1.35em}
+html.nglx-whisper .text-flow p.whisper{opacity:.72}
+html.nglx-echo .text-flow p.echo{font-style:italic}
+html.nglx-noflash *{animation-timing-function:ease-in-out}
+
+/* =========================================================
+   G · 面板 / 存档 / 成就弹层动效（不覆盖主引擎 .panel 防闪机制）
+   ========================================================= */
+html.nglx-on .ach-item.is-new{animation:nglx-badge-pop .7s var(--nglx-ease-back) both}
+html.nglx-on .savecode{animation:nglx-zoom-in .5s var(--nglx-ease) both}
+html.nglx-on .toast{animation:nglx-fade-up .4s var(--nglx-ease) both}
+
+/* =========================================================
+   H · 无障碍：减少动态 / 弱机 / 系统 reduce 门禁
+   ---------------------------------------------------------
+   只有「系统 reduce 且玩家没显式选 full/soft」才整体熄火；
+   玩家显式选了动态就照常播。与 A/B 版开屏同一规矩。
+   ========================================================= */
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.full-motion):not(.soft-motion)).nglx-on *,
+  :where(html:not(.full-motion):not(.soft-motion)).nglx-on *::before,
+  :where(html:not(.full-motion):not(.soft-motion)).nglx-on *::after{
+    animation:none !important;transition-duration:.01ms !important;
+  }
+}
+html.no-motion.nglx-on *,html.no-motion.nglx-on *::before,html.no-motion.nglx-on *::after,
+html.nglx-nomotion *,html.nglx-nomotion *::before,html.nglx-nomotion *::after,
+html.nglx-master-off .nglx-panel *{
+  animation:none !important;transition:none !important;
+}
+html.ngv12-lite.nglx-on .fog,
+html.ngv12-lite.nglx-on .aurora,
+html.ngv12-lite.nglx-on .grain,
+html.ngv12-lite.nglx-on .text-flow p .hl{animation:none !important}
+html[data-v12-motion="minimal"].nglx-on *,
+html[data-v12-motion="balanced"].nglx-on .aurora,
+html[data-v12-motion="balanced"].nglx-on .grain{animation:none !important}
+
+/* 复位：动画不写死在元素上，方便热切换 */
+html.nglx-on.nglx-paused *,html.nglx-on.nglx-paused *::before,html.nglx-on.nglx-paused *::after{
+  animation-play-state:paused !important;
+}
+
+/* =========================================================
+   I · 阅读增强面板（90 项功能开关）
+   ========================================================= */
+#nglxHost{position:fixed;inset:0;z-index:190;display:none;align-items:center;justify-content:center;
+  padding:24px;background:rgba(6,10,16,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#nglxHost.on{display:flex;animation:nglx-fade-in .26s ease both}
+.nglx-panel{width:min(920px,96vw);max-height:88vh;overflow:auto;background:var(--panel-bg,rgba(16,22,30,.96));
+  border:1px solid rgba(232,196,138,.22);border-radius:10px;box-shadow:0 24px 80px rgba(0,0,0,.55);
+  animation:nglx-card-in .35s var(--nglx-ease) both}
+.nglx-panel .panel-inner{padding:22px 26px 26px}
+.nglx-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--nglx-sea,rgba(143,182,196,.4));padding-bottom:12px}
+.nglx-head h3{margin:0;font-size:20px;letter-spacing:.14em;color:#f0e6d0}
+.nglx-ver{font-size:11px;color:#8fa8b8;letter-spacing:.06em}
+.nglx-close{margin-left:auto;padding:6px 14px;border:1px solid rgba(232,196,138,.32);border-radius:6px;
+  background:rgba(232,196,138,.08);color:#f0e6d0;font-size:12px;letter-spacing:.12em;cursor:pointer;
+  transition:background .2s,border-color .2s}
+.nglx-close:hover{background:rgba(232,196,138,.2);border-color:rgba(232,196,138,.6)}
+.nglx-stats{margin:14px 0 8px;font-size:13px;color:#b9c8d0;letter-spacing:.08em}
+.nglx-stats b{color:var(--nglx-glow);font-size:16px}
+.nglx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.nglx-group h4{margin:0 0 8px;font-size:12px;letter-spacing:.16em;color:var(--nglx-glow);opacity:.85}
+.nglx-feat{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;
+  padding:9px 12px;margin-bottom:6px;border:1px solid rgba(143,182,196,.18);border-radius:6px;
+  background:rgba(143,182,196,.04);color:#c6d2d8;font-size:13px;cursor:pointer;text-align:left;
+  transition:background .2s,border-color .2s,transform .2s}
+.nglx-feat:hover{background:rgba(143,182,196,.1);transform:translateX(2px)}
+.nglx-feat em{font-style:normal;font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(143,182,196,.12);color:#8fa8b8}
+.nglx-feat.on{border-color:rgba(232,196,138,.4);background:rgba(232,196,138,.08)}
+.nglx-feat.on em{background:rgba(232,196,138,.2);color:#e2c390}
+.nglx-foot{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;padding-top:14px;border-top:1px solid rgba(143,182,196,.18)}
+.nglx-foot button{padding:8px 16px;border:1px solid rgba(143,182,196,.25);border-radius:6px;
+  background:transparent;color:#c6d2d8;font-size:12px;letter-spacing:.08em;cursor:pointer;transition:background .2s}
+.nglx-foot button:hover{background:rgba(143,182,196,.12)}
+.nglx-entry{flex-direction:column;gap:2px}
+@media (max-width:520px){
+  #nglxHost{padding:10px}
+  .nglx-grid{grid-template-columns:1fr}
+  .nglx-panel .panel-inner{padding:16px}
+}
+
+/* v15 · 低性能设备防闪护航：去重磨砂/混合重绘，面板覆盖时停背景动效 */
+html[data-render="mobile"] #nglxHost,
+html.ng-stable #nglxHost,
+html.ngat-fps-lite #nglxHost{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  background:rgba(7,11,18,.94) !important;
+}
+html.ng-cover.nglx-on .nglx-layer,
+html.ng-stable.nglx-on .nglx-layer{
+  animation-play-state:paused !important;
+}
+html.ng-stable .nglx-panel,
+html.ngat-fps-lite .nglx-panel{
+  box-shadow:0 12px 32px rgba(0,0,0,.45);
+}

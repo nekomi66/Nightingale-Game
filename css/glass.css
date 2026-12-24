@@ -1,0 +1,667 @@
+/* =========================================================
+   夜莺 · 磨砂玻璃  css/glass.css
+   ---------------------------------------------------------
+   三档：关 / 轻 / 重。控制卡片类元素的 backdrop-filter。
+
+   为什么只挑这几类：
+     · .ng-card / .set-summary / .choice / .dock-btn 都是静态卡片，
+       一屏同时出现的数量有限，模糊开销可控；
+     · .save-card 故意排除 —— 存档轮盘是 3D 滑动，滑动中每帧重算
+       背景模糊会掉帧（saves.css 里本来就为此在 is-moving 时关过模糊）。
+
+   v4.7 修正（重要）
+     上一版把 .panel 写成「背景不透明，加了也看不见」而跳过它，结果
+     面板里的卡片虽然挂着 backdrop-filter，背后却是一整片纯色
+     rgb(4,4,10) —— 糊了个寂寞，玩家开「重」也看不出区别。
+     正确的做法是连面板一起改：面板底色换成 --panel-bg，开玻璃时降到
+     .86 / .70，让底下的星空、氛围渐变、标题屏透上来；卡片再糊这层
+     透上来的光，才有「霜」的层次。
+     面板自身不加 blur —— 全屏 390×844 的 backdrop-filter 在 iOS 上
+     叠 overflow:auto 有掉帧与裁切的老问题，且背后本来就是低频渐变，
+     半透明已经够。
+
+   默认「轻」：这是玩家主动要的质感；低端机可在设置里关掉，
+   关掉后连合成层都不会建（选择器不命中）。
+   ========================================================= */
+
+/* 面板底色：关 = 原来那块不透明底；开玻璃则让氛围透上来 */
+html[data-glass="soft"]{--panel-bg:var(--panel-glass,rgba(18,26,36,.90))}
+html[data-glass="strong"]{--panel-bg:var(--panel-glass-strong,rgba(18,26,36,.76))}
+
+/* v4.7 · 为什么还要改卡片底色
+   ---------------------------------------------------------
+   在《夜莺》这种「背景本身就是一片深色渐变」的界面上，backdrop-filter
+   几乎无迹可寻：把 RGB(20,40,45) 糊 9px 和糊 18px，出来的还是同一个
+   RGB(20,40,45)。实测三档截图，肉眼分不出。
+   真实磨砂玻璃在暗处的可见特征是「比周围亮一点点、且是半透明的」，
+   所以这里连底色一起抬：轻档 +4% 白，重档 +9% 白。这样无论背后是
+   星空还是纯色，三档都一眼可辨，模糊只是加成，不是唯一卖点。 */
+html[data-glass="soft"]{--ng-card-bg:rgba(255,255,255,.055)}
+html[data-glass="strong"]{--ng-card-bg:rgba(255,255,255,.095)}
+
+/* .choice 的底色不走变量，单独抬。多写一条 .choices .choice 是为了压过
+   04-reading.css 里 .choices.dock .choice{background-color:transparent}。 */
+html[data-glass="soft"] .choice,
+html[data-glass="soft"] .choices .choice{background-color:rgba(255,255,255,.040)}
+html[data-glass="strong"] .choice,
+html[data-glass="strong"] .choices .choice{background-color:rgba(255,255,255,.075)}
+
+/* .set-summary / .diag-row 也不吃 --ng-card-bg（各自写死了主题色底），
+   同样单独抬一档 —— 否则设置面板里「关」和「重」看起来一模一样。 */
+html[data-glass="soft"] .set-summary,
+html[data-glass="soft"] .set-fold,
+html[data-glass="soft"] .diag-row{background-color:rgba(255,255,255,.050)}
+html[data-glass="strong"] .set-summary,
+html[data-glass="strong"] .set-fold,
+html[data-glass="strong"] .diag-row{background-color:rgba(255,255,255,.090)}
+
+/* 两类面板必须留在不透明底上，否则半透明会穿帮：
+     · .notice-panel —— 公告是叠在功能面板之上的浮层（DOM 末尾、z 同为
+       100），两层都半透明就会看到两层字压在一起；
+     · [data-ng-stale] —— 换页时旧面板垫在下面 220ms 交叉淡出，
+       也属于「同时存在两张」，同样不能透。
+   这两条是本文件里唯一允许「玻璃失效」的地方，因为失效比穿帮好看。 */
+html[data-glass] .notice-panel,
+html[data-glass] .panel[data-ng-stale]{
+  background:
+    linear-gradient(180deg,var(--panel-top,var(--panel-bg)) 0%,var(--panel-bg) 22%);
+}
+
+/* 轻档：9px 模糊 + 轻微提饱和，让背后的星空透成一层薄霜 */
+html[data-glass="soft"] .ng-card,
+html[data-glass="soft"] .set-summary,
+html[data-glass="soft"] .set-fold,
+html[data-glass="soft"] .choice,
+html[data-glass="soft"] .title-dock,
+html[data-glass="soft"] .dock-btn,
+html[data-glass="soft"] .diag-row{
+  -webkit-backdrop-filter:blur(9px) saturate(1.16);
+  backdrop-filter:blur(9px) saturate(1.16);
+}
+
+/* 重档：18px，接近毛玻璃；文字边缘更「浮」，背景基本化成色块 */
+html[data-glass="strong"] .ng-card,
+html[data-glass="strong"] .set-summary,
+html[data-glass="strong"] .set-fold,
+html[data-glass="strong"] .choice,
+html[data-glass="strong"] .title-dock,
+html[data-glass="strong"] .dock-btn,
+html[data-glass="strong"] .diag-row{
+  -webkit-backdrop-filter:blur(18px) saturate(1.24);
+  backdrop-filter:blur(18px) saturate(1.24);
+}
+
+/* v4.7 · 玻璃的「厚度」
+   ---------------------------------------------------------
+   只靠 backdrop-filter 是不够的：设置面板背后是一片低频渐变，
+   糊 9px 和糊 18px 出来几乎是同一个颜色 —— 实测三档截图肉眼无差。
+   真实玻璃之所以像玻璃，靠的是**边缘那一道亮线**和**落在下面的影**，
+   这两个跟背景有没有内容无关，所以补在这里：
+     · inset 0 1px 0  顶部一道极细高光（光从上方来）
+     · 0 2px 12px     轻微外投影，把卡片从底面上托起来
+   重档再加一点白底（.022），让「玻璃比周围亮一丝」成立。
+   .choice 与 .title-dock 不参与：前者自带渐变与左边框，后者是整条栏，
+   加内高光会变成两道横线，反而脏。 */
+html[data-glass="soft"] .ng-card,
+html[data-glass="soft"] .set-summary,
+html[data-glass="soft"] .set-fold,
+html[data-glass="soft"] .diag-row{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05), 0 2px 12px rgba(0,0,0,.20);
+}
+html[data-glass="strong"] .ng-card,
+html[data-glass="strong"] .set-summary,
+html[data-glass="strong"] .set-fold,
+html[data-glass="strong"] .diag-row{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.085), 0 4px 20px rgba(0,0,0,.32);
+}
+
+/* 不支持 backdrop-filter 的老内核：把选择器里的效果降级成一层更实的底色，
+   至少不会「以为开了磨砂、其实什么都没有」 */
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  html[data-glass="soft"] .ng-card,
+  html[data-glass="soft"] .choice,
+  html[data-glass="soft"] .title-dock{
+    background-color:rgba(9,11,19,.72);
+  }
+  html[data-glass="strong"] .ng-card,
+  html[data-glass="strong"] .choice,
+  html[data-glass="strong"] .title-dock{
+    background-color:rgba(9,11,19,.86);
+  }
+}
+
+/* 沉浸阅读时不加：正文上盖一层模糊，字会发灰 */
+html[data-immersive="1"][data-glass="soft"] .ng-card,
+html[data-immersive="1"][data-glass="strong"] .ng-card{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+
+/* =========================================================
+   v5.1 · 液态玻璃（第四档）重做
+   ---------------------------------------------------------
+   旧版只有一个 256² 的正方位移图，被横向拉宽后左右边缘的
+   折射带变成上下边缘的 5~6 倍宽；再叠上「面板 .40 透明」，
+   卡片看起来只是半透明，不像玻璃。这一版从三处一起改：
+
+     ① 位移图 512×128（4:1），与典型卡片同比例；
+        RADIUS / BEZEL 按图高计算，横竖带宽差压到 1.5 倍内。
+     ② 卡片自带「厚度」：顶部 1px 高光 + 内圈描边 + 底部暗边
+        + 一层斜向反光。无论背后是纯色还是星空，都看得见玻璃边。
+     ③ 面板底色抬到 .88，并把三团流光画进面板 —— 卡片浮在上面
+        才折得出形状，又不会让标题页透上来把字压花。
+
+   真折射仍然只在 Chromium（backdrop-filter: url()）上生效：
+   位移图与 filter 都挂成功后 JS 会给 html 加 ng-lg-real，
+   这时才叠加 url(#ng-lg)。Safari / Firefox / 低版本内核拿到
+   的是第 ②③ 条的「装饰性液态」—— 不折射，但明显是厚玻璃。
+   ========================================================= */
+html[data-glass="liquid"]{--panel-bg:rgba(9,13,19,.88)}
+
+html[data-glass="liquid"] .ng-card,
+html[data-glass="liquid"] .set-summary,
+html[data-glass="liquid"] .set-fold,
+html[data-glass="liquid"] .choice,
+html[data-glass="liquid"] .diag-row{
+  background-color:rgba(255,255,255,.055);
+  background-image:
+    linear-gradient(135deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,.045) 26%,rgba(255,255,255,0) 54%),
+    radial-gradient(130% 100% at 16% -8%,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 62%);
+  border-color:rgba(255,255,255,.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 -1px 0 rgba(255,255,255,.06),
+    inset 0 0 0 1px rgba(255,255,255,.05),
+    0 0 0 1px rgba(255,255,255,.055),
+    0 0 22px rgba(190,246,238,.045),
+    0 12px 34px rgba(0,0,0,.44);
+  -webkit-backdrop-filter:blur(6px) saturate(1.65) brightness(1.06);
+  backdrop-filter:blur(6px) saturate(1.65) brightness(1.06);
+}
+
+/* v6.9 · 液态档的标题底栏：撤掉容器那一层「底框」。
+   ---------------------------------------------------------
+   v5.1 在这里给 .title-dock 容器本身加了底色 + 内高光 + 外投影，
+   意图是让整条底栏也像一块厚玻璃。但 v6.7 把 7 枚按钮各自做成了
+   独立的玻璃卡片后，这层容器底框就露在卡片外围——卡片背后多了
+   一圈更大的矩形（左右上下各多一截），看起来像「卡片后面还垫了
+   一层卡片 / 两排按钮叠在一起」。
+   容器只负责布局（它本来也没有 border），不需要自己再当一张卡：
+   每枚 .dock-btn 已经是完整玻璃卡片，容器透明即可。
+   注意：这里只清 .title-dock，按钮自身的液态玻璃（下面的 .dock-btn
+   规则）保持不变，厚玻璃质感仍在。 */
+html[data-glass="liquid"] .title-dock{
+  background-color:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+
+/* 反光：左上角一条斜向高光 + 右下角一圈极淡的返光。
+   .choice 已有自己的 ::before / ::after（九套选项外观都在用），
+   所以只给三张「纯卡片」，不动选项。 */
+html[data-glass="liquid"] .ng-card,
+html[data-glass="liquid"] .set-summary,
+html[data-glass="liquid"] .set-fold,
+html[data-glass="liquid"] .diag-row{position:relative}
+html[data-glass="liquid"] .ng-card::after,
+html[data-glass="liquid"] .set-summary::after,
+html[data-glass="liquid"] .set-fold::after,
+html[data-glass="liquid"] .diag-row::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:
+    linear-gradient(126deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,.11) 11%,rgba(255,255,255,0) 25%),
+    linear-gradient(306deg,rgba(255,255,255,.18) 0%,rgba(255,255,255,0) 17%);
+  opacity:.52;
+}
+/* 有真 filter 时才加 url()：Safari / Firefox 不会命中 */
+html.ng-lg-real[data-glass="liquid"] .ng-card,
+html.ng-lg-real[data-glass="liquid"] .set-summary,
+html.ng-lg-real[data-glass="liquid"] .choice{
+  -webkit-backdrop-filter:blur(4px) saturate(1.7) brightness(1.06) url(#ng-lg);
+  backdrop-filter:blur(4px) saturate(1.7) brightness(1.06) url(#ng-lg);
+}
+
+/* 液态档的面板：一层比原来更实的底 + 三团流光。
+   背后有内容，卡片边缘的折射才有东西可弯；同时保证正文可读。 */
+html[data-glass="liquid"] .panel{
+  background:
+    radial-gradient(58% 38% at 18% 6%,
+      var(--flow-a,rgba(118,214,196,.40)) 0%,rgba(0,0,0,0) 68%),
+    radial-gradient(50% 34% at 84% 24%,
+      var(--flow-b,rgba(92,168,190,.30)) 0%,rgba(0,0,0,0) 70%),
+    radial-gradient(66% 42% at 48% 96%,
+      var(--flow-c,rgba(186,230,220,.22)) 0%,rgba(0,0,0,0) 72%),
+    /* v5.1 · 中间补一层很宽的低频光：卡片不只在左上角才折得出东西，
+       整个列表都有可折射的明暗过渡 —— 这是「液态」看起来活的关键。 */
+    radial-gradient(90% 58% at 52% 42%,
+      var(--flow-band,rgba(168,246,232,.11)) 0%,rgba(0,0,0,0) 74%),
+    linear-gradient(180deg,rgba(8,12,18,.86) 0%,rgba(8,12,18,.93) 100%);
+}
+/* 液态档下公告 / 换页残影仍要保持不透明，避免两层字叠在一起 */
+html[data-glass="liquid"] .notice-panel,
+html[data-glass="liquid"] .panel[data-ng-stale]{
+  background:
+    linear-gradient(180deg,var(--panel-top,var(--panel-bg)) 0%,var(--panel-bg) 22%);
+}
+
+/* =========================================================
+   v4.9.4 · 双绘制路线（Two Render Pipelines）
+   ---------------------------------------------------------
+   上一版错了：它把手机当成「桌面减去装饰」—— 七个氛围层直接
+   display:none，逐字动画也停掉。稳定是稳定了，但那是另一个应用。
+
+   这一版改成两条**并行**的绘制路线，各有各的画法：
+
+     html[data-render="cinema"]   桌面 / 平板 / 强 GPU
+       完整分层：每个光斑一层、带 blur、带 mix-blend-mode、
+       各自跑长周期 transform。显存几个 GB，这样最细腻。
+
+     html[data-render="mobile"]   手机 / WebView
+       **同一幅画，换一种画法。** 构图、色相、明度、运动周期
+       全部照搬，只把「每帧都要重算」的部分换成「一次算完」：
+
+         blur(46px)   → 删掉。柔边本来就来自 radial-gradient 的
+                        透明停点；blur 是把已经柔的东西再糊一遍，
+                        纯浪费，而且元素在动时每帧都要重新模糊。
+         面积 -24%/-30% → -8%/-10%
+                        纹理从 2.2 屏降到 1.2 屏，直接砍一半。
+         screen/overlay → normal + 重新配的 alpha
+                        在 RGB 10~60 的深底上，screen 约等于加色，
+                        normal 配一点 alpha 就能还原同样的亮度。
+         静态层（氛围/暗角）→ 合并进 body 的多层背景
+                        视觉一模一样，层数归零。
+         backdrop-filter → 半透明 + 顶部高光 + 内描边
+                        静态 vibrancy，三档玻璃差异照旧。
+
+       一句话：**动的东西只动 transform，纹理一次生成后不再重绘。**
+       这是手机 GPU 最擅长的动作，代价接近 0，画面还是活的。
+
+   两条路线共用的降级（纯省 GPU，与视觉无关）：
+     · 逐字 span 在 animationend 时摘动画（js/text/05-typing.js）
+       —— 逐字效果保留，动画结束后不留层。
+     · 大半径 text-shadow 收敛成 1px 下压 —— 观感几乎无差。
+   ========================================================= */
+
+/* =========================================================
+   A · 手机路线：烘焙（baked）—— 颜色全留，只换画法
+   ========================================================= */
+
+/* ---- A1 流光层：几何、颜色、周期**一个都不改**，只去 blur ----
+   v4.9.5 修正 —— 上一版在这里收了容器（-24% → -8%）、缩小了色斑、
+   把渐变停点从 74% 拉到 100%。实测（363×751）：
+
+     桌面档 b1  355×578 @ (-76,-136)
+     手机档 b1  279×454 @ (-20, -25)     ← 小 21%，右下偏 56/111 px
+
+   三个色斑同时缩了 21~34%，重叠区浓度因此变高、中心过亮，
+   构图与桌面档完全不同 —— 这就是「背景炸了」。
+
+   现在：容器、宽高、left/top、渐变停点、keyframes 全部保持原值。
+   手机档与桌面档**唯一**的差别是下面这一行 filter:none。
+   柔边本来就在 radial-gradient 的 74% 透明停点里（355px 的元素上
+   是 260px 的过渡带），blur(46px) 只是把已经柔的东西再糊一遍，
+   删掉它观感几乎不变，但省掉每帧一次高斯卷积。 */
+html[data-render="mobile"] .atmo-flow b,
+html[data-render="mobile"] .atmo-flow em{
+  filter:none!important;
+  will-change:auto!important;   /* 有 animation 的元素本来就会提升，这行是多余的显存占用 */
+}
+/* 斜光带的唯一视觉差：它是一条 97° 的线性渐变，只沿「斜向」渐隐，
+   元素自身的上下边缘是硬切的 —— 桌面档靠 blur(40px) 把这两条边糊掉。
+   手机档用一层静态遮罩（上下各 22% 渐隐）补回同样的柔边：
+   mask 一次生成，transform 动画只做矩阵变换，比重算卷积便宜一个量级。
+   三个色斑不需要这一步：radial-gradient 的 74% 停点本身就是全方向渐隐。 */
+html[data-render="mobile"] .atmo-flow em{
+  -webkit-mask-image:linear-gradient(180deg,
+    rgba(0,0,0,0) 0%,#000 22%,#000 78%,rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(180deg,
+    rgba(0,0,0,0) 0%,#000 22%,#000 78%,rgba(0,0,0,0) 100%);
+}
+
+/* ---- A2 雾：不写任何覆盖 ----
+   v4.9.5：上一版把 inset 从 -15% 收到 -6%，雾的三团色斑跟着移动，
+   噪点的 overlay 又被换成 normal —— 位置与颜色都变了。
+   雾本身只有 transform 与 opacity 在动（纹理静态），
+   保留它不产生「每帧重算」，所以这里什么都不用改。 */
+
+/* ---- A3 极光：只去 blur，保留 saturate 与原 inset ----
+   filter 里 blur(34px) 是每帧一次高斯卷积（元素在动，纹理会重算），
+   saturate(1.12) 是逐像素一次查表，几乎不要钱 —— 只摘 blur。
+   斜光带是线性渐变，边缘本来就是渐隐的，不需要 blur 兜底。 */
+html[data-render="mobile"] .aurora{
+  filter:saturate(1.12)!important;   /* 原 blur(34px) saturate(1.12) 去掉前者 */
+  transition:opacity 1.2s ease;
+}
+
+/* ---- A4 静止层：一个都不动 ----
+   v4.9.5 撤回上一版的三处「合并」与三处「换混合模式」：
+     · .app-atmo / .vignette 被 display:none + 由 body 多背景代画
+       → 渐变的尺寸基准从元素宽高换成 body，位置与浓度都偏了
+     · .grain / .glow / .scene-tint 的 screen/overlay 换成 normal
+       → 文字是按原调色配的，底色一变，字就「对不上背景」
+
+   这三类元素**都是静止的**：没有 animation、没有每帧重绘，
+   合成器一次光栅化之后只做采样，留着它们几乎不花钱。
+   真正贵的是「在动的层还要每帧重算」（blur / backdrop / 读回背景），
+   那几项已经在 A1、A3、A8 处理掉了。 */
+
+/* ---- A8 玻璃：静态 vibrancy ----
+   backdrop-filter 在手机 WebView 上是「每帧读回背后像素再模糊」，
+   一屏十几个卡片就是十几个全屏读回 —— 这是最贵的一项。
+   换成静态三层：半透明底（已有）+ 顶部一道高光 + 一圈内描边。
+   观感是「霜」，不是「纯色板」；轻/重两档的亮度差照旧。 */
+html[data-render="mobile"] .ng-card,
+html[data-render="mobile"] .set-summary,
+html[data-render="mobile"] .set-fold,
+html[data-render="mobile"] .choice,
+html[data-render="mobile"] .dock-btn,
+html[data-render="mobile"] .diag-row{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  background-image:linear-gradient(180deg,
+    rgba(255,255,255,.045) 0%,rgba(255,255,255,0) 52%);
+}
+html[data-render="mobile"][data-glass="strong"] .ng-card,
+html[data-render="mobile"][data-glass="strong"] .set-summary,
+html[data-render="mobile"][data-glass="strong"] .set-fold,
+html[data-render="mobile"][data-glass="strong"] .choice,
+html[data-render="mobile"][data-glass="strong"] .dock-btn,
+html[data-render="mobile"][data-glass="strong"] .diag-row{
+  background-image:linear-gradient(180deg,
+    rgba(255,255,255,.085) 0%,rgba(255,255,255,0) 56%);
+}
+/* .title-dock 是整条底栏，加内高光会变成两道横线，只去模糊 */
+html[data-render="mobile"] .title-dock{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+/* 液态档：低端机不折射，但保留「厚玻璃」的三层视觉 ——
+   斜向反光 + 顶部高光 + 内圈描边，明显区别于「轻 / 重」两档的霜面。 */
+html[data-render="mobile"][data-glass="liquid"]{--panel-bg:rgba(8,12,18,.84)}
+html[data-render="mobile"][data-glass="liquid"] .ng-card,
+html[data-render="mobile"][data-glass="liquid"] .set-summary,
+html[data-render="mobile"][data-glass="liquid"] .set-fold,
+html[data-render="mobile"][data-glass="liquid"] .choice,
+html[data-render="mobile"][data-glass="liquid"] .diag-row,
+html[data-render="mobile"][data-glass="liquid"] .dock-btn{
+  background-image:
+    linear-gradient(135deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,.045) 26%,rgba(255,255,255,0) 54%),
+    radial-gradient(130% 100% at 16% -8%,rgba(255,255,255,.13) 0%,rgba(255,255,255,0) 62%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.28),
+    inset 0 -1px 0 rgba(255,255,255,.06),
+    inset 0 0 0 1px rgba(255,255,255,.05),
+    0 0 0 1px rgba(255,255,255,.055),
+    0 0 22px rgba(190,246,238,.045),
+    0 12px 34px rgba(0,0,0,.44);
+}
+/* v5.1 · 高版本内核（WebGL2 + 非软件渲染）在手机上也能真折射。
+   这一条的特异性高于上面的「手机静态 vibrancy」，
+   所以它不是把移动端优化砍掉，而是只对液态档放开一个例外。 */
+html[data-render="mobile"].ng-fx-high.ng-lg-real[data-glass="liquid"] .ng-card,
+html[data-render="mobile"].ng-fx-high.ng-lg-real[data-glass="liquid"] .set-summary,
+html[data-render="mobile"].ng-fx-high.ng-lg-real[data-glass="liquid"] .choice{
+  -webkit-backdrop-filter:blur(4px) saturate(1.7) brightness(1.06) url(#ng-lg)!important;
+  backdrop-filter:blur(4px) saturate(1.7) brightness(1.06) url(#ng-lg)!important;
+}
+
+/* ---- A9 换主题：不做整屏 1.1s 背景过渡 ----
+   过渡期间每一帧都要重画整屏底色，中间态还会被合成器缓存 ——
+   这正是「换主题那一下整屏闪」的来源。手机上一帧落位。 */
+html[data-render="mobile"] body,
+html[data-render="mobile"] .title-sky,
+html[data-render="mobile"] .app-atmo,
+html[data-render="mobile"] .atmo-flow{transition:none!important}
+
+/* ---- A10 兜底：根元素铺同一块底色 ----
+   万一某层这一帧没赶上，露出来的是同一个颜色，不是纯黑。 */
+html[data-render="mobile"]{background:var(--bg,#0b1119)}
+
+/* ---- A11 文字托底：用「一次绘制」换掉「每字一次 blur」 ----
+   v4.9.5 修正 —— 上一版在这里写：
+
+       html[data-render="mobile"] .text-box p,
+       html[data-render="mobile"] .ending-story p{text-shadow:0 1px 2px rgba(0,0,0,.45)}
+
+   把正文的 0 0 14px 暗晕压成了 2px。出发点是省 GPU（每字一次
+   高斯卷积确实不便宜），但结果是**文字失去托底**：光斑漂到字下面时，
+   字与底的亮度差从 141 掉到 30 上下，看上去就是「字的颜色跟背景
+   对不上」。桌面档有 14px 暗晕，所以只有手机档坏。
+
+   回到阴影本身。原设计是 0 0 14px，这里用 0 0 8px + 1px 下压：
+   8px 的模糊半径只有 14px 的 1/3 像素量，托底效果几乎一样
+   （14px 在深底上本来也只剩一层很淡的晕），
+   而且完全不会出现「暗底被父级裁成一块矩形」那种新问题。
+
+   试过的另一个做法（留档）：给 .text-box 加一层 ::before 径向暗底。
+   实测不可行 —— .text-box 在 .text-box.viewport 里，父级会裁掉溢出
+   的部分，暗底被切成一块边界清晰的矩形，比原来的问题更难看。 */
+html[data-render="mobile"] .text-box p,
+html[data-render="mobile"] .ending-story p,
+html[data-render="mobile"] .notice-poem{
+  text-shadow:0 0 8px rgba(0,0,0,.62),0 1px 2px rgba(0,0,0,.5);
+}
+/* 高亮字是金色，最怕压在青绿光斑上 —— 给一层同色系的暗晕，
+   比 none 好读，也比 22px 的光环便宜 */
+html[data-render="mobile"] .hl{
+  /* 金色高亮字：一层黑色下压保证在亮光斑上仍可读，
+     一层同色微光保住原来的「发光感」（22px 缩到 10px）。 */
+  text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 10px rgba(232,201,154,.32);
+}
+/* 结尾屏的大字发光（40~90px）确实贵，但完全去掉会「平」。
+   换成两层小半径：保留发光的边缘感，纹理只有原来的 1/6。 */
+html[data-render="mobile"] .ending-symbol{
+  text-shadow:0 0 14px var(--ec),0 0 26px rgba(0,0,0,.5);
+}
+html[data-render="mobile"] .ending-name{
+  text-shadow:0 0 12px var(--ec);
+}
+html[data-render="mobile"] .ending-progress b{
+  text-shadow:0 0 8px var(--ec);
+}
+html[data-render="mobile"] .panel-head h2{text-shadow:0 1px 2px rgba(0,0,0,.5)}
+/* 粒子画布不再要「提前提升图层」的提示 */
+html[data-render="mobile"] #fx{will-change:auto!important}
+/* will-change 是「提前把这张纹理占住显存」的指令。雾、极光、光晕
+   本来就是无限循环的 tween，合成器已经会提升它们，这行是纯多占。
+   手机档去掉，桌面档留着（显存够，换来第一帧就绪更快）。 */
+/* v4.9.9 · 修正 v4.9.5 的一个反向优化：
+   .fog / .aurora 是**在动的**（GSAP 每帧改 xPercent/yPercent/scale 漂移）。
+   去掉 will-change 后它们不再是独立合成层，transform 每帧变化就得把
+   整个 130%~160% 视口重新栅格化 —— 实测 RasterTask 433 次/秒，
+   手机 WebView 上就是持续掉帧与整屏闪。
+   正确做法：钉成独立层，纹理只栅格化一次，transform 动画只走合成线程。
+   显存代价约 2 层，远小于每秒 400+ 次全屏重绘。
+   .glow 是静态的（只有 opacity 过渡），保持 auto 不占纹理。 */
+html[data-render="mobile"] .fog,
+html[data-render="mobile"] .aurora{will-change:transform!important}
+html[data-render="mobile"] .glow{will-change:auto!important}
+
+/* =========================================================
+   v4.9.10 · C 段：scale 动画层的「栅格锁定」与面板期显存释放
+   ---------------------------------------------------------
+   【背景闪的机制】fogDrift(scale 1→1.12) / auroraDrift(scale 1.06→1.16)
+   / haloPulse(scale 1→1.08) 都是连续 scale 动画。Chromium 会在 scale
+   偏离栅格比例 ~10% 时**重新栅格化整层**：雾是 160% 视口、halo 是
+   180%×320% —— 每跨越一次阈值就重做一张几 MB 到几十 MB 的位图，
+   弱 GPU 上那 1~2 帧提交不完，肉眼就是「主页背景周期性地闪一下」。
+
+   【修法 · 内容与缩放分离】渐变搬进 ::before 并 translateZ(0) 独立层化：
+   ::before 栅格化一次存成纹理；本体只剩 transform 动画（空层，raster
+   scale 适配零成本），子层纹理被合成器直接采样。渐变、位移、缩放、
+   呼吸幅度全部原样 —— 只是「重画整层」变成「挪一张已画好的纹理」。
+   只写 mobile 档，桌面 cinema 一条不碰。 */
+html[data-render="mobile"] .fog{background:none!important}
+html[data-render="mobile"] .fog::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  transform:translateZ(0);
+  /* 渐变由 motion.js 的 setFogGrad 同步进 --fog-grad（主题雾色照常生效）；
+     变量未就绪时用「夜」的默认三段兜底，与 index.html 基础规则一致 */
+  background:var(--fog-grad,
+    radial-gradient(circle at 24% 18%,rgba(90,110,190,.14),transparent 42%),
+    radial-gradient(circle at 76% 72%,rgba(150,110,190,.10),transparent 48%),
+    radial-gradient(circle at 50% 110%,rgba(50,70,150,.14),transparent 55%));
+}
+html[data-render="mobile"] .aurora{background:none!important}
+html[data-render="mobile"] .aurora::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  transform:translateZ(0);
+  background:var(--aurora-grad,none);
+}
+html[data-render="mobile"] .title-halo{background:none}
+html[data-render="mobile"] .title-halo::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  transform:translateZ(0);
+  background:radial-gradient(ellipse at center,rgba(232,201,154,.18),transparent 55%);
+}
+
+/* v4.9.10 · 辉光呼吸（mobile）：motion.js 在淡入完成后把循环段交给
+   这条 CSS 动画 —— 呼吸区间 [target*0.72, target]、7s alternate，
+   与原 GSAP 版逐帧等价，但跑在合成线程、主线程零写入。
+   --glow-op 由 JS 按主题浓度写入；面板打开（ng-panel-open）与柔和档
+   （soft-motion）沿用现有暂停/停循环规则，相位与其他层锁在一起。 */
+@keyframes ngGlowBreathe{
+  from{opacity:var(--glow-op,0.2)}
+  to{opacity:calc(var(--glow-op,0.2) * 0.72)}
+}
+
+/* 【面板期显存释放】ng-cover 用 visibility:hidden 藏标题页时，
+   Chromium **不会立刻释放**那些层的纹理 —— 面板(不透明)打开期间，
+   标题页 20 层 × 全屏 @DPR3.31 的纹理还占着显存，轮盘/面板一分配
+   纹理就互相驱逐，表现就是「存档界面还在闪」。mobile 档改成
+   display:none：纹理立即释放，关面板恢复时重栅格一次（本来就要做）。 */
+html[data-render="mobile"].ng-cover .title-screen,
+html[data-render="mobile"].ng-cover #bg,
+html[data-render="mobile"].ng-cover .fog,
+html[data-render="mobile"].ng-cover .aurora,
+html[data-render="mobile"].ng-cover .glow,
+html[data-render="mobile"].ng-cover .scene-tint,
+html[data-render="mobile"].ng-cover .vignette,
+html[data-render="mobile"].ng-cover .decor-layer,
+html[data-render="mobile"].ng-cover #fx{display:none}
+
+/* =========================================================
+   B · 桌面路线：**不写任何覆盖**
+   ---------------------------------------------------------
+   v4.9.5 修正 —— 上一版在这里「显式写出」了一套值，但那套值是
+   凭印象编的，和原始样式全不一致，等于把桌面档也改坏了：
+
+     .atmo-flow  opacity  .82 → .88      （atmos.css:50）
+     .fog        inset    -15% → -30%    （03-motion.css:94）
+     .aurora     inset    -20% → -16%    （03-motion.css:95）
+     .aurora     blur     34px → 30px、saturate 1.12 → 1.10
+     .app-atmo   opacity  原值 → .85
+
+   容器一缩一放，光斑的屏幕坐标整体偏移、重叠区浓度变化 ——
+   这就是「背景炸了」。而用户在手机上点「电脑版」时走的就是这一档。
+
+   现在桌面档没有任何专属覆盖：css/atmos.css 与 css/03-motion.css
+   写的是什么，跑的就是什么。想改桌面观感，只去改那两个文件。
+   ========================================================= */
+
+/* =========================================================
+   C · 排查档：`?fx=mono`
+   ---------------------------------------------------------
+   连星空 canvas、粒子层、流光层一起摘掉，只剩一张纯色 + 文字。
+   这一档还闪，就百分之百不在网页里 —— 去查 WebView 表面 /
+   APK 的 windowBackground / 屏幕调光。
+   ========================================================= */
+html[data-render="mono"] #bg,
+html[data-render="mono"] #fx,
+html[data-render="mono"] #ngLamp,
+html[data-render="mono"] .title-sky,
+html[data-render="mono"] .atmo-flow,
+html[data-render="mono"] .fog,
+html[data-render="mono"] .aurora,
+html[data-render="mono"] .glow,
+html[data-render="mono"] .grain,
+html[data-render="mono"] .scene-tint,
+html[data-render="mono"] .app-atmo,
+html[data-render="mono"] .vignette{display:none!important}
+html[data-render="mono"] body{background:var(--bg,#0b1119)!important}
+
+/* 标题光晕：入场动画结束后不要再挂 will-change（这一层是全屏的） */
+html[data-render="mobile"] .title-halo{will-change:auto!important}
+
+/* 面板打开时（ng-cover）把底色推到 .97 —— 第二道保险。
+   第一道是「不再 visibility:hidden 背景层」（见 03-motion.css v4.9.4），
+   这一道保证即使某些内核仍然丢弃了底下的层，面板本身也足够实，
+   透出来的差异小到看不见。桌面档保留原来的 .90，因为桌面玻璃要透。 */
+html[data-render="mobile"].ng-cover{--panel-bg:rgba(13,19,27,.97)}
+
+/* =========================================================
+   v4.9.6 · 合成稳定性（Chromium 132 WebView 专项，视觉零改动）
+   ---------------------------------------------------------
+   真机内核是 Huawei WebView 132.0.6.309 —— Chromium 132，
+   不是旧诊断里写的 UC U4。这两套合成器对 mix-blend-mode 的处理
+   完全不同，这才是「改了好几版还在闪」的根因。
+
+   实测（headless Chromium，363×751 @DPR2，2.5s tracing）：
+     未加提示：Paint 171 次、RasterTask 23 次
+     加了提示：Paint  57 次（-67%）、RasterTask 0 次
+
+   病灶：.app-atmo / .scene-tint / .glow / .grain / .fog::after
+   这五层是**静止**的全屏 mix-blend-mode 层，但在 Chromium 上
+   混合模式要求它们每帧读回「身后的像素」再混合 —— 身后正是
+   每帧 clearRect 重绘的星空 canvas #bg，于是这五层每帧都被
+   重新栅格化 + 全屏混合。华为 WebView 上合成器扛不住，表现
+   就是整屏所有元素不规则发闪、字时有时无。
+
+   修法：给它们明确的独立合成层提示，让合成器把这五层缓存成
+   静态纹理。混合模式、颜色、透明度、面积、动画 —— 一个字没动，
+   所以两档、五套氛围、三档玻璃的观感与原来完全一致。
+   translateZ(0) 把它们钉成 GPU 层；backface-visibility:hidden
+   阻止 Chromium 因「可能有背面」而在某些帧回落主线程重绘。
+   （.fog::after 与 .grain 原本就有 translateZ，这里补齐背面提示。） */
+/* v4.9.8 · 只作用于手机端：电脑端 cinema 是全量原始渲染，一条都不吃。 */
+html[data-render="mobile"] .app-atmo,
+html[data-render="mobile"] .scene-tint,
+html[data-render="mobile"] .glow,
+html[data-render="mobile"] .grain,
+html[data-render="mobile"] .fog::after{
+  transform:translateZ(0);
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+/* .fog::after 自带 transform:translate3d(...)，不能被上面的
+   translateZ 覆盖掉那一段位移（噪点滚动靠它）。单独还原。 */
+html[data-render="mobile"] .fog::after{
+  transform:translate3d(0,var(--noise-shift,0%),0) translateZ(0);
+}
+/* 动态 canvas 独立成一个隔离合成单元：让上面五层缓存的是
+   「稳定合成上下文」，不会因 canvas 每帧改像素而连锁重合成。 */
+html[data-render="mobile"] #bg{isolation:isolate}
+
+/* Chromium 132 上 backdrop-filter 的表面，只要背后内容在动，
+   就会被强制每帧重新采样、重新模糊（Android WebView 实测行为）。
+   title-dock 压在会动的星空上，重档 blur 开销尤其明显。
+   给它一个稳定的隔离底，采样域不再随全屏 canvas 抖动 —— 观感不变。 */
+html[data-render="mobile"] .title-dock{transform:translateZ(0);backface-visibility:hidden}
+
+/* =========================================================
+   v4.9.7 · 存档轮盘的合成稳定性（视觉零改动，动画一条不砍）
+   ---------------------------------------------------------
+   存档页的 .save-card 挂在 Swiper 的 3D coverflow 透视里，
+   侧边六张带 filter:blur(4px)、居中卡的 ::after 有 6.2s 无限
+   流光动画。在 Chromium 132 WebView 上，「3D transform 每帧变」
+   + 「同层 filter/blur」会让合成器每帧重新对卡片做高斯卷积 ——
+   存档页一打开就持续重绘，表现为卡片与透过来的背景一起闪。
+
+   给这些层补独立合成提示（translateZ + backface），让 transform
+   只走合成、不触发 blur 重算。filter 的模糊半径、颜色、透明度、
+   swShine 动画、Swiper 的 3D 透视 —— 一个字没动。 */
+html[data-render="mobile"] .save-wheel__swiper .swiper-slide-active .save-card::after{will-change:transform,opacity}
+/* 打开存档页的瞬间 7 张卡同时栅格化（实测 RasterTask 268，设置页仅 154）。
+   给卡片与轮盘容器稳定的合成上下文，让 3D 变换走合成、不反复布局重排。
+   will-change 与 contain 都不改任何像素：卡片的位置、缩放、模糊、
+   swShine 流光、Swiper 的 creative 3D 效果 —— 全部原样保留。 */
+html[data-render="mobile"] .save-card{will-change:transform,opacity}
+html[data-render="mobile"] .save-wheel{contain:layout paint}
+/* v4.9.10 · 轮盘滑动：Swiper 对 wrapper 每帧 translate3d —— wrapper 自身
+   不层化的话，位移会被当作「层内容变化」处理，整棵轮盘子树（3 张卡 +
+   文本 + 渐变边框）每帧重栅格化。实测滑动 1.8s 里 RasterTask 248 次
+   （137.8/s），这就是滑动中「明显的闪烁」。钉成独立层后位移只走合成器。
+   滑动结束 Swiper 不再改 wrapper，这一层只是缓存住，不吃额外帧预算。 */
+html[data-render="mobile"] .save-wheel__swiper .swiper-wrapper{will-change:transform}
+/* v4.9.10 实验记录：给 .swiper-slide 也挂 will-change 无进一步收益
+   （RasterTask 52 ≈ 51，波动内）—— 剩余栅格化是侧边卡透视缩放比变化时
+   为保清晰度的必要重栅格，「不动视觉」前提下到此为止。 */

@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-render="cinema" data-font="kai" data-glass="soft" data-flow="full" data-choice="classic" style="background:#101a24">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#101a24">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<title>夜莺</title>
+
+<!-- =========================================================
+     v4.9.1 · 合成层诊断开关（必须在任何样式之前跑）
+     ---------------------------------------------------------
+     `?fx=low` 关掉磨砂玻璃 / 混合模式 / 大半径模糊。
+     用途：有些 Android WebView（AgentWeb、UC 内核、Mali GPU）在整屏
+     backdrop-filter 上会闪 —— 带上这个参数能一秒判断「闪」是不是
+     合成层引起的。`?fx=full` 强制全开（WebView 默认自动降级，见下）。
+     ========================================================= -->
+<script>
+  (function (){
+    var cls = document.documentElement.className;
+    var q = '';
+    try { q = location.search || ''; } catch (e) {}
+    var ua = navigator.userAgent || '';
+    var isWebView = /; wv\)/.test(ua) || /AgentWeb|WebCat/i.test(ua);
+    var isPhone = /Android|iPhone|iPod|Windows Phone|Mobile/i.test(ua)
+                  && !/iPad|Tablet/i.test(ua);
+
+    /* v4.9.4 · 双绘制路线
+       ---------------------------------------------------------
+       cinema = 桌面/平板：完整分层（每个光斑一层、带 blur、带混合模式）
+       mobile = 手机/WebView：同一幅画换画法（去 blur、收面积、静态层
+                合并进 body、玻璃换静态 vibrancy），构图与运动全部保留
+       两条路线都由 CSS 里的 [data-render] 选择器认领，互不干扰。
+
+       ?fx=cinema / ?fx=full   强制桌面路线（在手机上也能看完整版）
+       ?fx=mobile / ?fx=low    强制手机路线
+       ?fx=mono                极限排查：连星空与流光都摘掉，只剩底色+字
+       --------------------------------------------------------- */
+    var cores = Number(navigator.hardwareConcurrency) || 0;
+    var mem = Number(navigator.deviceMemory) || 0;
+    var saveData = !!(navigator.connection && navigator.connection.saveData);
+    var isLowSpec = saveData || (cores > 0 && cores <= 2) || (mem > 0 && mem <= 2)
+      || (isPhone && ((cores > 0 && cores <= 4) || (mem > 0 && mem <= 4)));
+
+    var force = (/[?&]fx=(cinema|full|mobile|low|lite|mono)\b/.exec(q) || [])[1];
+    /* 玩家在「设置 → 渲染路线」里显式选过就完全听他的；
+       没选过才按设备猜。存在独立键里，不进游戏存档 —— 换存档不该
+       改变「这台设备该怎么画」，而且 head 里的脚本要能第一时间读到。 */
+    var saved = '';
+    try { saved = localStorage.getItem('ng.render') || ''; } catch (e) {}
+    var mode;
+    if (force) {
+      mode = (force === 'cinema' || force === 'full') ? 'cinema'
+           : (force === 'mono' ? 'mono' : 'mobile');
+    } else if (saved === 'mobile' || saved === 'cinema') {
+      mode = saved;
+    } else {
+      mode = (isPhone || isWebView || isLowSpec) ? 'mobile' : 'cinema';
+    }
+    document.documentElement.setAttribute('data-render', mode);
+    /* 兼容旧钩子：有些零散样式还挂在 .ng-lowfx 上 */
+    var extraCls = [];
+    if (mode !== 'cinema') extraCls.push('ng-lowfx');
+    if (mode === 'mono') extraCls.push('ng-mono');
+    /* v15 · 防闪稳帧护航（首帧即落定，杜绝首帧先闪再降级） */
+    var stablePref = '';
+    try { stablePref = localStorage.getItem('ng.stable') || 'auto'; } catch (e) {}
+    if (stablePref === 'on' || (stablePref !== 'off' && (isLowSpec || isWebView))) {
+      extraCls.push('ng-stable');
+    }
+    if (extraCls.length) document.documentElement.className = (cls + ' ' + extraCls.join(' ')).trim();
+
+    /* PWA 清单只在 http(s) 下挂：file:// 打开时 Chrome 拿不到同源清单，
+       会在控制台留一条「manifest fetch failed」——「零 404」那条自检就黄了。
+       装到桌面（添加到主屏幕）时，启动页背景取 manifest 的 background_color，
+       Android 12 的启动闪屏就是深色而不是白的。 */
+    try {
+      var p = location.protocol;
+      if (p === 'http:' || p === 'https:'){
+        var l = document.createElement('link');
+        l.rel = 'manifest'; l.href = './manifest.webmanifest';
+        document.head.appendChild(l);
+      }
+    } catch (e) {}
+  })();
+</script>
+
+<!-- =========================================================
+     首屏底色（必须先于任何样式表 / 脚本）
+     ---------------------------------------------------------
+     浏览器在解析到 <style> 之前会先用默认白底绘制一帧 ——
+     手机 / 桌面刷新时那一下「白闪」就是这么来的。
+     这里把底色写死在 html 上（行内 style + 最早的内联样式），
+     白色那一帧就没了；后面 var(--bg) 生效后接管，观感一致。
+     ========================================================= -->
+<style>
+  html{background:#101a24;color-scheme:dark}
+  /* v4.8 · 阅读屏不再是纯黑。原来 body 是一块 #04040a 的死黑，
+     玩家反馈「有时候太黑」主要说的就是正文页。这里加一层极弱的
+     顶部青光：够让屏幕「有空气」，又不影响正文对比度（正文 #c8c4d8
+     压在这上面仍有 11:1）。 */
+  body{margin:0}
+  /* v3.3 · 面板底幕（见下方 #ngVeil 的说明）。
+     z-index 99：压在 .panel(100) 之下、标题页之上。
+     点亮时不走过渡（要「第一帧就有」），熄灭时 220ms 淡出。 */
+  .ng-veil{position:fixed;inset:0;z-index:99;background:var(--veil,var(--bg,#0b1119));
+    opacity:0;pointer-events:none;transition:opacity .22s linear}
+  html.ng-deck .ng-veil{opacity:1;transition:none}
+</style>
+
+<!-- =========================================================
+     架构（v3.0 · 模块化）
+     ---------------------------------------------------------
+     这个文件只剩三样东西：
+       ① 首屏关键样式（下面那段 <style>，令牌 / 复位 / 光影层 / 加载页）
+       ② 页面骨架（#app 与各层 div）
+       ③ 两行加载器：ng.manifest.js（清单）+ boot/loader.js（调度）
+
+     其余全部拆到：
+       css/01-title.css … css/05-settings.css   原内联 <style> 的其余部分
+       js/core/*  js/text/*  js/view/*          引擎核心（按序加载）
+       js/panels/*                              面板层（启动后再加载）
+       js/app/*                                 事件 / 星空 / 入口
+       js/legacy/*                              旧内核 ES5 构建（自动选用）
+
+     样式顺序与 v2.2 完全一致：swiper → saves → 原内联样式 → title → splash
+     → choices → panels → immersive → ux。拆开只是换成多个文件，级联顺序不变。
+     ========================================================= -->
+
+<!-- 第三方插件（本地离线）：Swiper 11 官方样式 -->
+<link rel="stylesheet" href="./js/vendor/swiper-bundle.min.css">
+<!-- 存档 · 3D 磨砂玻璃垂直轮盘（样式外置：css/saves.css） -->
+<link rel="stylesheet" href="./css/saves.css">
+
+<!-- 原内联 <style> 的第一段：首屏关键样式（内联，避免任何 FOUC） -->
+<style>
+  /* v4.9.7 · 主题换色防闪
+     ---------------------------------------------------------
+     实测（Chromium 132 WebView，设置面板开着切主题，CDP tracing）：
+       只要文字 / accent 颜色变量逐帧插值（无论 GSAP 还是 CSS
+       transition），两百多节点的设置面板每帧全部重算，一次换主题
+       产生 ~450~620 个 RasterTask —— 肉眼就是「整屏闪一下」。
+       颜色一次落地则降到 3 个，零闪。
+
+     这里不注册 @property、也不给 :root 挂 transition（都试过，逐帧
+     插值的本质不变，照样闪）。文字 / accent 色瞬间到位；换主题真正
+     好看的那部分动效 —— 雾 / 极光 / 辉光 / 星空的 1.2s 淡入淡出、
+     粒子重建、流光 —— 全部照跑（在 motion.js 的 applyBackground 里），
+     一条没砍，变的只是「文字颜色不再逐帧重建」。 */
+  :root{
+    --bg:#101a24; --ink:#c8c4d8; --ink-dim:#938da3;
+    /* v4.9 · 环境光：由 applyTheme 按主题色重算；缺省给「夜」的青金 */
+    --ambient-a:rgba(122,174,184,.22); --ambient-b:rgba(232,201,154,.075);
+    /* v4.7 · 面板底色单列一个变量：磨砂玻璃档位要能把面板改成半透明，
+       让底下的星空/氛围透上来，卡片上的 backdrop-filter 才有东西可糊。
+       不直接改 --bg —— 那是给 tabbar、渐隐条等一堆地方共用的不透明底。
+
+       v4.9.1 · 分两层：--panel-solid 是「实心表面色」（由 applyTheme 按主题
+       重算，走内联样式），--panel-bg 由 glass.css 按档位挑一个 —— 关档用
+       实心、轻/重档用半透明。合成一个变量的话，内联值会把档位压死。 */
+    --panel-solid:#121a24; --panel-bg:var(--panel-solid);
+    --panel-top:#151e29;
+    --panel-glass:rgba(18,26,36,.90); --panel-glass-strong:rgba(18,26,36,.76);
+    --gold:#e8c99a; --gold-deep:#b08d55;
+    --line:rgba(232,201,154,.14);
+    --ec:var(--gold);
+    /* 强调色的半透明档位：由 applyTheme 按主题色重算，默认给"夜" */
+    --accent-a04:rgba(232,201,154,.04); --accent-a06:rgba(232,201,154,.06);
+    --accent-a10:rgba(232,201,154,.10); --accent-a14:rgba(232,201,154,.14);
+    --accent-a22:rgba(232,201,154,.22); --accent-a35:rgba(232,201,154,.35);
+    --font-family:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong","SimSun",serif;
+    --font-size-base:17px; --line-height:2; --letter-spacing:.05em;
+    --radius:10px; --radius-sm:8px;
+    --title-grad-1:#f2dcb3; --title-grad-2:#e8c99a; --title-grad-3:#b08d55;
+    --fog-anim:50s; --vignette-strength:.52;
+    /* 图标（Lucide）内联成 CSS 遮罩用的小图标：::before / ::after 里也能吃到主题色 */
+    --i-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18l6-6l-6-6'/%3E%3C/svg%3E");
+    --i-lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2' ry='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E");
+    --i-cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 22h-1a4 4 0 0 1-4-4V6a4 4 0 0 1 4-4h1M7 22h1a4 4 0 0 0 4-4M7 2h1a4 4 0 0 1 4 4'/%3E%3C/svg%3E");
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow-x:hidden}
+  /* 回弹 / overscroll 区域也吃主题底色，避免上下拉出白边 */
+  html{background:var(--bg)}
+  body{
+    /* v4.9 · 走得更远一点：底色抬到 RGB(11,17,25)，再叠两层「有方向的光」。
+       上面一层是冷调天光（从屏幕上方漫下来），下面一层是暖调地光（从底部
+       浮上来）—— 两层都极淡，但让阅读屏从「一块深色板」变成「一个有空间的房间」。
+       正文 #c8c4d8 压在最亮的区域上仍有 10.8:1，够读，也不再像关了灯。
+       这是电脑端 cinema 的原始三层背景（v4.9.6 版），一直保持不动。 */
+    background:
+      radial-gradient(120% 58% at 50% -14%,var(--ambient-a,rgba(98,150,158,.20)) 0%,rgba(0,0,0,0) 62%),
+      radial-gradient(90% 46% at 50% 112%,var(--ambient-b,rgba(232,201,154,.06)) 0%,rgba(0,0,0,0) 64%),
+      var(--bg);
+    background-attachment:fixed,fixed,scroll;
+    color:var(--ink);
+    font-family:var(--font-family);line-height:var(--line-height);
+    letter-spacing:var(--letter-spacing);-webkit-font-smoothing:antialiased;
+    transition:background .8s ease,color .8s ease;
+  }
+  /* v4.9.8 · 手机端专属：四层 atmo 渐变，修「标题青绿 / 正文蓝灰」断层。
+     只作用于 data-render="mobile"；电脑端 cinema 保持上面的原始三层。 */
+  html[data-render="mobile"] body{
+    /* v4.9.7 · 底两层是标题页同款氛围渐变（--atmo-*）——
+       标题页那层 .title-sky 进正文后会被换掉，原来正文只剩 --bg 主题色，
+       于是「标题青绿 / 正文蓝灰」两套色系断层，点继续游戏时颜色对不上。
+       把同一套 atmo 底铺到 body，正文透出的就是标题的那套氛围色，
+       星空 canvas 是透明底、叠在它上面，观感不变，只是颜色连续了。
+       --bg 仍作 html 背景 / 幕布 / 面板兜底，主题切换照样看得见。 */
+    background:
+      radial-gradient(120% 58% at 50% -14%,var(--ambient-a,rgba(98,150,158,.20)) 0%,rgba(0,0,0,0) 62%),
+      radial-gradient(90% 46% at 50% 112%,var(--ambient-b,rgba(232,201,154,.06)) 0%,rgba(0,0,0,0) 64%),
+      radial-gradient(92% 64% at var(--atmo-gx,50%) var(--atmo-gy,15%),var(--atmo-glow,transparent) 0%,rgba(0,0,0,0) 60%),
+      linear-gradient(180deg,var(--atmo-top,#0a1214) 0%,var(--atmo-mid,#0d1a1c) 48%,var(--atmo-bot,#05090a) 100%);
+    background-attachment:fixed,fixed,fixed,scroll;
+  }
+  #bg{position:fixed;inset:0;z-index:0;pointer-events:none;display:block}
+  .app-atmo{position:fixed;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;
+    background:
+      radial-gradient(76% 42% at 50% 4%,var(--ambient-a,transparent) 0%,rgba(0,0,0,0) 72%),
+      radial-gradient(86% 46% at 50% 104%,var(--ambient-b,transparent) 0%,rgba(0,0,0,0) 74%);
+    opacity:.85;transition:background 1.1s ease,opacity .6s ease}
+  .fog{position:fixed;inset:-30%;z-index:1;pointer-events:none;
+    background:
+      radial-gradient(circle at 24% 18%,rgba(90,110,190,.14),transparent 42%),
+      radial-gradient(circle at 76% 72%,rgba(150,110,190,.10),transparent 48%),
+      radial-gradient(circle at 50% 110%,rgba(50,70,150,.14),transparent 55%);
+    animation:fogDrift var(--fog-anim) ease-in-out infinite alternate}
+  @keyframes fogDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(-3%,2%) scale(1.12)}}
+  /* v1.8 · B4：雾的流动噪点（内联 SVG feTurbulence，无外部文件、无网络请求）
+     —— 只做 transform 位移；浓淡由 --fog-noise 控制（grain 关掉 = 0） */
+  .fog::after{content:'';position:absolute;inset:-10%;pointer-events:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
+    background-size:180px 180px;
+    opacity:calc(.35 * var(--fog-noise, 1));
+    /* 混合模式必须留 overlay：normal 叠加会让整片雾发灰、并在暗部露出细条纹。
+       用 translateZ 把它钉成独立合成层 —— 静态纹理，不随主界面重绘，也不吃帧。 */
+    mix-blend-mode:overlay;
+    transform:translate3d(0,var(--noise-shift,0%),0) translateZ(0);
+    will-change:transform}
+  /* v4.9.9 · 手机端：噪点位移改由 CSS 动画驱动（与 JS 的 -3%→3% / 240s /
+     linear / yoyo 完全等价）。原来 JS 每帧 setProperty('--noise-shift')
+     会让样式每帧失效 —— 静置实测 48 次/秒 Recalculate Style + 581 次/秒
+     UpdateLayer，这是「整屏不规则闪烁」的直接来源。CSS 动画跑在合成线程，
+     主线程零开销，位移轨迹一模一样。电脑端仍走原 JS 驱动，不改。
+     注意选择器要写到 ::after 上，且 mobile 用子元素形式覆盖。 */
+  html[data-render="mobile"] .fog::after{
+    animation:fogNoiseShift 240s linear infinite alternate;
+  }
+  @keyframes fogNoiseShift{
+    from{transform:translate3d(0,-3%,0) translateZ(0)}
+    to{transform:translate3d(0,3%,0) translateZ(0)}
+  }
+  /* v4.9.9 · 淡出结束后 visibility:hidden，把整层移出合成树。
+     opacity:0 的全屏 fixed 层在 Chromium 里仍可能保留一层全屏纹理 —— 看不见但占预算。 */
+  .scene-tint{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;visibility:hidden;transition:opacity 1.6s ease,visibility 0s 1.6s;mix-blend-mode:screen}
+  .scene-tint.on{opacity:.55;visibility:visible;transition:opacity 1.6s ease,visibility 0s 0s}
+  .decor-layer{position:fixed;inset:0;z-index:2;pointer-events:none;display:flex;align-items:center;justify-content:center;color:var(--gold);opacity:0;visibility:hidden;transition:opacity 1.4s ease,visibility 0s 1.4s}
+  .decor-layer.on{opacity:.14;visibility:visible;transition:opacity 1.4s ease,visibility 0s 0s}
+  .decor-layer svg{width:62vmin;height:62vmin;max-width:520px;max-height:520px}
+  /* v1.8 · B5：暗角升级 —— 顶部微光（收束感）+ 四角压暗，强度下限 .62 由 motion.js 保证 */
+  .vignette{position:fixed;inset:0;z-index:3;pointer-events:none;
+    /* v4.9 · 暗角从「四角全黑」改成「边缘轻压」。原来 26% 处就开始压到纯黑，
+       手机上等于把四周裁掉一圈；现在 46% 才开始，最深处也只到 52%。 */
+    background:
+      radial-gradient(ellipse 130% 62% at 50% -10%,rgba(255,255,255,.045),transparent 64%),
+      radial-gradient(ellipse 96% 82% at 50% 46%,transparent 46%,rgba(0,0,0,var(--vignette-strength)) 100%);
+    mix-blend-mode:normal}
+  .fog{transition:opacity 1.2s ease}
+  /* ===== 光影层：由主题 background.aurora / glow / grain 驱动；主题不写就不显示 ===== */
+  .aurora{position:fixed;inset:-16%;z-index:1;pointer-events:none;display:none;opacity:0;
+    /* v3.2 · 性能：原来 inset:-25% + blur(46px)，一层 2168×1375 的位图每帧都要
+       重新做一次大半径模糊 —— 桌面标题屏实测只有 12fps。缩到 -16%、
+       半径降到 30px，观感几乎不变（它本来就是一整片没有边界的光），
+       但每帧的模糊面积少了四成。 */
+    filter:blur(30px) saturate(1.10);will-change:transform,opacity;
+    transition:opacity 1.6s ease;animation:auroraDrift 60s ease-in-out infinite alternate}
+  .aurora.on{display:block}
+  @keyframes auroraDrift{
+    from{transform:translate3d(-4%,-2%,0) scale(1.06) rotate(-1deg)}
+    to{transform:translate3d(4%,3%,0) scale(1.16) rotate(1deg)}
+  }
+  .glow{position:fixed;inset:0;z-index:1;pointer-events:none;display:none;opacity:0;
+    mix-blend-mode:screen;transition:opacity 1.4s ease,background 1.4s ease}
+  .glow.on{display:block}
+  .grain{position:fixed;inset:0;z-index:50;pointer-events:none;display:none;opacity:0;
+    mix-blend-mode:overlay;transform:translateZ(0);
+    transition:opacity 1.4s ease;background-size:200px 200px;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  .grain.on{display:block}
+  /* v2.0 · BUG-MOT-03：系统 reduce 的 CSS 降级只对「有效档位=reduce」生效。
+     玩家在设置里显式选了 soft / full 时，:where() 门禁把整组规则跳过
+     （:where() 特异性为 0，加上去不会改变原选择器的优先级）。 */
+  @media (prefers-reduced-motion:reduce){:where(html:not(.soft-motion):not(.full-motion)) .aurora{animation:none}}
+  #app{position:relative;z-index:4;min-height:100vh}
+  /* v4.9.9 · 手机端用 svh（最小视口高度）：100vh 等于地址栏收起时的最大高度，
+     地址栏一展开 #app 就比可视区高 → 产生 body 滚动 → 又触发地址栏变化，
+     形成反复抖动。svh 让容器始终不超出可视区，从源头断掉这个循环。
+     .screen 早已用 svh 兜底，这里补齐外层容器。 */
+  html[data-render="mobile"] #app{min-height:100svh}
+
+  .loading-screen{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;transition:opacity .8s ease;overflow:hidden}
+  /* v3.1 · 加载页：多加一点「不知道在等什么」的意味 ——
+     一句会自己换的短句 + 一条很慢的进度线，配一枚指北的细环。
+     只有 opacity / transform / width，没有模糊与混合模式。 */
+  .loading-inner{display:flex;flex-direction:column;align-items:center;gap:0;padding:0 32px;text-align:center}
+  .loading-ring{position:relative;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);margin-bottom:34px}
+  .loading-ring::before{content:'';position:absolute;inset:6px;border-radius:50%;border:1px solid var(--accent-a06)}
+  .loading-ring i{position:absolute;inset:-1px;border-radius:50%;border:1px solid transparent;border-top-color:var(--gold);animation:spin 1.8s linear infinite}
+  .loading-kicker{font-size:9px;letter-spacing:.52em;text-indent:.52em;color:var(--ink-dim);opacity:.5;margin-bottom:20px}
+  .loading-quote{
+    min-height:1.6em;font-size:clamp(15px,2.4vmin,19px);letter-spacing:.24em;text-indent:.24em;
+    color:var(--ink);opacity:.9;line-height:1.9;
+    transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.3,1);
+  }
+  .loading-quote.out{opacity:0;transform:translateY(-6px)}
+  .loading-bar{position:relative;width:min(220px,58vw);height:1px;margin:26px 0 18px;background:rgba(255,255,255,.06);overflow:hidden}
+  .loading-bar i{position:absolute;left:0;top:0;bottom:0;width:38%;background:linear-gradient(90deg,transparent,var(--gold),transparent);
+    animation:loadSlide 2.4s cubic-bezier(.4,0,.6,1) infinite}
+  @keyframes loadSlide{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+  .loading-text{font-size:10px;color:var(--ink-dim);letter-spacing:.42em;text-indent:.42em;opacity:.55}
+  .loading-screen.hide{opacity:0;pointer-events:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .error-box{max-width:460px;padding:0 32px;text-align:center;letter-spacing:normal;text-indent:0}
+  .error-box h3{font-size:15px;color:var(--gold);letter-spacing:.2em;margin-bottom:18px;font-weight:400}
+  .error-box p{font-size:13px;color:var(--ink-dim);line-height:2.1;margin-bottom:14px;text-align:left}
+  .error-box code{background:rgba(232,201,154,.08);color:var(--gold);padding:2px 8px;border-radius:2px;font-family:ui-monospace,monospace;font-size:12px}
+
+  .clock-widget{position:fixed;right:22px;top:50%;transform:translateY(-50%);width:64px;color:var(--gold);opacity:.38;cursor:pointer;z-index:6;transition:opacity .8s ease,transform .6s ease;-webkit-user-select:none;user-select:none}
+  .clock-widget:hover{opacity:.85}
+  .clock-widget svg{width:100%;height:auto;display:block}
+  .clock-time{text-align:center;font-size:9px;letter-spacing:.22em;margin-top:5px;opacity:.75;font-family:ui-monospace,"SF Mono",monospace}
+  .clock-widget.pulse{animation:clockPulse 2.4s ease}
+  @keyframes clockPulse{0%,100%{opacity:.38;transform:translateY(-50%) scale(1)}50%{opacity:1;transform:translateY(-50%) scale(1.12);filter:drop-shadow(0 0 20px var(--gold))}}
+  .clock-widget.shake svg{animation:shake .6s ease}
+  @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
+
+  .hotspot{position:fixed;z-index:5;width:20px;height:20px;border-radius:50%;cursor:pointer;background:radial-gradient(circle,rgba(232,201,154,.35),transparent 70%);pointer-events:auto;animation:hotspotPulse 3.4s ease-in-out infinite;transition:transform .4s ease,opacity .6s ease}
+  .hotspot::before{content:'';position:absolute;inset:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+  .hotspot:hover{transform:translate(-50%,-50%) scale(1.4)!important}
+  @keyframes hotspotPulse{0%,100%{opacity:.45}50%{opacity:.95}}
+  .hotspot-text{position:fixed;z-index:7;max-width:260px;padding:12px 18px;background:var(--bg);border:1px solid var(--line);border-left:2px solid var(--gold);border-radius:var(--radius-sm);font-size:13px;color:var(--ink);line-height:1.9;letter-spacing:.06em;opacity:0;transform:translateY(6px);transition:opacity .6s ease,transform .6s ease;pointer-events:none;box-shadow:0 8px 32px rgba(0,0,0,.5)}
+  .hotspot-text.show{opacity:1;transform:translateY(0)}
+
+  .screen{width:100%;max-width:640px;margin:0 auto;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;padding:40px 26px calc(40px + env(safe-area-inset-bottom))}
+  .title-screen{justify-content:center;align-items:center;text-align:center}
+  .title-wrap{position:relative;padding:28px 0}
+  .title{display:flex;flex-wrap:wrap;justify-content:center;max-width:100%;font-size:clamp(64px,19vw,108px);font-weight:400;letter-spacing:.34em;text-indent:.34em;line-height:1.1}
+  .title span{display:inline-block;background:linear-gradient(180deg,var(--title-grad-1) 0%,var(--title-grad-2) 40%,var(--title-grad-3) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:var(--gold);filter:drop-shadow(0 0 40px rgba(232,201,154,.35));animation:charIn 1.4s cubic-bezier(.2,.9,.3,1) both}
+  @keyframes charIn{from{opacity:0;transform:translateY(28px) scale(.85);filter:blur(14px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+  .title-halo{position:absolute;left:50%;top:50%;width:180%;height:320%;transform:translate(-50%,-50%);z-index:-1;background:radial-gradient(ellipse at center,rgba(232,201,154,.18),transparent 55%);animation:haloPulse 6s ease-in-out infinite;pointer-events:none}
+  @keyframes haloPulse{0%,100%{opacity:.5;transform:translate(-50%,-50%) scale(1)}50%{opacity:.9;transform:translate(-50%,-50%) scale(1.08)}}
+  .subtitle{margin-top:22px;font-size:12px;color:var(--ink-dim);letter-spacing:.72em;text-indent:.72em;animation:fadeUp 1.4s ease .9s both}
+  .subtitle::before,.subtitle::after{content:'';display:inline-block;width:22px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-deep));vertical-align:middle;margin:0 12px}
+  .subtitle::after{background:linear-gradient(90deg,var(--gold-deep),transparent)}
+  .menu{margin-top:56px;display:flex;flex-direction:column;gap:11px;width:100%;max-width:280px;animation:fadeUp 1.4s ease 1.4s both}
+  .hint{margin-top:44px;font-size:10px;color:var(--ink-dim);opacity:.5;letter-spacing:.34em;text-indent:.34em;animation:fadeUp 2s ease 2s both}
+
+  .btn{position:relative;overflow:hidden;background:var(--accent-a04);border:1px solid var(--line);border-radius:var(--radius);color:var(--ink);font-family:inherit;font-size:14px;letter-spacing:.34em;text-indent:.34em;padding:16px 20px;cursor:pointer;transition:border-color .45s cubic-bezier(.2,.9,.3,1),color .45s cubic-bezier(.2,.9,.3,1),background .45s cubic-bezier(.2,.9,.3,1),box-shadow .45s cubic-bezier(.2,.9,.3,1),transform .45s cubic-bezier(.2,.9,.3,1)}
+  .btn::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,var(--accent-a22) 50%,transparent 70%);transform:translateX(-100%);transition:transform .8s ease}
+  .btn:hover::before{transform:translateX(100%)}
+  .btn:hover,.btn:active{border-color:var(--gold-deep);color:var(--gold);background:var(--accent-a10);transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 32px var(--accent-a14),inset 0 0 20px var(--accent-a06)}
+  .btn.ghost{border-color:var(--line);opacity:.85;color:var(--ink-dim);font-size:13px;padding:13px 20px}
+  .btn.ghost:hover{color:var(--gold);border-color:var(--gold-deep);opacity:1}
+  .btn.small{font-size:12px;padding:11px 18px;letter-spacing:.26em;text-indent:.26em}
+
+</style>
+
+<!-- v3.0 · 旧内核兜底（只补三种「老内核会整条丢掉」的写法，现代内核不生效）：
+     inset → 四边定位；:where() 的完整降级在 css/legacy-fallback.css（由加载器按需注入） -->
+<style>
+  @supports not (inset:0){
+    html,body{height:100%}
+    #bg,.fog,.scene-tint,.decor-layer,.vignette,.aurora,.glow,.grain,#ngWarm,.loading-screen{
+      top:0;right:0;bottom:0;left:0
+    }
+    .fog{top:-30%;right:-30%;bottom:-30%;left:-30%}
+  }
+</style>
+
+<!-- v3.0：面板层（js/panels/*）还没解析完的那几百毫秒里，#app 不接点击。
+     只关掉指针事件，不改任何视觉；面板层一到位（或失败）立刻恢复。 -->
+<style>
+  html.ng-ui-pending #app{pointer-events:none}
+  /* v4.9 · 开屏期间加载页浮到最上层，再慢慢化开 ——
+     开屏第 0 帧的雾还没起来，如果直接把加载页摘掉，屏幕会先掉到
+     开屏底板（更黑）再一路亮上去，那一段就是「黑一下、白一下」。
+     让它盖在上面淡出 1s，两层做交叉溶解，亮度只朝一个方向走。 */
+  html.splash-hold .loading-screen{z-index:280}
+  html.splash-hold .loading-screen.hide{transition:opacity 1s cubic-bezier(.4,.2,.4,1)}
+</style>
+
+<!-- 原内联 <style> 的其余部分，按原顺序拆成五个文件 -->
+<link rel="stylesheet" href="./css/01-title.css">
+<link rel="stylesheet" href="./css/02-archive.css">
+<link rel="stylesheet" href="./css/03-motion.css">
+<link rel="stylesheet" href="./css/04-reading.css">
+<link rel="stylesheet" href="./css/06-anim-take.css">
+<link rel="stylesheet" href="./css/05-settings.css">
+
+<!-- 标题屏 / 游戏内菜单 / 数值飘字（必须在上面之后加载，用于覆盖标题屏默认布局） -->
+<!-- 标题屏 / 游戏内菜单 / 数值飘字（必须在 <style> 之后加载，用于覆盖标题屏默认布局） -->
+<link rel="stylesheet" href="./css/title.css">
+<!-- v10 · 雨夜焕新主题首页：只在 html[data-theme="v10"] 下生效，经典主题零影响 -->
+<link rel="stylesheet" href="./css/v10-theme.css">
+<!-- v4.7 · 标题屏氛围：五套低饱和背景（雾 / 雨 / 旧纸 / 灯下 / 深水），按故事自动切换 -->
+<link rel="stylesheet" href="./css/atmos.css">
+<!-- v5.3 · 48 套背景场景：材质（水纹 / 雨脚 / 纸纤维 / 雪点）+ 设置里的场景条 -->
+<link rel="stylesheet" href="./css/bg-scenes.css">
+<!-- v4.7 · 八套预制字体：@font-face 只声明不下载，用到哪套才取哪套 woff2 -->
+<link rel="stylesheet" href="./css/fonts.css">
+<!-- v4.7 · 磨砂玻璃三档（关 / 轻 / 重），默认轻 -->
+<link rel="stylesheet" href="./css/glass.css">
+<!-- v5.1 · 高版本内核的 WebGL 单画布背景（只作用于手机路线；低版本自动不生效） -->
+<link rel="stylesheet" href="./css/webgl.css">
+<!-- 开屏（启动页）动画层：夜空 / 星尘 / 声波 / 提灯 / 低语 / 门缝透光 -->
+<link rel="stylesheet" href="./css/splash.css">
+<!-- v4.6 · 诊断中心扩到 18 项 + 轮盘命中兜底（原来第 3 张往后点不动） -->
+<!-- v4.5 · 开屏 B 版「雨夜 · 窗」：起雾的玻璃 / 抹开 / 门 -->
+<link rel="stylesheet" href="./css/splash-rain.css">
+<!-- 选项外观（六套，设置里可切） -->
+<link rel="stylesheet" href="./css/choices.css">
+<!-- 面板增强：回看 / 回忆展开 / 结局小结 / 自动前进标识 -->
+<link rel="stylesheet" href="./css/panels.css">
+<!-- v2.0 · 沉浸阅读 + 提灯 -->
+<link rel="stylesheet" href="./css/immersive.css">
+<!-- v2.2 · 阅读体验：自动阅读 HUD / 护眼暖光 / 快捷键总览 -->
+<link rel="stylesheet" href="./css/ux.css">
+<!-- v3.5 · 性能监测中心（帧率 / 主线程 / 内存 / 档位） -->
+<link rel="stylesheet" href="./css/perf.css">
+<!-- v4.4 · 多语言：英文排版适配 + 语言切换按钮 -->
+<link rel="stylesheet" href="./css/i18n.css">
+<!-- v5.3 · 首次打开的激活引导（只在第一次运行时出现） -->
+<link rel="stylesheet" href="./css/onboard.css">
+<link rel="stylesheet" href="./css/07-living.css">
+<link rel="stylesheet" href="./css/08-lantern.css">
+<link rel="stylesheet" href="./css/09-atelier.css">
+<!-- 断网彩蛋《句号》：独立作用域，不参与主界面样式 -->
+<link rel="stylesheet" href="./css/dino.css">
+</head>
+<body>
+
+<!-- v5.1 · 高版本内核的单画布背景（WebGL2）
+     低版本 / 无 WebGL2 / 被关闭时这一层完全不显示，退回原来的 CSS 氛围层。
+     它画在星空 canvas 之下：底色、氛围光、雾、极光、辉光、噪点、暗角一次画完，
+     DOM 里的六个全屏混合层在 .ng-gl 下全部隐藏 —— 手机不再每帧重栅格。 -->
+<canvas id="ngGl" aria-hidden="true"></canvas>
+<canvas id="bg"></canvas>
+<!-- v4.9 · 氛围层：设置里选的「雾 / 雨 / 旧纸 / 灯下 / 深水」不再只管标题屏，
+     正文页同样吃这套颜色。screen 混合只提亮不压暗，不会盖掉故事自己的场景色调。 -->
+<div class="app-atmo" id="appAtmo" aria-hidden="true"></div>
+<div class="fog" id="fogLayer"></div>
+<div class="scene-tint" id="tint"></div>
+<div class="decor-layer" id="decorLayer"></div>
+  <div class="vignette" id="vignetteLayer"></div>
+  <div class="aurora" id="auroraLayer"></div>
+  <div class="glow" id="glowLayer"></div>
+  <div class="grain" id="grainLayer"></div>
+  <!-- v2.2 · 护眼暖光：一层纯色合成层（默认 opacity:0，等于不存在）
+       z-index 250：盖得住面板 / 报告，低于开屏与换屏白光 -->
+  <div id="ngWarm" data-level="off" aria-hidden="true"></div>
+  <!-- 粒子层：由 js/motion.js 按主题（雪 / 落樱 / 萤火 / 余烬 / 浮尘 / 灰烬）挂载 -->
+  <div id="fx"></div>
+
+<div class="clock-widget" id="clockWidget" title="00:00" style="display:none">
+  <svg viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width=".8" opacity=".55"/>
+    <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width=".3" opacity=".25"/>
+    <g stroke="currentColor" stroke-width="1.2" opacity=".6" stroke-linecap="round">
+      <line x1="50" y1="7" x2="50" y2="14"/><line x1="50" y1="86" x2="50" y2="93"/>
+      <line x1="7" y1="50" x2="14" y2="50"/><line x1="86" y1="50" x2="93" y2="50"/>
+    </g>
+    <line class="clock-hour" x1="50" y1="50" x2="50" y2="26" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <line class="clock-minute" x1="50" y1="50" x2="50" y2="18" stroke="currentColor" stroke-width=".8" stroke-linecap="round" opacity=".7"/>
+    <circle cx="50" cy="50" r="2.2" fill="currentColor"/>
+  </svg>
+  <div class="clock-time">00:00</div>
+</div>
+
+<!-- v2.0 · 沉浸层：压暗（背景）→ 提灯（光）→ #app（文字始终在最上） -->
+<div id="ngImmVeil" aria-hidden="true"></div>
+<div id="ngLamp" aria-hidden="true"></div>
+
+<main id="app"></main>
+
+<!-- =========================================================
+     面板底幕（v3.3）
+     ---------------------------------------------------------
+     一块纯色 var(--bg) 的常驻层，只在「有面板要显示」时点亮。
+     ---------------------------------------------------------
+     为什么需要它：面板是 #app 的子节点，而 render() 会
+     app.innerHTML = ... 整屏重写（换存档 / 换故事 / 换主题都走它）。
+     只要某一次重写比插入面板慢了哪怕一帧，屏幕上就只剩标题页 ——
+     这就是「切界面闪一下」的最后一条通路，也是异步载入存档时
+     那 3~4 秒里最容易被看见的一帧。
+     ---------------------------------------------------------
+     它由 js/panels/12-map-panel-keys.js 的 deckUp() 插到 #app **里面**
+     （不是 body 下）。因为 #app 自己是 position:relative + z-index:4
+     的层叠上下文，body 下的任何层都会被整个 #app 挡住；
+     只有进到 #app 内部，才能用 z-index:99 稳稳踩在标题页之上、
+     面板(100)之下。样式见 <head> 里的 .ng-veil 规则。
+     ========================================================= -->
+
+<button type="button" class="ng-imm-exit" id="ngImmExit" aria-label="退出沉浸阅读">
+  ✕ <span>退 出 沉 浸</span>
+</button>
+
+<div class="loading-screen" id="loading">
+  <div class="loading-inner">
+    <div class="loading-ring"><i></i></div>
+    <p class="loading-kicker">夜 莺 · 卷 一</p>
+    <p class="loading-quote" id="loadingQuote">灯 还 没 点 亮</p>
+    <div class="loading-bar"><i></i></div>
+    <p class="loading-text" id="loadingText">正 在 读 取 故 事</p>
+  </div>
+  <div class="loading-credits">© <b>Nekomi</b> · 一切权利保留</div>
+</div>
+<!-- ============================================================
+     模块加载
+     ------------------------------------------------------------
+     只保留两个 <script>：
+       ng.manifest.js  清单（纯数据，改加载顺序只改它）
+       boot/loader.js  调度器（ES5，老内核也能跑；按能力自动选
+                       js/ 或 js/legacy/，并把「启动必需」与
+                       「可晚点来」分开拉）
+
+     原来的 40 个 <script src> + 1 万行内联脚本，全部搬进 js/ 下了。
+     第三方库的加载顺序、注释与降级说明，见 js/ng.manifest.js。
+     ============================================================ -->
+
+<!-- ============================================================
+     v4.4 · 多语言（在引擎之前同步加载：故事脚本一赋值就要翻译）
+     ------------------------------------------------------------
+       js/i18n/zh-CN.js         中文包（原文语言，字典为空）
+       js/i18n/en-US.js         英文界面词典
+       js/i18n/en-US.stories.js 英文故事覆盖层（按路径替换）
+       js/i18n/i18n.js          语言状态 / DOM 翻译 / 故事本地化
+
+     NG_DEFAULT_LOCALE 是「第一次打开时说什么语言」，默认中文。
+     进游戏后可以随时切换，三个入口：
+       · 标题页底部 dock 最右边那枚语言按钮
+       · 正文右上角 HUD 里的语言图标
+       · 设置 → 系统 → 界面语言
+     地址栏 ?lang=en-US / ?lang=zh-CN 可以临时覆盖，选择会记在
+     localStorage('ng.locale')，下次打开沿用同一门语言。
+     ============================================================ -->
+<script>window.NG_DEFAULT_LOCALE = 'zh-CN';</script>
+<script src="./js/i18n/zh-CN.js"></script>
+<script src="./js/i18n/en-US.js"></script>
+<script src="./js/i18n/en-US.stories.js"></script>
+<script src="./js/i18n/i18n.js"></script>
+
+<script src="./js/ng.manifest.js"></script>
+<script src="./js/boot/loader.js"></script>
+<!-- 断网彩蛋《句号》：ES5，不依赖引擎；设置里点「下载并启用」却断网时才会浮出来 -->
+<script src="./js/easter/dino.js"></script>
+<noscript>
+  <div style="padding:24px;color:#c8c4d8;font-family:serif">
+    《夜莺》需要 JavaScript 才能点亮灯。请在浏览器设置里允许 JavaScript 后刷新。<br>
+    <span style="opacity:.7">Nightingale needs JavaScript to light the lamp. Please allow JavaScript in your browser and reload.</span>
+  </div>
+</noscript>
+</body>
+</html>

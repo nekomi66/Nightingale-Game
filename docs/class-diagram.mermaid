@@ -1,0 +1,109 @@
+classDiagram
+    class ToneSpec {
+        +string fam
+        +string label
+        +string osc
+        +number f
+        +number f2
+        +number dur
+        +number gain
+        +number attack
+        +boolean noise
+        +FilterSpec filter
+        +number partial
+        +number partialGain
+    }
+    class FilterSpec {
+        +string type
+        +number f
+        +number f2
+        +number q
+    }
+    class EventSpec {
+        +string tone
+        +number gain
+        +number throttle
+    }
+    class NGSfx {
+        +string version = "1.7.0"
+        +object TONES
+        +object DEFAULT_EVENTS
+        +array EVENT_META
+        +object TONE_FAMS
+        +play(name, opts)
+        +previewEvent(name)
+        +previewTone(tone, gain)
+        +previewPack(id)
+        +catalog()
+        +eventTone(name)
+        +eventGain(name)
+        +setUser(o)
+        +info()
+        +tones()
+        +events()
+        +load(storyFile)
+        +musicFileOf(storyFile)
+    }
+    class SfxPresets {
+        +object NG_SFX_PACKS
+        +array NG_SFX_PACK_ORDER
+    }
+    class NGSaves {
+        +html(cards, tab)
+        +mount(root, options)
+        +destroy()
+        +sync()
+        +instance
+    }
+    class SaveWheelOptions {
+        +onSwitch(slotId)
+        +onPass(realIndex)
+        +isCurrent(slotId)
+        +toast(msg)
+        +vibrate(kind)
+    }
+    class NGMotion {
+        +string version = "1.1.0"
+        +boolean gsap
+        +boolean reduce
+        +foldSection(body, open, done)
+        +foldReset(body, open)
+        +press(el)
+        +endingDust()
+        +setBackground(bg, opts)
+        +refreshBackground(opts)
+        +ticker(fn)
+        +veil(fn, opts)
+        +enterEnding(scope)
+    }
+    class EngineInline {
+        +sfx(name, opts)
+        +syncSfx()
+        +tickSfx(ch)
+        +settingsHTML()
+        +sfxSectionHTML()
+        +mountSaveWheel()
+        +rebuildPanel(opts)
+        +patchNode(oldNode, newNode)
+        +applyFoldStates()
+        +syncSummaryBits()
+        +save()
+        +switchSlot(slotId, opts)
+        +SET_FOLDS
+    }
+    class SaveCard {
+        +string slotId
+        +string title
+        +boolean active
+        +boolean missing
+    }
+
+    NGSfx --> ToneSpec : TONES 表
+    NGSfx --> EventSpec : DEFAULT_EVENTS 表
+    NGSfx ..> SfxPresets : packTable()/currentPack()
+    EngineInline --> NGSfx : sfx() 门面唯一入口
+    EngineInline --> NGSaves : mount/destroy + 回调
+    EngineInline --> NGMotion : MO.* 门面
+    NGSaves ..> SaveWheelOptions : onSwitch/onPass 回调
+    NGSaves --> SaveCard : cardHTML() 渲染
+    EngineInline --> SaveCard : archiveCards()

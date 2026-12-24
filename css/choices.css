@@ -1,0 +1,728 @@
+/* =========================================================
+   《夜莺》选项样式 · css/choices.css  v1.0
+   ---------------------------------------------------------
+   六套选项外观，玩家在「设置 › 文 字 › 选 项 样 式」里挑：
+     classic     旧效果（默认）—— 左侧竖线 + 内壁呼吸光
+     marginalia  页边小注 —— 序号、细线、像书页边上的注脚
+     lantern     灯 笼 —— 药丸形，字悬在一团暖光上
+     seal        刻 印 —— 双线框 + 四角缺口，像一枚闲章
+     ink         墨 迹 —— 没有边框，字浮在一小片洇开的墨上
+     glass       玻 璃 —— 渐变描边的薄片，悬起来一点
+
+   约定：
+     · 作用域统一挂 html[data-choice="…"]，切样式只改这一个属性
+     · 只用 background / border / box-shadow / transform / opacity，
+       不用 filter / backdrop-filter（移动端会闪）
+     · .locked 在每个样式里都要能读出来是「锁着」
+     · 入场动画只在没有 GSAP 时生效（有 GSAP 时由时间线接管）
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   0 · 公共：锁住的选项（各样式共用，放在最前面，后面可覆盖）
+   --------------------------------------------------------- */
+html[data-choice] .choice.locked{
+  opacity:.34;
+  background:none;
+  border-color:rgba(255,255,255,.04);
+  box-shadow:none;
+}
+html[data-choice] .choice.locked::before,
+html[data-choice] .choice.locked::after{display:none}
+
+/* ---------------------------------------------------------
+   1 · 页边小注 marginalia
+   --------------------------------------------------------- */
+html[data-choice="marginalia"] .choice{
+  background:none;
+  border:none;
+  border-bottom:1px solid rgba(255,255,255,.055);
+  border-radius:0;
+  padding:15px 12px 15px 48px;
+  color:var(--ink);
+  letter-spacing:.09em;
+  text-align:left;
+  box-shadow:none;
+  transition:color .45s ease, transform .45s cubic-bezier(.2,.9,.3,1),
+             background .45s ease, border-color .45s ease;
+}
+html[data-choice="marginalia"] .choice:last-child{border-bottom:none}
+html[data-choice="marginalia"] .choice::before{
+  content:attr(data-cn);
+  position:absolute;left:4px;top:50%;
+  width:28px;height:28px;margin-top:-14px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;letter-spacing:0;
+  color:rgba(232,201,154,.9);
+  border:1px solid rgba(232,201,154,.30);
+  border-radius:50%;
+  background:none;
+  box-shadow:none;
+  opacity:.75;
+  animation:none;
+  transition:color .45s ease, border-color .45s ease, opacity .45s ease, transform .5s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="marginalia"] .choice::after{
+  right:10px;top:50%;
+  width:24px;height:1px;
+  background:var(--gold);
+  opacity:0;
+  transform:translateY(-50%) scaleX(.15);
+  transform-origin:100% 50%;
+  -webkit-mask:none;mask:none;
+  transition:opacity .4s ease, transform .55s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="marginalia"] .choice:hover:not(.locked),
+html[data-choice="marginalia"] .choice:active:not(.locked){
+  color:var(--gold);
+  /* v3.4：不改 padding（会重排文字、偶尔换行 → 看起来像闪），改用位移 */
+  background:linear-gradient(90deg,var(--accent-a06),transparent 72%);
+  border-bottom-color:var(--accent-a22);
+  transform:translate3d(6px,0,0);
+  box-shadow:none;
+}
+html[data-choice="marginalia"] .choice:hover:not(.locked)::before{
+  color:var(--gold);
+  border-color:var(--accent-a35);
+  opacity:1;
+  transform:scale(1.08);
+}
+html[data-choice="marginalia"] .choice:hover:not(.locked)::after{
+  opacity:.9;
+  transform:translateY(-50%) scaleX(1);
+}
+
+/* ---------------------------------------------------------
+   2 · 灯 笼 lantern
+   --------------------------------------------------------- */
+html[data-choice="lantern"] .choice{
+  border-radius:999px;
+  padding:15px 52px 15px 46px;
+  text-align:left;          /* v3.2：和其余五套一条基线；居中的话长短句会参差 */
+  letter-spacing:.12em;
+  background:
+    radial-gradient(120% 170% at 50% 125%, rgba(232,201,154,.10), transparent 66%),
+    rgba(255,255,255,.012);
+  border:1px solid rgba(232,201,154,.20);
+  box-shadow:inset 0 0 34px rgba(232,201,154,.045);
+  transition:border-color .45s ease, color .45s ease, box-shadow .55s ease,
+             transform .5s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="lantern"] .choice::before{
+  content:'';
+  position:absolute;left:6%;right:34%;bottom:-26%;height:70%;
+  background:radial-gradient(ellipse at center, rgba(232,201,154,.20), transparent 68%);
+  opacity:.55;
+  box-shadow:none;
+  animation:lanternBreath 5.5s ease-in-out infinite;
+  animation-delay:calc(var(--i,0) * -.9s);
+  transition:opacity .5s ease;
+}
+html[data-choice="lantern"] .choice::after{
+  width:5px;height:5px;right:26px;
+  border-radius:50%;
+  background:var(--gold);
+  /* v3.2：静止时不显示 —— 一个孤零零的金点停在句子末尾，像多了个句号 */
+  opacity:0;
+  transform:translateY(-50%) scale(.6);
+  -webkit-mask:none;mask:none;
+  transition:opacity .45s ease, box-shadow .45s ease, transform .45s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="lantern"] .choice:hover:not(.locked),
+html[data-choice="lantern"] .choice:active:not(.locked){
+  border-color:rgba(232,201,154,.62);
+  color:var(--gold);
+  background:
+    radial-gradient(120% 170% at 50% 125%, rgba(232,201,154,.18), transparent 66%),
+    rgba(232,201,154,.04);
+  box-shadow:inset 0 0 44px rgba(232,201,154,.10), 0 10px 34px rgba(0,0,0,.35), 0 0 40px rgba(232,201,154,.12);
+  transform:translateY(-2px);
+}
+html[data-choice="lantern"] .choice:hover:not(.locked)::before{opacity:.95}
+html[data-choice="lantern"] .choice:hover:not(.locked)::after{
+  opacity:.9;
+  transform:translateY(-50%) scale(1);
+  box-shadow:0 0 10px 2px rgba(232,201,154,.55);
+}
+@keyframes lanternBreath{
+  0%,100%{opacity:.35;transform:translateY(0) scaleX(.96)}
+  50%{opacity:.7;transform:translateY(-3px) scaleX(1.02)}
+}
+
+/* ---------------------------------------------------------
+   3 · 刻 印 seal
+   --------------------------------------------------------- */
+html[data-choice="seal"] .choice{
+  border-radius:2px;
+  border:1px solid rgba(232,201,154,.34);   /* v3.2：原 .26 在暗底上几乎看不见 */
+  padding:17px 22px 17px 46px;
+  letter-spacing:.14em;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.014) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, rgba(255,255,255,.016), rgba(255,255,255,0) 60%);
+  box-shadow:none;
+  transition:border-color .45s ease, color .45s ease, transform .45s ease, background .45s ease;
+}
+html[data-choice="seal"] .choice::before{
+  content:'';
+  position:absolute;inset:4px;
+  border:1px solid rgba(232,201,154,.20);
+  border-radius:1px;
+  box-shadow:none;
+  opacity:.9;
+  animation:none;
+  transition:border-color .45s ease, opacity .45s ease;
+}
+html[data-choice="seal"] .choice::after{
+  left:20px;right:auto;top:50%;
+  width:8px;height:8px;
+  background:var(--gold-deep);
+  border-radius:0;
+  opacity:.8;
+  transform:translateY(-50%) rotate(45deg);
+  -webkit-mask:none;mask:none;
+  transition:background .45s ease, opacity .45s ease, transform .5s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="seal"] .choice:hover:not(.locked),
+html[data-choice="seal"] .choice:active:not(.locked){
+  border-color:rgba(232,201,154,.58);
+  color:var(--gold);
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, rgba(232,201,154,.055), rgba(232,201,154,.012) 60%);
+  transform:translateY(-1px);
+  box-shadow:0 10px 28px rgba(0,0,0,.32);
+}
+html[data-choice="seal"] .choice:hover:not(.locked)::before{border-color:rgba(232,201,154,.34)}
+html[data-choice="seal"] .choice:hover:not(.locked)::after{
+  background:var(--gold);
+  opacity:1;
+  transform:translateY(-50%) rotate(135deg);
+}
+
+/* ---------------------------------------------------------
+   4 · 墨 迹 ink（v4.8 重做）
+   ---------------------------------------------------------
+   旧版是一块 84% 宽的黄褐色椭圆，截图看起来像「发霉」而不是墨。
+   这版换成「一滴墨落在纸上」：
+     · 核心小、颜色深（近黑的墨褐），只有 58% 宽；
+     · 外围三圈不规则扩散，靠 mask 向右淡出，不留整齐的边；
+     · 墨里掺一点金色反光，跟整套金线语言呼应。
+   --------------------------------------------------------- */
+html[data-choice="ink"] .choice{
+  background:none;
+  border:none;
+  border-radius:2px;
+  padding:16px 30px 16px 34px;
+  letter-spacing:.1em;
+  color:var(--ink);
+  box-shadow:none;
+  overflow:visible;
+  transition:color .5s ease, transform .5s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="ink"] .choice::before{
+  content:'';
+  position:absolute;left:0;top:1px;bottom:1px;width:54%;
+  border-radius:46% 54% 52% 48% / 58% 44% 56% 42%;
+  /* v4.8 三改：前两版都不对 ——
+       深墨在 RGB(20~40) 的底上是「更黑」，根本看不见；
+       淡墨用 40% 宽的软过渡，又糊成一团灰雾像污渍。
+     这一版把它做成「一小片宣纸」：米白实底 + 硬一点的边（12% 内收完）
+     + 手撕的不规则圆角 + 一层极淡竖纤维。语义和视觉终于对上了。 */
+  background:
+    radial-gradient(ellipse 46% 56% at 22% 50%,
+      rgba(240,232,214,.125) 0%,rgba(240,232,214,.112) 58%,rgba(240,232,214,0) 73%),
+    radial-gradient(ellipse 26% 34% at 34% 30%,
+      rgba(255,248,232,.075) 0%,rgba(255,248,232,0) 72%),
+    repeating-linear-gradient(0deg,rgba(255,246,226,.055) 0 1px,rgba(0,0,0,0) 1px 3px);
+  opacity:.92;
+  -webkit-mask-image:linear-gradient(90deg,#000 0%,#000 42%,rgba(0,0,0,.5) 68%,transparent 100%);
+  mask-image:linear-gradient(90deg,#000 0%,#000 42%,rgba(0,0,0,.5) 68%,transparent 100%);
+  transform:scale(.98) rotate(-.5deg);
+  transform-origin:10% 50%;
+  /* 0.4px 只用来去掉矢量的锯齿感，不是模糊 */
+  filter:blur(.4px);
+  box-shadow:none;
+  animation:none;
+  transition:opacity .6s ease, transform .7s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="ink"] .choice::after{
+  right:14px;width:20px;height:1px;
+  background:linear-gradient(90deg,var(--gold),transparent);
+  opacity:0;
+  transform:translateY(-50%) scaleX(.2);
+  transform-origin:0 50%;
+  -webkit-mask:none;mask:none;
+  transition:opacity .45s ease, transform .55s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="ink"] .choice:hover:not(.locked),
+html[data-choice="ink"] .choice:active:not(.locked){
+  color:var(--gold);
+  background:none;
+  transform:translate3d(6px,0,0);
+  box-shadow:none;
+}
+html[data-choice="ink"] .choice:hover:not(.locked)::before{
+  opacity:1;
+  transform:scale(1.06) rotate(.4deg);
+}
+html[data-choice="ink"] .choice:hover:not(.locked)::after{
+  opacity:.9;
+  transform:translateY(-50%) scaleX(1);
+}
+
+/* ---------------------------------------------------------
+   5 · 玻 璃 glass
+   --------------------------------------------------------- */
+html[data-choice="glass"] .choice{
+  border:1px solid transparent;
+  border-radius:7px;
+  padding:16px 46px 16px 22px;
+  letter-spacing:.08em;
+  /* 三层：顶部冷高光 → 不透明玻璃底 → 金色描边。
+     中间那层必须不透明，否则描边的金色会透到整块底上（看起来就是一块土黄）。 */
+  background:
+    linear-gradient(180deg, rgba(214,228,252,.10), rgba(214,228,252,0) 72%) padding-box,
+    linear-gradient(180deg, #141924, #0b0e15) padding-box,
+    linear-gradient(135deg,
+      rgba(232,201,154,.72) 0%,
+      rgba(255,255,255,.30) 34%,
+      rgba(232,201,154,.52) 66%,
+      rgba(255,255,255,.22) 100%) border-box;
+  box-shadow:0 8px 22px rgba(0,0,0,.30), inset 0 1px 0 rgba(220,235,255,.16), inset 0 -20px 30px rgba(0,0,0,.12);
+  transition:transform .5s cubic-bezier(.2,.9,.3,1), box-shadow .5s ease, color .45s ease;
+}
+html[data-choice="glass"] .choice::before{
+  content:'';
+  position:absolute;inset:-1px;
+  border:1px solid var(--gold);
+  border-radius:inherit;
+  box-shadow:0 0 26px rgba(232,201,154,.16);
+  opacity:0;
+  animation:none;
+  transition:opacity .45s ease;
+}
+html[data-choice="glass"] .choice::after{
+  right:20px;width:15px;height:15px;
+  background:var(--gold);
+  opacity:0;
+  transform:translateY(-50%) translateX(-6px);
+  transition:opacity .4s ease, transform .45s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="glass"] .choice:hover:not(.locked),
+html[data-choice="glass"] .choice:active:not(.locked){
+  color:var(--gold);
+  background:
+    linear-gradient(180deg, rgba(214,228,252,.16), rgba(214,228,252,.02) 72%) padding-box,
+    linear-gradient(180deg, #1a2130, #0e121b) padding-box,
+    linear-gradient(135deg, rgba(232,201,154,.95), rgba(255,255,255,.34) 40%, rgba(232,201,154,.62)) border-box;
+  box-shadow:0 14px 34px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.16), 0 0 34px rgba(232,201,154,.10);
+  transform:translateY(-3px);
+}
+html[data-choice="glass"] .choice:hover:not(.locked)::before{opacity:.9}
+html[data-choice="glass"] .choice:hover:not(.locked)::after{
+  opacity:.95;
+  transform:translateY(-50%) translateX(0);
+}
+
+/* ---------------------------------------------------------
+   6 · 无 GSAP 时的入场：每个样式给自己一点性格
+        （有 GSAP 时整块被 html.has-gsap .choice 关掉）
+   --------------------------------------------------------- */
+html:not(.has-gsap) html[data-choice="marginalia"] .choice,
+html:not(.has-gsap)[data-choice="marginalia"] .choice{
+  animation:choiceSlideIn .6s cubic-bezier(.2,.9,.3,1) backwards;
+  animation-delay:calc(var(--i,0) * .07s);
+}
+html:not(.has-gsap)[data-choice="lantern"] .choice{
+  animation:choiceLiftIn .66s cubic-bezier(.2,.9,.3,1) backwards;
+  animation-delay:calc(var(--i,0) * .08s);
+}
+html:not(.has-gsap)[data-choice="seal"] .choice{
+  animation:choiceStampIn .56s cubic-bezier(.2,.9,.3,1) backwards;
+  animation-delay:calc(var(--i,0) * .07s);
+}
+html:not(.has-gsap)[data-choice="ink"] .choice{
+  animation:choiceInkIn .7s ease backwards;
+  animation-delay:calc(var(--i,0) * .08s);
+}
+html:not(.has-gsap)[data-choice="glass"] .choice{
+  animation:choiceGlassIn .64s cubic-bezier(.2,.9,.3,1) backwards;
+  animation-delay:calc(var(--i,0) * .08s);
+}
+@keyframes choiceSlideIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes choiceLiftIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes choiceStampIn{from{opacity:0;transform:scale(1.06)}60%{opacity:1;transform:scale(.99)}to{opacity:1;transform:none}}
+@keyframes choiceInkIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes choiceGlassIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+/* ---------------------------------------------------------
+   7 · 设置里的实时预览（两枚示意按钮）
+   --------------------------------------------------------- */
+.choice-demo{
+  margin-top:14px;padding:14px 12px;
+  border:1px dashed rgba(255,255,255,.07);
+  border-radius:var(--radius-sm);
+  display:flex;flex-direction:column;gap:9px;
+}
+.choice-demo .choice{
+  pointer-events:none;
+  font-size:13px;
+  animation:none!important;
+  will-change:auto;
+}
+.choice-demo-label{
+  font-size:9px;letter-spacing:.3em;color:var(--ink-dim);opacity:.5;margin-bottom:2px;
+}
+
+/* ---------------------------------------------------------
+   6 · 卡 片 card（v4.8 新增）
+   ---------------------------------------------------------
+   要的是「块面感」：整块是有厚度的一张卡，不是一条线也不是一层玻璃。
+   左侧 3px 金条是唯一的高饱和点，序号退到 28% 透明度做装饰。
+   --------------------------------------------------------- */
+html[data-choice="card"] .choice{
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.070) 0%,rgba(255,255,255,.020) 58%,rgba(255,255,255,.010) 100%);
+  border:1px solid rgba(255,255,255,.085);
+  border-left:3px solid var(--gold-deep);
+  border-radius:10px;
+  padding:18px 46px 18px 20px;
+  letter-spacing:.06em;
+  box-shadow:0 6px 20px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.075);
+  transition:transform .34s cubic-bezier(.2,.9,.3,1),box-shadow .34s ease,
+             border-color .34s ease,background .34s ease,color .34s ease;
+}
+html[data-choice="card"] .choice::before{
+  content:attr(data-n);
+  inset:auto;
+  position:absolute;left:auto;right:15px;top:50%;bottom:auto;
+  width:auto;height:auto;
+  transform:translateY(-50%);
+  background:none;box-shadow:none;border-radius:0;opacity:.28;
+  font-size:11px;line-height:1;letter-spacing:.1em;
+  color:var(--gold);
+  animation:none;
+  transition:opacity .34s ease;
+}
+html[data-choice="card"] .choice::after{display:none}
+html[data-choice="card"] .choice:hover:not(.locked),
+html[data-choice="card"] .choice:active:not(.locked){
+  background:
+    linear-gradient(180deg,rgba(255,255,255,.105) 0%,rgba(255,255,255,.038) 60%,rgba(255,255,255,.016) 100%);
+  border-color:rgba(232,201,154,.32);
+  border-left-color:var(--gold);
+  color:var(--gold);
+  transform:translate3d(0,-3px,0);
+  box-shadow:0 14px 32px rgba(0,0,0,.44),0 0 26px rgba(232,201,154,.10),
+             inset 0 1px 0 rgba(255,255,255,.10);
+}
+html[data-choice="card"] .choice:hover:not(.locked)::before{opacity:.85}
+
+/* ---------------------------------------------------------
+   7 · 编 号 num（v4.8 新增）
+   ---------------------------------------------------------
+   编辑排版感：左边一个大号数字（金色 22%），底下一条 1px 线。
+   没有框、没有底，靠「数字 + 线」建立节奏，一列排下来最整齐。
+   --------------------------------------------------------- */
+html[data-choice="num"] .choice{
+  background:none;
+  border:none;
+  border-radius:0;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  padding:19px 32px 19px 56px;
+  letter-spacing:.08em;
+  box-shadow:none;
+  transition:transform .34s cubic-bezier(.2,.9,.3,1),color .34s ease,
+             border-color .34s ease,background .34s ease;
+}
+html[data-choice="num"] .choice::before{
+  content:attr(data-n);
+  inset:auto;
+  position:absolute;left:10px;top:50%;bottom:auto;
+  width:auto;height:auto;
+  transform:translateY(-50%);
+  background:none;box-shadow:none;border-radius:0;opacity:.22;
+  font-size:26px;line-height:1;
+  color:var(--gold);
+  font-variant-numeric:tabular-nums;
+  animation:none;
+  transition:opacity .34s ease;
+}
+html[data-choice="num"] .choice::after{
+  right:12px;width:14px;height:14px;
+  opacity:0;
+  transform:translateY(-50%) translateX(-6px);
+}
+html[data-choice="num"] .choice:hover:not(.locked),
+html[data-choice="num"] .choice:active:not(.locked){
+  background:linear-gradient(90deg,rgba(232,201,154,.055),transparent 62%);
+  color:var(--gold);
+  border-bottom-color:rgba(232,201,154,.28);
+  transform:translate3d(4px,0,0);
+  box-shadow:none;
+}
+html[data-choice="num"] .choice:hover:not(.locked)::before{opacity:.7}
+html[data-choice="num"] .choice:hover:not(.locked)::after{
+  opacity:.9;transform:translateY(-50%) translateX(0);
+}
+html[data-choice="num"] .choice:last-child{border-bottom:none}
+/* 锁定项在 num 里保留删除线语义：数字压到 .12，线断掉 */
+html[data-choice="num"] .choice.locked{border-bottom-style:dashed}
+
+/* ---------------------------------------------------------
+   8 · 掠 光 sweep（v4.8 新增）
+   ---------------------------------------------------------
+   每 5.2 秒一道 45° 光带从左掠到右，停 3 秒再来一次。
+   平时几乎是黑玻璃，光过去的那一瞬才有存在感 —— 一屏 3~4 个选项
+   时节奏刚好；用 --i 错开，不会同时闪。
+   --------------------------------------------------------- */
+html[data-choice="sweep"] .choice{
+  background:linear-gradient(180deg,rgba(12,18,24,.62) 0%,rgba(6,9,13,.80) 100%);
+  border:1px solid rgba(255,255,255,.055);
+  border-radius:4px;
+  padding:17px 40px 17px 20px;
+  letter-spacing:.07em;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045);
+  overflow:hidden;
+  transition:transform .34s cubic-bezier(.2,.9,.3,1),border-color .34s ease,
+             color .34s ease,box-shadow .34s ease;
+}
+html[data-choice="sweep"] .choice::before{
+  content:'';
+  inset:auto;
+  position:absolute;top:-70%;left:-30%;width:26%;height:240%;
+  background:linear-gradient(90deg,
+    transparent,rgba(232,201,154,.20) 42%,rgba(255,255,255,.07) 52%,transparent);
+  border-radius:0;box-shadow:none;opacity:1;
+  transform:rotate(20deg) translateX(-160%);
+  animation:sweepRun 5.2s cubic-bezier(.4,0,.2,1) infinite;
+  animation-delay:calc(var(--i,0) * .45s);
+}
+@keyframes sweepRun{
+  0%{transform:rotate(20deg) translateX(-160%)}
+  55%{transform:rotate(20deg) translateX(-160%)}
+  88%,100%{transform:rotate(20deg) translateX(620%)}
+}
+html[data-choice="sweep"] .choice:hover:not(.locked),
+html[data-choice="sweep"] .choice:active:not(.locked){
+  border-color:rgba(232,201,154,.30);
+  color:var(--gold);
+  transform:translate3d(0,-2px,0);
+  box-shadow:0 10px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08),
+             0 0 22px rgba(232,201,154,.08);
+}
+
+/* ---------------------------------------------------------
+   9 · 旧 效 果 classic（v4.8 微调）
+   ---------------------------------------------------------
+   只补一道顶部内高光 —— 原来这块纯渐变在亮背景上看起来是「灰板」，
+   加 1px 高光之后才有「一片薄片」的边界。
+   --------------------------------------------------------- */
+html[data-choice="classic"] .choice{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+/* 减动效 / 柔光：掠光停掉，墨迹保留静态形状 */
+@media (prefers-reduced-motion:reduce){
+  html[data-choice="sweep"] .choice::before{animation:none;opacity:0}
+}
+html.soft-motion[data-choice="sweep"] .choice::before,
+html[data-motion="soft"][data-choice="sweep"] .choice::before{animation:none;opacity:0}
+
+/* =========================================================
+   10 · 现代化选项样式（v6.6 新增四套）
+   ---------------------------------------------------------
+   沿用同一套约定：作用域挂 html[data-choice="…"]，只用
+   background / border / box-shadow / transform / opacity。
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   10a · 霓 虹 neon —— 冷青电光描边，悬停整块点亮
+   --------------------------------------------------------- */
+html[data-choice="neon"] .choice{
+  border:1px solid rgba(120,224,232,.28);
+  border-radius:6px;
+  padding:16px 46px 16px 22px;
+  letter-spacing:.09em;
+  color:var(--ink);
+  background:linear-gradient(180deg,rgba(18,34,40,.72),rgba(8,14,20,.86));
+  box-shadow:inset 0 0 18px rgba(120,224,232,.06),0 8px 24px rgba(0,0,0,.32);
+  transition:color .4s ease,border-color .4s ease,box-shadow .4s ease,
+             transform .4s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="neon"] .choice::before{
+  content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
+  box-shadow:inset 0 0 16px rgba(120,224,232,.30),0 0 20px rgba(120,224,232,.14);
+  opacity:0;animation:none;transition:opacity .4s ease;
+}
+html[data-choice="neon"] .choice::after{
+  right:18px;width:8px;height:8px;border-radius:50%;border:none;
+  background:#8ef0f6;box-shadow:0 0 10px #8ef0f6;opacity:0;
+  -webkit-mask:none;mask:none;
+  transform:translateY(-50%) scale(.5);
+  transition:opacity .35s ease,transform .4s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="neon"] .choice:hover:not(.locked),
+html[data-choice="neon"] .choice:active:not(.locked){
+  color:#c8fdff;border-color:rgba(120,224,232,.75);
+  box-shadow:inset 0 0 22px rgba(120,224,232,.16),0 10px 30px rgba(0,0,0,.42),
+             0 0 28px rgba(120,224,232,.22);
+  transform:translateY(-2px);
+}
+html[data-choice="neon"] .choice:hover:not(.locked)::before{opacity:1}
+html[data-choice="neon"] .choice:hover:not(.locked)::after{opacity:1;transform:translateY(-50%) scale(1)}
+
+/* ---------------------------------------------------------
+   10b · 终 端 terminal —— 等宽字 + 命令行前缀 `>`
+   --------------------------------------------------------- */
+html[data-choice="terminal"] .choice{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:.94em;
+  border:1px solid rgba(140,200,160,.16);
+  border-radius:3px;
+  padding:14px 40px 14px 40px;
+  letter-spacing:.02em;
+  color:#a9d9bd;
+  background:linear-gradient(180deg,rgba(12,22,17,.78),rgba(6,11,8,.88));
+  box-shadow:inset 0 0 0 rgba(0,0,0,0);
+  transition:color .3s ease,border-color .3s ease,background .3s ease,transform .3s ease;
+}
+html[data-choice="terminal"] .choice::before{
+  content:'>';position:absolute;left:16px;top:50%;
+  width:auto;height:auto;margin:0;display:block;
+  font-size:15px;line-height:1;color:rgba(140,220,170,.55);
+  transform:translateY(-50%);opacity:1;animation:none;
+  transition:color .3s ease,transform .3s ease;
+}
+html[data-choice="terminal"] .choice::after{
+  right:18px;width:7px;height:14px;border-radius:0;border:none;
+  background:#a9d9bd;opacity:0;-webkit-mask:none;mask:none;
+  transform:translateY(-50%);
+}
+html[data-choice="terminal"] .choice:hover:not(.locked),
+html[data-choice="terminal"] .choice:active:not(.locked){
+  color:#d6ffe6;border-color:rgba(140,220,170,.5);
+  background:linear-gradient(180deg,rgba(18,34,25,.9),rgba(9,16,12,.94));
+  transform:translateX(4px);
+}
+html[data-choice="terminal"] .choice:hover:not(.locked)::before{
+  color:#bdf5d2;transform:translate(3px,-50%);
+}
+html[data-choice="terminal"] .choice:hover:not(.locked)::after{
+  opacity:.9;animation:termBlink .8s steps(1) infinite;
+}
+@keyframes termBlink{0%,49%{opacity:.9}50%,100%{opacity:.1}}
+
+/* ---------------------------------------------------------
+   10c · 极 简 minimal —— 大留白，悬停才抽出一条细线
+   --------------------------------------------------------- */
+html[data-choice="minimal"] .choice{
+  background:none;border:none;border-radius:0;
+  padding:18px 40px 18px 30px;
+  letter-spacing:.14em;
+  color:var(--ink);
+  text-align:left;
+  box-shadow:none;
+  transition:color .45s ease,transform .45s cubic-bezier(.2,.9,.3,1),padding .45s ease;
+}
+html[data-choice="minimal"] .choice:last-child{border-bottom:none}
+html[data-choice="minimal"] .choice::before{
+  content:'';position:absolute;left:30px;bottom:12px;height:1px;width:0;
+  background:var(--gold);opacity:.85;animation:none;
+  transition:width .5s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="minimal"] .choice::after{
+  right:14px;width:16px;height:1px;border-radius:0;border:none;
+  background:var(--gold);opacity:0;-webkit-mask:none;mask:none;
+  transform:translateY(-50%) translateX(-6px);
+  transition:opacity .4s ease,transform .45s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="minimal"] .choice:hover:not(.locked),
+html[data-choice="minimal"] .choice:active:not(.locked){
+  color:var(--gold);background:none;box-shadow:none;
+  transform:translateX(6px);padding-left:34px;
+}
+html[data-choice="minimal"] .choice:hover:not(.locked)::before{width:calc(100% - 72px)}
+html[data-choice="minimal"] .choice:hover:not(.locked)::after{
+  opacity:.9;transform:translateY(-50%) translateX(0);
+}
+
+/* ---------------------------------------------------------
+   10d · 胶 囊 pill —— 半透明磨砂胶囊，序号浮在柔光里
+   --------------------------------------------------------- */
+html[data-choice="pill"] .choice{
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:999px;
+  padding:14px 48px 14px 54px;
+  letter-spacing:.07em;
+  color:var(--ink);
+  background:linear-gradient(180deg,rgba(40,48,64,.52),rgba(20,26,38,.66));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 22px rgba(0,0,0,.26);
+  transition:color .4s ease,border-color .4s ease,background .4s ease,
+             box-shadow .4s ease,transform .4s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="pill"] .choice::before{
+  content:attr(data-cn);position:absolute;left:14px;top:50%;
+  width:30px;height:30px;margin-top:-15px;display:flex;align-items:center;justify-content:center;
+  font-size:11px;letter-spacing:0;color:var(--gold);
+  border-radius:50%;background:rgba(232,201,154,.12);
+  box-shadow:0 0 16px rgba(232,201,154,.18);
+  opacity:.9;animation:none;
+  transition:background .4s ease,box-shadow .4s ease,transform .5s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="pill"] .choice::after{
+  right:20px;width:14px;height:14px;border-radius:50%;border:none;
+  background:var(--gold);opacity:0;-webkit-mask:none;mask:none;
+  transform:translateY(-50%) translateX(-6px);
+  transition:opacity .4s ease,transform .45s cubic-bezier(.2,.9,.3,1);
+}
+html[data-choice="pill"] .choice:hover:not(.locked),
+html[data-choice="pill"] .choice:active:not(.locked){
+  color:var(--gold);border-color:rgba(232,201,154,.34);
+  background:linear-gradient(180deg,rgba(52,60,78,.62),rgba(26,32,46,.72));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 12px 28px rgba(0,0,0,.36),
+             0 0 22px rgba(232,201,154,.10);
+  transform:translateY(-2px);
+}
+html[data-choice="pill"] .choice:hover:not(.locked)::before{
+  background:rgba(232,201,154,.22);box-shadow:0 0 22px rgba(232,201,154,.30);
+  transform:scale(1.08);
+}
+html[data-choice="pill"] .choice:hover:not(.locked)::after{opacity:.95;transform:translateY(-50%) translateX(0)}
+
+/* 无 GSAP 时，新四套也各自给一点入场性格 */
+html:not(.has-gsap)[data-choice="neon"] .choice,
+html:not(.has-gsap)[data-choice="terminal"] .choice,
+html:not(.has-gsap)[data-choice="minimal"] .choice,
+html:not(.has-gsap)[data-choice="pill"] .choice{
+  animation:choiceSlideIn .6s cubic-bezier(.2,.9,.3,1) backwards;
+  animation-delay:calc(var(--i,0) * .07s);
+}
+/* 减动效：终端光标闪停掉，其余只留静态形状 */
+@media (prefers-reduced-motion:reduce){
+  html[data-choice="terminal"] .choice:hover:not(.locked)::after{animation:none}
+}
+html.soft-motion[data-choice="terminal"] .choice:hover:not(.locked)::after,
+html[data-motion="soft"][data-choice="terminal"] .choice:hover:not(.locked)::after{animation:none}
+
+/* =========================================================
+   v7.0 · 读心模式：困惑时选项轻亮（ng-mood-nudge）
+   ---------------------------------------------------------
+   只在玩家于选项前悬停/绕圈却迟迟不点时，由 NGMood 加上这个类，
+   3.2s 后自动移除。只加一圈呼吸金光，不改文字、不排序、不剧透，
+   误报也只是闪一下光，绝不替玩家做选择。
+   ========================================================= */
+@keyframes ngMoodNudge{
+  0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 2px 10px rgba(0,0,0,.16)}
+  50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.10), 0 2px 10px rgba(0,0,0,.16),
+                 0 0 0 1px rgba(232,201,154,.28), 0 0 22px rgba(232,201,154,.22)}
+}
+.choices.ng-mood-nudge .choice:not(.locked){
+  border-color:rgba(232,201,154,.30)!important;
+  animation:ngMoodNudge 1.2s ease-in-out 2;
+}
+@media (prefers-reduced-motion:reduce){
+  .choices.ng-mood-nudge .choice:not(.locked){
+    border-color:rgba(232,201,154,.34)!important;animation:none
+  }
+}

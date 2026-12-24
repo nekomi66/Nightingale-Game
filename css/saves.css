@@ -1,0 +1,310 @@
+/* =========================================================
+   存档 · 3D 磨砂玻璃垂直轮盘（index.html 存档面板专用）
+   css/saves.css
+   ---------------------------------------------------------
+   依赖：js/vendor/swiper-bundle.min.css（官方样式必须先加载）
+   约定：
+     · 所有选择器都以 .save-wheel / .save-card 开头，不外溢
+     · 颜色全部取自主题变量（--gold / --accent-aXX / --line …）
+     · 舞台 = 撑满高度的定位容器，swiper 填满它：
+         · 卡片固定高、Swiper 居中吸附 → 居中永远不跑偏
+         · 整块舞台都能拖，不再只有卡片那一小块能滑
+     · 滑动中给 .save-wheel 加 is-moving：关掉 backdrop-filter / 流光，
+       只跑 transform + opacity（这是顺滑的关键）
+   ========================================================= */
+
+.save-wheel{
+  --sw-ease:cubic-bezier(.16,1,.3,1);
+  /* 老内核不认 clamp 时用上面一行兜底（自定义属性里写两遍即渐进降级） */
+  --sw-card-h:184px;
+  --sw-card-h:clamp(146px,20vh,184px);
+  /* 舞台 = 3 个卡高：上下各留一张的位置，中间那张就是「居中卡」 */
+  --sw-stage-h:calc(var(--sw-card-h) * 3);
+  position:relative;
+  margin:0 0 4px;
+}
+
+/* 面板本身是全屏 backdrop-filter 图层：轮盘不需要，关掉省一次全屏合成 */
+.panel.saves-panel{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  opacity:1;
+  overscroll-behavior:contain;
+}
+
+/* ---------------- 舞台：上下边缘渐隐 ----------------
+   v3.3 · mask 保留，但只在「静止」时启用。
+   ---------------------------------------------------------
+   试过换成两条同色渐变伪元素，性能确实更省，但深色渐变在 8bit 下
+   只有 4 级色阶（#04040a → 透明），暗部会浮出两条淡淡的横线 ——
+   这就是「效果丢了」。mask 作用在已渲染内容上，没有这个问题。
+   所以：静止时用 mask（一次性合成，之后被缓存，不是持续成本），
+   滑动中 / 刚挂载的 360ms 里关掉它（那才是逐帧重算的时段）。 */
+.save-wheel__stage{
+  position:relative;
+  height:var(--sw-stage-h);
+  overflow:hidden;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 86%,transparent 100%);
+}
+.save-wheel.is-moving .save-wheel__stage{
+  -webkit-mask-image:none;mask-image:none;
+}
+
+/* ★ 关键：swiper 盒子只有一张卡高，并且用 CSS 钉在舞台正中。
+   居中卡 = 填满这个盒子的 slide，所以「中间」是 CSS 保证的，
+   不经过 Swiper 的 centeredSlides，也不看容器量出来多少。 */
+.save-wheel__stage > .save-wheel__swiper{
+  position:absolute;
+  left:0;right:0;
+  /* 盒子的竖直中心 = 舞台中心（3 卡高舞台的正中） */
+  top:calc(50% - var(--sw-card-h) / 2);
+  height:var(--sw-card-h);
+  width:100%;
+  /* 上下两张卡要露到盒子外面，由舞台的 mask 负责渐隐 */
+  overflow:visible;
+  perspective:1300px;
+  perspective-origin:50% 50%;
+  touch-action:none;
+}
+.save-wheel__swiper .swiper-wrapper{
+  transform-style:preserve-3d;
+  transition-timing-function:var(--sw-ease);
+}
+.save-wheel__swiper .swiper-slide{
+  position:relative;
+  width:100% !important;
+  /* 强制卡高：Swiper 量到的就是它，居中计算不会跑偏 */
+  height:var(--sw-card-h) !important;
+  overflow:visible;
+  transition-timing-function:var(--sw-ease);
+}
+
+/* ---------------- 卡面：磨砂玻璃 / 暗金边 ---------------- */
+.save-card{
+  /* 绝对居中：不管 slide 是 flex、block 还是被 Swiper 写了什么样式，都跑不到角上 */
+  position:absolute;
+  left:50%;top:50%;
+  width:calc(100% - 40px);max-width:432px;height:var(--sw-card-h);
+  margin:0;
+  transform:translate3d(-50%,-50%,0) scale(var(--sw-scale,1));
+  overflow:hidden;
+  display:flex;align-items:center;gap:15px;
+  padding:16px 18px;
+  border-radius:calc(var(--radius) + 8px);
+  border:1px solid var(--line);
+  background:
+    linear-gradient(135deg,var(--accent-a10) 0%,rgba(255,255,255,.012) 46%,var(--accent-a04) 100%),
+    rgba(12,10,16,.42);
+  /* v3.3 · 这里原来有一对 backdrop-filter:blur(12px) saturate(1.2)。
+     ---------------------------------------------------------
+     卡片背后只有面板的纯色底（var(--bg)）—— 模糊纯色还是纯色，
+     逐像素比对差值为 0，但代价是真的：每张卡都要单独开一张离屏
+     缓冲、把背后的整块内容采样进来做一次高斯卷积。7 张卡 = 7 次，
+     而且它们还挂在 Swiper 的 3D 透视里，采样区域每帧随 transform 重算。
+     华为 Mali 这类 GPU 上，首次合成要几百毫秒，显存紧张时整层会被
+     丢掉 —— 丢掉的那一帧就是「闪」。
+     底色不透明度 .34 → .42 补偿掉磨砂的观感，肉眼一致。 */
+  box-shadow:0 14px 34px rgba(0,0,0,.5),inset 0 0 28px var(--accent-a04);
+  cursor:inherit;
+  transition:
+    transform .5s var(--sw-ease),
+    border-color .45s ease,
+    box-shadow .45s ease,
+    filter .22s var(--sw-ease);
+}
+/* 内层发丝边 */
+.save-card::before{
+  content:'';position:absolute;inset:6px;pointer-events:none;
+  border:1px solid var(--accent-a14);
+  border-radius:calc(var(--radius) + 2px);
+}
+/* 斜向流光（只在居中卡上循环） */
+.save-card::after{
+  content:'';position:absolute;top:-60%;left:0;width:58%;height:220%;
+  pointer-events:none;opacity:0;
+  background:linear-gradient(100deg,
+    transparent 0%,
+    rgba(255,244,220,.09) 42%,
+    rgba(255,255,255,.18) 50%,
+    rgba(255,244,220,.07) 58%,
+    transparent 100%);
+  transform:translate3d(-180%,0,0) rotate(8deg);
+}
+
+/* 居中（Active）卡 */
+.save-wheel__swiper .swiper-slide-active .save-card{
+  --sw-scale:1.045;
+  border-color:var(--gold);
+  box-shadow:
+    0 22px 56px rgba(0,0,0,.6),
+    0 0 40px var(--accent-a22),
+    0 0 110px var(--accent-a14),
+    inset 0 0 44px var(--accent-a06);
+}
+.save-wheel__swiper .swiper-slide-active .save-card::after{
+  animation:swShine 6.2s cubic-bezier(.4,0,.2,1) 1.2s infinite;
+}
+@keyframes swShine{
+  0%,58%{opacity:0;transform:translate3d(-180%,0,0) rotate(8deg)}
+  64%{opacity:.85}
+  84%{opacity:.45;transform:translate3d(330%,0,0) rotate(8deg)}
+  100%{opacity:0;transform:translate3d(330%,0,0) rotate(8deg)}
+}
+
+/* 侧边（非激活）卡：变暗 + 模糊 + 降透明（透明度由 Swiper 逐帧给） */
+.save-wheel__swiper .swiper-slide:not(.swiper-slide-active) .save-card{
+  filter:blur(4px) brightness(.55) saturate(.72);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 10px 26px rgba(0,0,0,.42);
+}
+.save-wheel__swiper .swiper-slide:not(.swiper-slide-active) .save-card::after{animation:none}
+
+/* 滑动过程中：只留 transform / opacity */
+.save-wheel.is-moving .save-card{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 12px 28px rgba(0,0,0,.45);
+}
+.save-wheel.is-moving .save-card::after{animation:none}
+/* 设计 B1.7 第 1 条：滑动中去模糊只压暗 —— 低端机 blur(4px) 逐帧掉帧的降级路径，视觉语义不变 */
+.save-wheel.is-moving .swiper-slide:not(.swiper-slide-active) .save-card{filter:brightness(.55)}
+
+/* ---------------- 卡面内容 ---------------- */
+.save-card__mark{
+  flex:0 0 auto;width:48px;text-align:center;
+  font-size:32px;line-height:1;color:var(--gold);
+  text-shadow:0 0 24px var(--accent-a35);
+  transition:transform .5s var(--sw-ease);
+}
+.save-wheel__swiper .swiper-slide-active .save-card__mark{transform:scale(1.06)}
+.save-card__body{flex:1;min-width:0}
+.save-card__title{
+  font-size:clamp(17px,4.8vw,20px);font-weight:400;line-height:1.35;
+  letter-spacing:.16em;margin-bottom:2px;
+  background:linear-gradient(180deg,var(--title-grad-1) 0%,var(--title-grad-2) 42%,var(--title-grad-3) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:var(--gold);
+  filter:drop-shadow(0 0 16px var(--accent-a35));
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.save-card__tagline{
+  font-size:10px;letter-spacing:.18em;color:var(--gold-deep);opacity:.9;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.save-card__note{
+  font-size:10px;line-height:1.85;font-style:italic;color:var(--ink-dim);opacity:.75;
+  letter-spacing:.05em;margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.save-card__meta{
+  display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;
+  margin-top:7px;font-size:9.5px;color:var(--ink-dim);letter-spacing:.06em;
+}
+.save-card__meta b{font-weight:400;color:var(--gold)}
+.save-card__meta .is-dim{opacity:.7}
+.save-card__bar{
+  height:2px;margin-top:8px;border-radius:1px;overflow:hidden;
+  background:rgba(255,255,255,.07);
+}
+.save-card__bar span{
+  display:block;height:100%;width:var(--p,0%);
+  background:linear-gradient(90deg,var(--gold-deep),var(--gold));
+  box-shadow:0 0 10px var(--accent-a35);
+  transition:width .7s var(--sw-ease);
+}
+.save-card__no{
+  position:absolute;top:9px;right:12px;
+  font-family:ui-monospace,"SF Mono",monospace;font-size:8px;
+  letter-spacing:.2em;color:var(--ink-dim);opacity:.55;
+}
+.save-card__badge{
+  position:absolute;right:12px;bottom:9px;
+  font-size:8px;letter-spacing:.26em;color:var(--gold);
+  text-shadow:0 0 12px var(--accent-a35);
+}
+
+/* 纯文案卡 / 未保存进度 */
+.save-card.is-flavor{cursor:default}
+.save-card.is-flavor .save-card__mark{opacity:.55;text-shadow:none}
+.save-card.is-missing .save-card__title{
+  -webkit-text-fill-color:currentColor;color:var(--ink-dim);filter:none;
+}
+
+/* ---------------- 轮盘脚注 ---------------- */
+.save-wheel__foot{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  margin-top:8px;font-size:9px;letter-spacing:.26em;color:var(--ink-dim);opacity:.5;
+  /* v7.5 · 脚注只是说明文字：它压在轮盘下沿时不能替卡片吃掉点击 */
+  pointer-events:none;
+}
+.save-wheel__idx{display:inline-flex;align-items:baseline;gap:4px;font-family:ui-monospace,monospace}
+.save-wheel__idx b{font-weight:400;color:var(--gold);font-size:10px}
+.save-wheel__idx i{font-style:normal;opacity:.5}
+.save-wheel__hint::before{
+  content:'';display:inline-block;width:1px;height:9px;margin-right:12px;
+  background:var(--line);vertical-align:-1px;
+}
+
+/* ---------------- 小屏 / 矮屏 ---------------- */
+@media (max-height:620px){
+  /* 只改卡高；舞台高度由 calc 自动跟着走（写死会破坏「3 卡 = 1 舞台」的比例） */
+  .save-wheel{--sw-card-h:168px;--sw-card-h:clamp(132px,19vh,168px)}
+  .save-card__note{display:none}
+}
+@media (max-width:370px){
+  .save-card{gap:11px;padding:14px}
+  .save-card__mark{width:38px;font-size:27px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .save-wheel__swiper .swiper-slide-active .save-card::after{animation:none}
+  :where(html:not(.soft-motion):not(.full-motion)) .save-card,
+  :where(html:not(.soft-motion):not(.full-motion)) .save-card__bar span,
+  :where(html:not(.soft-motion):not(.full-motion)) .save-card__mark{transition-duration:.001ms}
+}
+
+
+/* =========================================================
+   v1.8 · 灰色失败占位牌（文件没加载出来 / 注册名写错）
+   ---------------------------------------------------------
+   与正常卡同一副骨架，只换「灰 + 虚线」的语言：
+   看得见「这里本该有一张牌」，点它直达诊断中心。
+   ========================================================= */
+.save-card.is-broken{
+  background:rgba(255,255,255,.02);
+  border-style:dashed;
+  border-color:rgba(255,255,255,.12);
+  cursor:pointer;
+  filter:grayscale(1);
+  opacity:.72;
+}
+.save-card.is-broken:hover{
+  opacity:.92;
+  border-color:var(--accent-a35);
+  filter:grayscale(.6);
+}
+.save-card.is-broken .save-card__mark{color:var(--ink-dim);opacity:.5;text-shadow:none}
+.save-card.is-broken .save-card__title{color:var(--ink-dim);opacity:.85}
+.save-card__broken{
+  margin:6px 0 0;
+  font-size:10px;line-height:1.7;letter-spacing:.08em;
+  color:var(--ink-dim);opacity:.65;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.save-broken__hint{
+  font-size:10px;letter-spacing:.2em;color:var(--gold);opacity:.72;
+}
+
+/* =========================================================
+   v4.9 · 手机竖屏：轮盘不再「顶出去」
+   ---------------------------------------------------------
+   原来一张卡 169px、舞台 3 卡 = 506px，加上标题/页签/存档码/页脚，
+   内容总高 915px —— 844 的屏幕上底部被裁掉一截，而且中间那张卡
+   被挤到屏幕偏下，上面留一大片空。这里按屏幕高度收一档卡高，
+   让「页头 + 页签 + 存档码 + 轮盘 + 页脚」正好落在一屏内。 */
+@media (max-height:900px){
+  .saves-panel .save-wheel{--sw-card-h:clamp(118px,15.4vh,150px)}
+  .saves-panel .deck-origin{margin:0 2px 8px;font-size:9.5px}
+  .saves-panel .save-footer{margin-top:4px;gap:2px}
+  .saves-panel .save-footer p{font-size:9px;line-height:1.7}
+  .saves-panel .save-footer p:last-child{display:none}
+}

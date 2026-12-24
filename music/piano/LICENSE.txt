@@ -1,0 +1,21 @@
+Salamander Grand Piano V3
+=========================================================
+
+演奏 / 录制：Alexander Holm
+许可：Creative Commons Attribution 3.0 Unported（CC BY 3.0）
+原始项目：https://archive.org/details/SalamanderGrandPianoV3
+采样分发：https://tonejs.github.io/audio/salamander/（Tone.js 使用的同一套采样）
+
+本目录中的 mp3 是上述采样的转码版本，仅做了三件事：
+  · 采样率 32 kHz、单声道、MP3 80 kbps（原始为 44.1/48 kHz 立体声）
+  · 按音高截取 2.4–5.0 秒（保留完整音头与主要衰减）
+  · 末尾 0.45 秒淡出，避免截断爆音
+
+音高、音色、力度均未修改。
+
+使用的音：C2 Ds2 Fs2 A2 / C3 Ds3 Fs3 A3 / C4 Ds4 Fs4 A4 /
+          C5 Ds5 Fs5 A5 / C6
+（每八度 4 个采样点，播放时按半音变调，最大偏移 1.5 个半音）
+
+署名（若需转载本作，请保留此行）：
+  Piano samples: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0

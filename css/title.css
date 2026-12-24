@@ -1,0 +1,1025 @@
+/* =========================================================
+   标题屏 · 档案条 / 上次停留 / 主行动 / 图标坞
+   css/title.css
+   ---------------------------------------------------------
+   加载位置：index.html 的 <style> 之后（必须晚于内联样式，
+   才能覆盖 .title-screen / .menu 的默认值）
+   约定：
+     · 颜色全部取自主题变量（--gold / --accent-aXX / --line …）
+     · 新增类一律以 .title- / .dock- / .menu-group / .gain-float 开头
+     · 不重定义 .btn / .choice / .panel 本体，只做局部覆盖
+   ========================================================= */
+
+/* —— 标题屏：内容变多了，改为顶部对齐 ——
+   原来 justify-content:center 在内容超过一屏时会把标题顶出可视区（flex 居中溢出无法回滚） */
+.title-screen{
+  /* v3.2：回到旧版的「整体居中」。
+     上一版用 justify-content:safe center 想让「放得下居中、放不下退回顶部」，
+     但这个 Chromium 内核不认 safe 关键字，直接回退成了 flex-start ——
+     于是 844 高的手机上内容全挤在上半屏，下半屏空一大块。
+     现在写明 center，再用 media query 在矮屏（≤760 高）退回顶部对齐。 */
+  justify-content:center;
+  padding-top:calc(clamp(36px,9vh,84px) + env(safe-area-inset-top));
+  padding-bottom:calc(40px + env(safe-area-inset-bottom));
+}
+
+/* —— 档案条：牌位 · 当前夜 · 结局/成就进度 —— */
+.title-archive{
+  /* v9.1：v8.0 起 .title-grid / __left 在窄屏是 display:contents（不生成盒子），
+     于是这枚档案条退回 static —— 会被 position:absolute;z-index:0 的 .title-sky
+     盖住，390 竖屏上整枚消失（v8.0–v9.0 一直是瞎的）。抬一层即可。 */
+  position:relative;z-index:1;
+  display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;
+  padding:9px 18px;border:1px solid var(--line);border-radius:999px;
+  background:var(--accent-a04);
+  font-size:10px;letter-spacing:.2em;color:var(--ink-dim);
+  animation:fadeUp 1.2s ease .35s both;
+}
+.title-archive b{color:var(--gold);font-weight:400}
+.title-archive .sep{width:1px;height:10px;background:var(--line)}
+.title-archive .bar{
+  position:relative;width:32px;height:2px;border-radius:2px;overflow:hidden;
+  background:rgba(255,255,255,.08);
+}
+.title-archive .bar i{
+  position:absolute;left:0;top:0;bottom:0;display:block;
+  background:var(--gold);opacity:.85;border-radius:2px;
+  transition:width .9s cubic-bezier(.2,.9,.3,1);
+}
+
+/* —— 上次停留：夜名 + 一句正文（读存档节点，只读不改） —— */
+.title-last{
+  margin:26px 0 0;max-width:330px;text-align:center;
+  font-size:12px;line-height:2.05;letter-spacing:.08em;color:var(--ink-dim);
+  animation:fadeUp 1.3s ease .7s both;
+}
+.title-last .where{
+  display:block;margin-bottom:9px;
+  font-size:9.5px;letter-spacing:.34em;text-indent:.34em;opacity:.55;
+}
+.title-last .quote{color:var(--ink);opacity:.8}
+.title-last .quote::before{content:'「 ';color:var(--gold-deep);opacity:.7}
+.title-last .quote::after{content:' 」';color:var(--gold-deep);opacity:.7}
+
+/* —— 主行动：主按钮吃满宽度（.menu 的默认 max-width 沿用） —— */
+.title-screen .title-actions{margin-top:clamp(30px,6vh,52px);gap:10px;animation-delay:.95s}
+.btn.primary{
+  background:var(--accent-a14);
+  border-color:var(--accent-a35);
+  color:var(--gold);
+  box-shadow:inset 0 0 24px var(--accent-a06),0 10px 30px rgba(0,0,0,.35);
+}
+.btn.primary:hover,.btn.primary:active{
+  background:var(--accent-a22);
+  border-color:var(--gold);
+  box-shadow:inset 0 0 30px var(--accent-a10),0 12px 34px rgba(0,0,0,.45),0 0 38px var(--accent-a22);
+}
+
+/* —— 图标坞：收掉原来那排同款竖排按钮 —— */
+.title-dock{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:2px;
+  max-width:330px;margin-top:clamp(26px,5vh,42px);
+  animation:fadeUp 1.4s ease 1.5s both;
+}
+.dock-btn{
+  display:inline-flex;flex-direction:column;align-items:center;gap:6px;
+  min-width:62px;padding:10px 6px;
+  background:none;border:none;cursor:pointer;
+  color:var(--ink-dim);font-family:inherit;
+  font-size:9.5px;letter-spacing:.2em;text-indent:.2em;
+  transition:color .35s ease,transform .35s cubic-bezier(.2,.9,.3,1);
+}
+.dock-btn .i{font-size:17px;opacity:.8;transition:opacity .35s ease}
+.dock-btn em{
+  font-style:normal;font-size:8.5px;letter-spacing:.1em;text-indent:0;
+  color:var(--gold);opacity:.55;
+}
+.dock-btn:hover,.dock-btn:active{color:var(--gold);transform:translateY(-2px)}
+.dock-btn:hover .i{opacity:1}
+.dock-btn:hover em{opacity:.95}
+
+/* 标题屏上的提示语：布局变紧，同步收一点上边距 */
+.title-screen .hint{margin-top:clamp(24px,4vh,38px)}
+
+/* =========================================================
+   数值飘字：选项结算时在「记忆 / 羁绊」旁边浮一条 +2
+   ========================================================= */
+@keyframes gainFloat{
+  0%  {opacity:0;transform:translateY(8px) scale(.96)}
+  16% {opacity:1;transform:translateY(0) scale(1.06)}
+  30% {transform:translateY(-4px) scale(1)}
+  68% {opacity:1;transform:translateY(-18px)}
+  100%{opacity:0;transform:translateY(-30px)}
+}
+.gain-float{
+  position:fixed;z-index:290;pointer-events:none;
+  display:flex;flex-direction:column;gap:3px;
+  font-size:11px;letter-spacing:.18em;line-height:1.7;
+  color:var(--gold);text-shadow:0 0 18px var(--gold);
+  animation:gainFloat 1.6s cubic-bezier(.2,.9,.3,1) both;
+}
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .gain-float{animation:none;opacity:.95}
+}
+
+/* =========================================================
+   线索面板：图鉴化（已获得 + 未获得占位 + 进度条）
+   ========================================================= */
+.clue-progress{
+  display:flex;align-items:center;gap:12px;
+  margin:2px 0 20px;
+  font-size:10px;letter-spacing:.26em;color:var(--ink-dim);
+}
+.clue-progress b{color:var(--gold);font-weight:400}
+.clue-progress .bar{
+  flex:1;height:2px;border-radius:2px;overflow:hidden;
+  background:rgba(255,255,255,.07);
+}
+.clue-progress .bar i{
+  display:block;height:100%;border-radius:2px;
+  background:var(--gold);opacity:.8;
+  transition:width .9s cubic-bezier(.2,.9,.3,1);
+}
+/* 逐条错峰（.clue 本体在 index.html 已定义，这里只补延迟与锁定态） */
+.panel .clue{animation-delay:calc(var(--i,0) * .05s)}
+.clue.lock{opacity:.34}
+.clue.lock .clue-name{color:var(--ink-dim);text-shadow:none;letter-spacing:.3em}
+.clue.lock .clue-desc{
+  border-left-color:rgba(255,255,255,.05);
+  letter-spacing:.22em;opacity:.7;
+}
+
+/* =========================================================
+   游戏内「菜单」扩全：分组 + 双列磁贴
+   ========================================================= */
+.menu-panel .panel-menu{max-width:360px}
+.menu-group{margin-top:28px}
+.menu-group:first-of-type{margin-top:0}
+.menu-group-title{
+  margin-bottom:12px;padding-bottom:10px;
+  font-size:9.5px;letter-spacing:.4em;text-indent:.4em;
+  color:var(--ink-dim);opacity:.55;
+  border-bottom:1px solid var(--line);
+}
+.menu-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.menu-tile{
+  display:flex;flex-direction:column;align-items:flex-start;gap:7px;
+  padding:14px 15px;cursor:pointer;text-align:left;
+  background:var(--accent-a04);border:1px solid var(--line);
+  border-radius:var(--radius-sm);
+  color:var(--ink);font-family:inherit;font-size:12px;letter-spacing:.1em;
+  transition:border-color .4s ease,color .4s ease,background .4s ease,transform .4s cubic-bezier(.2,.9,.3,1);
+}
+.menu-tile:hover,.menu-tile:active{
+  border-color:var(--gold-deep);color:var(--gold);
+  background:var(--accent-a10);transform:translateY(-2px);
+}
+.menu-tile .mt-label{display:inline-flex;align-items:center;gap:8px}
+.menu-tile .mt-label .i{font-size:14px;opacity:.85}
+.menu-tile em{
+  font-style:normal;font-size:9.5px;letter-spacing:.16em;
+  color:var(--gold);opacity:.75;
+}
+
+
+/* =========================================================
+   v1.9c · 标题屏 dock：单行 7 枚紧凑排布（撤掉 v1.8 的两列大格子）
+   ---------------------------------------------------------
+   v1.8 的 .dock-btn{min-width:calc(50% - 6px)} 把 7 枚掰成两列
+   半宽大格子，手机上占掉半屏 —— 那条（连同 520px 断点）全部撤掉，
+   回到紧凑单行：
+     · flex:0 1 54px + min-width:0 → 360px 宽也能并排 7 枚
+       （360 视口内容宽 ≈308px：7 枚收缩到 ≈40px/枚，图标 16px 放得下）
+     · dock 上方一条 1px 渐隐金线，对齐启动页气质
+     · hover/active 金色上浮沿用 .dock-btn 基础规则，不重写
+   ========================================================= */
+.title-dock{
+  flex-wrap:nowrap;row-gap:0;
+  justify-content:center;gap:clamp(2px,1.2vw,10px);
+  /* v3.2：必须显式给宽度。
+     标题屏是 align-items:center 的 flex 列，dock 作为 flex item 会被算成
+     fit-content —— 而 fit-content 在这个组合下只剩 209px，
+     6 枚按钮被压到 27px，文字「回 忆」只好竖排换行（截图里那坨竖字）。
+     给 100% + 上限，6 枚就能均分到 60~70px，文字横排。 */
+  width:100%;max-width:min(430px,100%);
+  margin-top:clamp(18px,4vh,30px);
+  position:relative;padding-top:12px;
+}
+.title-dock::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:min(330px,88%);height:1px;opacity:.8;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--accent-a35),transparent);
+}
+.dock-btn{
+  flex:1 1 0;min-width:0;
+  padding:8px 2px;gap:5px;
+  font-size:9px;letter-spacing:.1em;text-indent:.1em;
+  white-space:nowrap;          /* 「回 忆」不许拆成竖排 */
+}
+.dock-btn .i{font-size:16px}
+.dock-btn em{font-size:8.5px}
+
+/* =========================================================
+   v1.9b · 开屏天光：月 / 地平雾 / 浮尘 / 四角饰线
+   ---------------------------------------------------------
+   · 颜色全部取主题变量（--title-grad-* / --gold / --accent-aXX），
+     「暗夜行」棕金主题下自然呈现棕金，不写死蓝紫
+   · 只动 opacity / transform / filter；全部 pointer-events:none
+   · 【has-gsap 豁免名单】.title-mote 与 .door-seam 是 CSS 动画层，
+     绝不能加进 index.html 的 html.has-gsap …{animation:none!important}
+     名单，否则无 GSAP 兜底路线被误杀
+   ========================================================= */
+/* v3.1：不再 overflow:hidden —— 它会把超出的一截内容直接裁掉（小屏上正好切在版权行上）。
+   天光层已经撤掉，这里不需要再裁剪任何东西。 */
+/* 天光层垫底，正文内容全部抬到 z-index:1 */
+.title-screen > :not(.title-sky):not(.title-corner){position:relative;z-index:1}
+
+.title-sky{position:absolute;inset:0;z-index:0;pointer-events:none}
+
+/* —— 月：圆 + 双层光晕（box-shadow 三档 + 一圈径向薄晕） —— */
+.title-moon{
+  position:absolute;top:clamp(48px,9vh,104px);right:clamp(30px,14vw,150px);
+  width:52px;height:52px;border-radius:50%;
+  background:radial-gradient(circle at 36% 32%,
+    var(--title-grad-1) 0%,var(--title-grad-2) 55%,var(--title-grad-3) 100%);
+  box-shadow:0 0 20px 5px var(--accent-a22),
+             0 0 60px 20px var(--accent-a14),
+             0 0 120px 46px var(--accent-a06);
+  opacity:.92;will-change:transform,opacity}
+.title-moon::before{
+  content:'';position:absolute;inset:-24px;border-radius:50%;
+  background:radial-gradient(circle,var(--accent-a14) 0%,transparent 66%)}
+
+/* —— 地平雾带：一条极淡的横向薄雾（blur 是唯一 filter 开销，静态层） —— */
+.title-mist{
+  position:absolute;left:-12%;right:-12%;top:58%;height:130px;
+  background:linear-gradient(180deg,
+    transparent 0%,var(--accent-a06) 42%,var(--accent-a04) 62%,transparent 100%);
+  filter:blur(14px);opacity:.8;will-change:opacity}
+
+/* —— 浮尘：2–4px 金点，缓慢上浮 + 左右摆（纯 CSS，transform only） ——
+   参数由 titleHTML 写进 style：--mx 起点 / --du 周期 / --md 负延迟 /
+   --ms 直径 / --sw 摆幅 / --mo 峰值透明度 */
+.title-mote{
+  position:absolute;bottom:-10px;left:var(--mx,50%);
+  width:var(--ms,3px);height:var(--ms,3px);border-radius:50%;
+  background:var(--gold);opacity:0;
+  box-shadow:0 0 6px 1px var(--accent-a35);
+  animation:moteRise var(--du,14s) linear var(--md,0s) infinite}
+@keyframes moteRise{
+  0%  {opacity:0;transform:translate3d(0,0,0)}
+  10% {opacity:var(--mo,.5)}
+  35% {transform:translate3d(var(--sw,12px),-38vh,0)}
+  60% {transform:translate3d(calc(-1 * var(--sw,12px)),-68vh,0)}
+  88% {opacity:var(--mo,.5)}
+  100%{opacity:0;transform:translate3d(0,-106vh,0)}
+}
+
+/* —— 四角饰线：1px 金色 L 形线 + 角点小圆点 ——
+   GSAP 时间线按 transformOrigin 从角点画开（scaleX/scaleY from 0）；
+   无 GSAP 路线走 cornerIn（from-only keyframes，直落本底态） */
+.title-corner{position:absolute;width:72px;height:72px;pointer-events:none;opacity:.75;z-index:2}
+.title-corner.tl{top:calc(14px + env(safe-area-inset-top));left:16px;transform-origin:0 0}
+.title-corner.br{bottom:calc(14px + env(safe-area-inset-bottom));right:16px;transform-origin:100% 100%}
+.title-corner::before{content:'';position:absolute;top:0;left:0;width:100%;height:1px;
+  background:linear-gradient(90deg,var(--gold-deep),transparent 86%)}
+.title-corner::after{content:'';position:absolute;top:0;left:0;width:1px;height:100%;
+  background:linear-gradient(180deg,var(--gold-deep),transparent 86%)}
+.title-corner.br::before{left:auto;right:0;background:linear-gradient(270deg,var(--gold-deep),transparent 86%)}
+.title-corner.br::after{top:auto;bottom:0;background:linear-gradient(0deg,var(--gold-deep),transparent 86%)}
+.title-corner b{position:absolute;width:3px;height:3px;border-radius:50%;
+  background:var(--gold);box-shadow:0 0 6px var(--accent-a35)}
+.title-corner.tl b{top:0;left:0;transform:translate(-50%,-50%)}
+.title-corner.br b{bottom:0;right:0;transform:translate(50%,50%)}
+
+/* 无 GSAP：天光与饰线走 CSS 入场（from-only，结束=本底态，无填充残留） */
+html:not(.has-gsap) .title-moon{animation:skyIn 1s ease .1s both}
+html:not(.has-gsap) .title-mist{animation:skyIn 1s ease .25s both}
+html:not(.has-gsap) .title-corner{animation:cornerIn .6s ease .5s both}
+@keyframes skyIn{from{opacity:0}}
+@keyframes cornerIn{from{opacity:0;transform:scale(.6)}}
+
+/* =========================================================
+   v1.9b · 门缝：按钮中央 1px 光缝（常态极淡，按住变亮）
+   与 .door-slot::before（按住进度暖光）分工：缝是「常态质感」，
+   外圈光是「按压反馈」，互不覆盖。入场由 GSAP 画开（scaleX 0→1）；
+   无 GSAP 路线走 seamIn；reduced-motion 下整个 door-slot 不渲染。
+   ========================================================= */
+.door-seam{
+  position:absolute;left:calc(50% - .5px);top:14%;bottom:14%;width:1px;pointer-events:none;
+  background:linear-gradient(180deg,
+    transparent 0%,var(--accent-a35) 32%,var(--accent-a22) 62%,transparent 100%);
+  opacity:.5;transition:opacity .45s ease}
+.door-btn.is-holding .door-seam{
+  opacity:1;
+  background:linear-gradient(180deg,
+    transparent 0%,var(--gold) 32%,var(--gold-deep) 62%,transparent 100%)}
+html:not(.has-gsap) .door-seam{animation:seamIn .9s ease 1.8s both}
+@keyframes seamIn{from{opacity:0;transform:scaleX(0)}}
+
+/* =========================================================
+   v1.9b · 档案条优化：更轻的边框、字距收紧、进度条更细
+   ========================================================= */
+.title-archive{border-color:var(--accent-a10);letter-spacing:.14em;padding:8px 16px}
+.title-archive .bar{height:1.5px}
+
+/* =========================================================
+   v1.9b · 移动端排版（≤480px）：clamp 下限 / 字距 / 触控面积 / 防溢出
+   ========================================================= */
+@media (max-width:480px){
+  .title{font-size:clamp(52px,17vw,84px)}
+  .subtitle{letter-spacing:.5em;text-indent:.5em}
+  .title-screen .btn{min-height:48px}
+  /* v4.9 · 小屏也走单行 7 枚等宽。
+     旧规则是 22%/25% + wrap，实际排成 4+3，两行的格子宽度还不一样
+     （第一行 84px、第二行 87px），一眼就能看出没对齐。
+     390px 下每枚 49px、320px 下每枚 38px，图标 18px + 两字标签都放得下。 */
+  .title-dock{gap:0;row-gap:0;flex-wrap:nowrap;padding-top:10px}
+  .dock-btn{min-height:50px;flex:1 1 0;min-width:0;max-width:none;padding:6px 0;gap:5px}
+  .dock-btn .i{font-size:18px}
+  .dock-btn span,.dock-btn em{font-size:9px;letter-spacing:.04em;text-indent:.04em}
+  .title-archive{max-width:calc(100% - 4px);row-gap:6px}
+  /* 小屏档案条几乎占满宽度：月挪到最上沿、缩小、压暗，只当远处的一点光 */
+  .title-moon{width:34px;height:34px;top:calc(10px + env(safe-area-inset-top));right:14px;opacity:.62}
+  .title-moon::after{opacity:.9}
+  .title-corner{width:56px;height:56px}
+}
+
+
+/* =========================================================
+   v3.2 · 开屏期间：主界面「什么都别藏」
+   ---------------------------------------------------------
+   v3.0 用 visibility:hidden 藏过 #app / #bg / 雾 / 极光 ——
+   在部分 Android WebView 上，visibility 的来回切换会触发整层重绘，
+   表现就是「闪一下」。现在开屏层自带不透明夜色，遮得住底下，
+   这些元素一律不用藏。
+   只做一件事：把标题屏自己的入场动画按在起点，等幕拉开再跑
+   （animation-play-state 只停时间轴，不改可见性，不会重绘）。
+   ========================================================= */
+html.splash-hold .title-screen *{animation-play-state:paused!important}
+
+/* =========================================================
+   v3.2 · 矮屏（≤760 高）：退回顶部对齐 + 整体收紧一档
+   ---------------------------------------------------------
+   这一段在 v3.0 那次大改里被误删了（连同上一次的挪月断点）。
+   后果：640 高的手机上，内容按 844 的节奏排，勉强挤在屏内、
+   间距全被压扁，最后一行贴着屏幕底边 —— 看起来就是「下边缘出事」。
+   这里把纵向节奏压紧，让它完整落在屏内，而不是靠滚动去够。
+   ========================================================= */
+@media (max-height:760px){
+  .title-screen{
+    /* 收紧之后内容只有 ~465 高，640 的屏放得下，仍然居中；
+       真正放不下的极端矮屏（≤600）再退回顶部对齐，见下一条。 */
+    padding-top:calc(20px + env(safe-area-inset-top));
+    padding-bottom:calc(24px + env(safe-area-inset-bottom));
+  }
+  .title-wrap{padding:14px 0}
+  .title{font-size:clamp(46px,13vh,88px)}
+  .subtitle{margin-top:14px;font-size:11px}
+  .title-last{margin-top:12px;font-size:11px;line-height:1.9}
+  .title-screen .title-actions{margin-top:22px;gap:8px}
+  .title-dock{margin-top:16px;padding-top:10px}
+  .dock-btn{padding:6px 2px;gap:4px;min-height:0}
+  .title-screen .hint{margin-top:12px}
+  .credits{margin-top:8px}
+}
+
+/* 极端矮屏（≤600 高）：内容一定超过一屏，退回顶部对齐 + 允许滚动 */
+@media (max-height:600px){
+  .title-screen{justify-content:flex-start}
+}
+
+/* =========================================================
+   v3.2 · 开屏期间：底下的雾 / 极光 / 辉光「停表」
+   ---------------------------------------------------------
+   不动 visibility（那会触发整层重绘，反而闪），只把 CSS 动画
+   的时间轴按住 —— 元素还在、位置不变，开屏层遮得住，
+   幕一拉开从原处继续，看不出任何切换。
+   ========================================================= */
+html.splash-hold .fog,
+html.splash-hold .fog::after,
+html.splash-hold .aurora,
+html.splash-hold .glow{animation-play-state:paused!important}
+
+/* 光停表还不够：这三层是大面积 fixed + 渐变（aurora 还带 blur(46px)），
+   开屏层每帧都在动，底下这层就要跟着重新合成 —— 实测 60fps 掉到 15fps。
+   opacity:0 让 Chromium 直接跳过它们的绘制与合成，帧率回到 60。
+   不用 visibility:none 那类切换，是因为退出时正是那道白光最亮的一刻，
+   从 0 跳回原值看不出来；而 visibility 的来回切换在 WebView 上会闪。 */
+html.splash-hold .fog,
+html.splash-hold .aurora,
+html.splash-hold .glow{opacity:0!important}
+/* =========================================================
+   v4.9 · 标题屏纵向节奏
+   ---------------------------------------------------------
+   原来所有元素挤在中上部，下面空出 200px 死区（hint / credits 太暗，
+   看不见却仍占着位）。现在把空余量分给两处：标题上方、操作区上方 ——
+   档案条贴顶、标题落到视觉中心、按钮与 dock 沉到底部，
+   整屏从「上重下轻」变成三段式。 */
+.title-screen{justify-content:flex-start}
+.title-screen .title-wrap{margin-top:auto}
+/* v4.9 · 主按钮不再「贴到屏幕下巴」：只让标题上方吃掉空余量，
+   按钮与副标题之间固定 9vh，标题因此落到视觉中心偏上。 */
+.title-screen .title-actions{margin-top:clamp(44px,9vh,88px);width:100%;max-width:300px}
+.title-screen .hint{margin-top:clamp(14px,2.6vh,24px);opacity:.72;color:var(--ink-dim)}
+.title-screen .credits{margin-top:10px;opacity:.5}
+@media (max-height:760px){
+  .title-screen .title-wrap{margin-top:0}
+  .title-screen .title-actions{margin-top:auto}
+}
+
+/* v4.9 · 主按钮：从「一块墨绿长条」改成带内高光的玻璃按钮。
+   只作用于标题屏的主按钮，游戏内 .btn 不变。 */
+.title-screen .btn.primary{
+  padding:17px 22px;border-radius:14px;font-size:14px;letter-spacing:.3em;text-indent:.3em;
+  color:#f7e9c9;
+  background:linear-gradient(180deg,rgba(232,201,154,.16),rgba(232,201,154,.055));
+  border:1px solid rgba(232,201,154,.34);
+  box-shadow:0 10px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.10);
+}
+.title-screen .btn.primary:hover,.title-screen .btn.primary:active{
+  background:linear-gradient(180deg,rgba(232,201,154,.24),rgba(232,201,154,.09));
+  border-color:rgba(232,201,154,.55);color:#fff6e2;
+  box-shadow:0 14px 38px rgba(0,0,0,.34), 0 0 34px rgba(232,201,154,.14), inset 0 1px 0 rgba(255,255,255,.14);
+  transform:translateY(-1px);
+}
+
+/* 页脚：版权行是「必须能读」的信息，不是装饰。
+   原来 dim 色 + opacity .5，在提亮后的底上几乎看不见。 */
+.title-screen .credits{font-size:9.5px;letter-spacing:.18em;color:var(--ink-dim);opacity:.72}
+.title-screen .hint{opacity:.8}
+
+/* =========================================================
+   v4.9.10 · mobile 档：月亮 / 地平雾带的常驻呼吸（CSS 版）
+   ---------------------------------------------------------
+   motion.js 的 enterTitle 在 mobile 档落定后挂这两条动画（inline），
+   代替每帧写 style 的 GSAP 循环 —— 区间与周期逐帧等价
+   （月 opacity .92↔.76 + scale 1↔1.05 / 7s，雾 .8↔.55 / 9s），
+   但跑在合成线程，主线程零写入。
+   面板打开（ng-panel-open 暂停规则）与柔和档（soft-motion）沿用
+   现有开关；电脑端仍走 GSAP，不加载这两条。 */
+@keyframes ngMoonBreathe{
+  from{opacity:.92;transform:scale(1)}
+  to{opacity:.76;transform:scale(1.05)}
+}
+@keyframes ngMistBreathe{
+  from{opacity:.8}
+  to{opacity:.55}
+}
+
+/* =========================================================
+   v6.7 · 标题页 dock 玻璃卡片化
+   ---------------------------------------------------------
+   原来这排是裸图标（无边框 / 无背景，只一根顶部金线），和设置页
+   那些精致的玻璃分组卡（.set-summary）完全不是一种视觉语言——
+   两套入口摆在一起，就是「没有一致性」的来源。
+   这里让每枚 dock 按钮复用设置卡片的同一套设计令牌：
+     border:var(--line) / radius:var(--radius-sm) /
+     background:var(--accent-a04) / 图标 var(--gold)
+   悬停用 .ng-card 同款的 --accent-a35 描边 + --accent-a06 底。
+   只动外观与颜色，transform/opacity 仍交给 GSAP 入场时间线，
+   不写 animation，避免和 motion.js 的 lockTr 打架。
+   ========================================================= */
+.title-dock{
+  gap:7px;
+  max-width:min(470px,100%);
+  padding-top:14px;
+}
+.title-dock::before{width:min(360px,86%)}
+.dock-btn{
+  flex:1 1 0;min-width:0;
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:5px;min-height:64px;padding:10px 3px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
+  background:var(--accent-a04);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045), 0 2px 10px rgba(0,0,0,.16);
+  color:var(--ink-dim);font-family:inherit;font-size:9px;
+  letter-spacing:.08em;text-indent:0;white-space:nowrap;cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  transition:color .3s ease,border-color .3s ease,background .3s ease,
+             box-shadow .3s ease,transform .35s cubic-bezier(.2,.9,.3,1);
+}
+.dock-btn .i{
+  font-size:18px;opacity:.9;color:var(--gold);
+  transition:opacity .3s ease,transform .3s ease;
+}
+.dock-btn span{color:var(--ink);font-size:9px}
+.dock-btn em{color:var(--gold);opacity:.8;font-size:8px}
+.dock-btn:hover,.dock-btn:active{
+  color:var(--gold);
+  border-color:var(--accent-a35);
+  background:var(--accent-a06);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 5px 16px rgba(0,0,0,.26),
+             0 0 18px rgba(232,201,154,.10);
+  transform:translateY(-2px);
+}
+.dock-btn:hover .i{opacity:1;transform:translateY(-1px)}
+.dock-btn:hover span{color:var(--gold)}
+.dock-btn:hover em{opacity:1}
+.dock-btn:active{transform:translateY(-1px) scale(.98)}
+
+/* 窄屏：7 枚卡片仍挤进一行，字号与内距收一点的，避免标签换行 */
+@media (max-width:420px){
+  .title-dock{gap:4px}
+  .dock-btn{min-height:58px;padding:8px 2px;gap:4px}
+  .dock-btn .i{font-size:17px}
+  .dock-btn span{font-size:8px;letter-spacing:.02em}
+  .dock-btn em{font-size:7.5px}
+}
+/* 矮屏：卡片再压矮一点，给正文与页脚留空间 */
+@media (max-height:700px){
+  .dock-btn{min-height:52px;padding:7px 2px}
+}
+/* 减动效：关掉卡片悬停位移，只留颜色反馈 */
+@media (prefers-reduced-motion:reduce){
+  .dock-btn,.dock-btn .i{transition:color .2s ease,border-color .2s ease,background .2s ease}
+  .dock-btn:hover,.dock-btn:active{transform:none}
+  .dock-btn:hover .i{transform:none}
+}
+
+/* =========================================================
+   v7.4 · 标题页图标坞：那一排不要「卡片」了
+   ---------------------------------------------------------
+   v6.7 把 7 枚入口做成了独立的玻璃卡片（描边 + 淡底 + 投影），
+   和上面的主按钮并排时像两排按钮叠在一起。这一版把卡片整个撤掉：
+   只剩图标 + 字，背景透明、无描边、无投影、无模糊。
+
+   保留的只有「动」：颜色过渡、悬停上浮 2px、图标轻微抬一下。
+   这几项本来就是 .dock-btn 的 transition，不另加动画。
+
+   用 !important 是因为液态玻璃档（glass.css）在手机端会给
+   .dock-btn 直接写 background-image 与多层 box-shadow，
+   特异性比这里高；不改那份文件，只在这条入口上盖掉。
+   ========================================================= */
+.title-screen .title-dock .dock-btn,
+.title-screen .title-dock .dock-btn:hover,
+.title-screen .title-dock .dock-btn:active{
+  background:transparent!important;
+  background-image:none!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border-radius:0!important;
+}
+/* 分隔线也一起收掉：既然没有卡片，就不需要一条框住它们的横线 */
+.title-screen .title-dock::before{display:none}
+
+
+/* =========================================================
+   成就 / 结局卡片 · 组件基础样式
+   ---------------------------------------------------------
+   这几个类只在宽屏首页出现（.title-wide 默认 display:none）。
+   尺寸的另一半在下面 v9.0 段里按 --u 缩放，这里只立骨架。
+   ========================================================= */
+.home-panel{
+  padding:18px 20px 20px;
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(8,12,20,.58),rgba(8,12,20,.42));
+  box-shadow:inset 0 1px 0 var(--accent-a06),0 18px 46px rgba(0,0,0,.26);
+  animation:fadeUp 1.2s ease .5s both;
+}
+.home-panel__head{
+  display:flex;align-items:center;gap:12px;
+  margin-bottom:14px;padding-bottom:11px;
+  border-bottom:1px solid var(--line);
+  font-size:11px;letter-spacing:.26em;color:var(--ink-dim);
+}
+.home-panel__head .ttl{display:inline-flex;align-items:center;gap:9px;color:var(--ink)}
+.home-panel__head .ttl .i{font-size:15px;color:var(--gold);opacity:.9}
+.home-panel__head .cnt{color:var(--gold);font-size:12px;letter-spacing:.12em}
+.home-panel__head .more{
+  margin-left:auto;display:inline-flex;align-items:center;gap:4px;
+  background:none;border:none;color:var(--ink-dim);font-family:inherit;
+  font-size:10px;letter-spacing:.16em;cursor:pointer;
+  transition:color .3s ease;
+}
+.home-panel__head .more:hover{color:var(--gold)}
+.home-panel__head .more .i{font-size:13px}
+
+.home-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:9px}
+.home-card{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;min-height:80px;padding:10px 4px;
+  border:1px solid rgba(232,201,154,.14);border-radius:10px;
+  background:rgba(0,0,0,.14);
+  transition:border-color .3s ease,background .3s ease,transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.home-card.got{border-color:var(--accent-a35);background:var(--accent-a10)}
+.home-card.got:hover{border-color:var(--gold);background:var(--accent-a10);transform:translateY(-2px)}
+.home-card.lock{opacity:.42}
+.home-card.lock .hc-sym{filter:none}
+.hc-sym{
+  font-style:normal;font-size:24px;line-height:1;color:var(--ink-dim);
+  text-shadow:none;
+}
+.home-card.lock .hc-sym{font-size:17px;opacity:.6}
+.hc-name{
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:10px;font-weight:400;letter-spacing:.08em;color:var(--ink-dim);
+}
+.home-card.got .hc-name{color:var(--ink)}
+.home-card.end.got .hc-sym{color:var(--mc);text-shadow:0 0 22px var(--mc)}
+.hc-no{
+  position:absolute;top:6px;right:7px;
+  font-style:normal;font-size:8px;letter-spacing:.08em;color:var(--ink-dim);opacity:.5;
+}
+
+/* =========================================================
+   v9.0 · 屏幕尺寸体系 + 横屏布局（html.wide-home / .ultra-home / .landscape-compact）
+   ---------------------------------------------------------
+   上一版的问题不是「间距没调好」，是尺度本身错了：
+     · max-width 卡在 1560，字号封顶 156px —— 屏幕越大，内容占比越小，
+       4K 上整块内容只占屏幕 13%，像一张小卡片浮在黑洞里；
+     · 1440×900 / 1366×768 的笔记本明明是横屏，却被当成手机，页面永远不变；
+     · 手机横屏仍是竖排，390 高塞不下，上下都被裁。
+
+   这一版立一把尺子：
+     --u = min(100vw / 1920, 100vh / 1080)
+     16:9 时两边相等（1u = 1px），21:9 时以高度为准，
+     4K 自动乘 2 —— 同一张画面等比放大，而不是留白。
+   所有尺寸写成 calc(N * var(--u))，字号再套 clamp 下限，
+   免得小屏算出 7px 的字。
+
+   三档布局：
+     .landscape-compact  手机横屏 / 小上网本 —— 标题在左、入口在右
+     .wide-home          笔记本 / 桌面 / 4K —— 左中右三栏
+     .ultra-home         21:9 及更宽 —— 右栏再拆成成就 / 结局两列
+   ========================================================= */
+
+/* 默认（窄屏）：宽屏那组节点不占位、不显示。
+   v8.0 起就有这一组，v9.0 重写宽屏段时漏掉了 —— 390 竖屏会把
+   「上次停在」与成就/结局卡片整块叠在图标坞下面，页面被拉到 1600 高。
+   这里补回来：外层容器 display:contents（不影响原来的间距与居中），
+   中栏 / 右栏 / 竖条 / 卡片一律 display:none。 */
+.title-grid,
+.title-grid__left,
+.title-hero,
+.title-tools,
+.title-stage{display:contents}
+.title-grid__mid,
+.title-grid__right,
+.title-wide,
+.last-card{display:none}
+
+html.wide-home{
+  --u:1px;                                        /* 老内核兜底：算不了 min() 就用 1px */
+  --u:clamp(.70px, min(.0520833vw, .0925926vh), 2.15px);
+  --gut:calc(56 * var(--u));
+}
+
+/* —— 舞台：不吃满整屏，留 8% 边；高度由内容与 73vh 取小 —— */
+html.wide-home .screen.title-screen{
+  max-width:min(calc(1620 * var(--u)), calc(100vw - 64px));
+  padding:calc(18 * var(--u)) calc(28 * var(--u)) calc(14 * var(--u));
+  justify-content:flex-start;
+  align-items:stretch;
+  text-align:left;
+}
+html.wide-home .title-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.04fr) minmax(calc(240 * var(--u)), .58fr) minmax(0,.96fr);
+  align-items:stretch;
+  gap:var(--gut);
+  width:100%;
+  margin:auto 0;                                   /* 上下 auto：整块垂直居中，版权行沉底 */
+  min-height:min(calc(780 * var(--u)), 73vh);
+}
+html.wide-home .title-grid__left,
+html.wide-home .title-grid__mid,
+html.wide-home .title-grid__right{
+  display:flex;flex-direction:column;min-width:0;
+}
+/* 左栏一页式：报头 → 主体 → 工具轨，连成一整块
+   v9.2：v8.1 以来的 space-between 把左栏拉成三段——报头贴顶、标题群悬在正中、
+   工具轨沉底，中间裂出两道等宽大空白（1920 各约 170u，4K 各约 350u），
+   像三张互不相干的卡片漂在竖线上，这就是"看着散"的根子。
+   现在顺着阅读次序把三段接起来：报头仍贴顶守住三栏顶线，标题群紧跟报头，
+   工具轨紧跟按钮——整页三栏的内容都落在上半部，底部统一留白，重心才齐。 */
+html.wide-home .title-grid__left{
+  align-self:stretch;
+  text-align:left;align-items:stretch;
+  justify-content:flex-start;
+}
+/* v9.3 · 主体面板：把「标题群 + 工具轨」包成一块带边框的面板，
+   和中栏记忆卡、右栏成就/结局卡同款（同样的 line 边框、渐变底、radius、inset 高光）。
+   报头 .title-archive 留在面板外当页眉，不进框。
+   手机/横屏默认 display:contents（见基础段），这里只在 wide-home 下生成盒子。 */
+html.wide-home .title-stage{
+  display:flex;flex-direction:column;align-items:stretch;
+  width:100%;
+  margin-top:calc(26 * var(--u));
+  padding:calc(30 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u));
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(8,12,20,.58),rgba(8,12,20,.42));
+  box-shadow:inset 0 1px 0 var(--accent-a06),0 18px 46px rgba(0,0,0,.26);
+}
+html.wide-home .title-hero{
+  display:flex;flex-direction:column;align-items:flex-start;
+  margin:0;
+}
+html.wide-home .title-tools{
+  display:flex;flex-direction:column;align-items:flex-start;
+  margin-top:calc(30 * var(--u));
+}
+
+/* —— 报头（原「档案条」）——
+   v9.1：宽屏不再是一枚浮在半空的小药丸，改成一条真正的报头：
+   左边「牌位 · 当前夜」，右边「结局 / 成就」两组进度，底下压一条细线。
+   它是整栏的上边框，和底部图标轨的细线一起把左栏框成一页。
+   窄屏（≤1319）不受影响，仍是原来那枚居中的药丸。 */
+html.wide-home .title-archive{
+  align-self:stretch;justify-content:flex-start;
+  width:100%;max-width:100%;gap:calc(13 * var(--u));
+  padding:0 0 calc(15 * var(--u));
+  border:0;border-bottom:1px solid var(--line);
+  border-radius:0;background:none;
+  font-size:clamp(10.5px, calc(12 * var(--u)), 23px);
+  letter-spacing:.18em;
+  animation:none;
+}
+/* 宽屏：统计组推到右端，和左边的牌位分守报头两头 */
+html.wide-home .title-archive .ta-stat--first{margin-left:auto}
+/* 牌位名比「第几夜」亮一档：先看见「夜莺」，再看见读到哪一夜 */
+html.wide-home .title-archive .ta-slot{color:var(--ink);opacity:.86;letter-spacing:.22em}
+html.wide-home .title-archive .ta-night{opacity:.86}
+/* 报头两头的分隔线由间距承担，这里只留组内的那根 */
+html.wide-home .title-archive .sep--stats{display:none}
+html.wide-home .title-archive .sep{height:calc(11 * var(--u))}
+/* 进度条原本是行内元素，width/height 不生效，从来没画出来过。
+   报头这一行试过让它现身，但 0 进度时只剩两截悬空的短横，读起来像破折号；
+   数字（0/6、0/9）已经说清了，报头保持干净，条只在需要的地方出现。 */
+html.wide-home .title-archive .bar{display:none}
+
+/* —— 标题 —— */
+html.wide-home .title-screen .title-wrap{padding:calc(4 * var(--u)) 0;margin:0;max-width:100%}
+html.wide-home .title-screen .title{
+  justify-content:flex-start;
+  font-size:clamp(58px, calc(132 * var(--u)), 276px);
+  letter-spacing:.2em;
+  /* v9.1：左对齐布局不能留首字缩进，否则「夜」比报头/按钮往右缩 0.2em，
+     整栏的左边线就断了。字距的尾缝留在右边，看不见。 */
+  text-indent:0;
+  line-height:1.06;
+}
+html.wide-home .title-screen .title-halo{left:32%;width:128%;height:260%}
+html.wide-home .subtitle{
+  margin-top:calc(13 * var(--u));align-self:flex-start;
+  font-size:clamp(10px, calc(13 * var(--u)), 27px);
+  /* 左对齐：首字缩进会把前面那道短横推离栏边，和标题/按钮错开 10px。
+     去掉缩进，再把短横自带的 11u 外边距抵消掉，短横才真正压在左边线上。
+     尾字距留在右边（看不见）。 */
+  letter-spacing:.46em;text-indent:0;
+  margin-left:calc(-11 * var(--u));
+}
+html.wide-home .subtitle::before,html.wide-home .subtitle::after{width:calc(26 * var(--u));margin:0 calc(11 * var(--u))}
+
+/* 窄屏那份「上次读到」在宽屏隐藏，改由中栏竖条承担 */
+html.wide-home .title-grid__left .title-last{display:none}
+
+/* —— 主行动 —— */
+html.wide-home .title-screen .title-actions{
+  width:100%;max-width:calc(360 * var(--u));
+  margin:calc(34 * var(--u)) 0 0;
+  gap:calc(10 * var(--u));
+  display:flex;flex-direction:column;align-items:stretch;
+  animation:none;
+}
+html.wide-home .title-actions .btn{
+  min-height:calc(56 * var(--u));
+  padding:calc(14 * var(--u)) calc(18 * var(--u));
+  font-size:clamp(12px, calc(14 * var(--u)), 28px);
+  letter-spacing:.26em;text-indent:.26em;
+  justify-content:center;
+}
+
+/* —— 图标坞：从「4+3 两行、右边缺一格」改成一条通栏工具轨 ——
+   v9.1：七枚入口原来按 74u 一颗换行，第二行只有三颗，右边空出一大块，
+   两行的高度还不一样（带计数的那排更高），一眼就是没排完。
+   现在不再换行：七枚等距摊满整栏，第一枚贴左线、最后一枚贴右线，
+   上面压一条细线当作页脚。计数有无都不影响对齐。 */
+html.wide-home .title-screen .title-dock{
+  display:flex;flex-wrap:nowrap;justify-content:space-between;
+  align-items:flex-start;
+  align-self:stretch;
+  width:100%;max-width:none;
+  margin-top:0;padding-top:calc(20 * var(--u));
+  border-top:1px solid var(--line);
+  gap:calc(6 * var(--u));
+  animation:none;
+}
+html.wide-home .title-dock::before{display:none}
+html.wide-home .dock-btn{
+  flex:0 0 auto;
+  min-width:0;width:auto;
+  gap:calc(7 * var(--u));
+  padding:0;
+  min-height:calc(66 * var(--u));
+  align-items:flex-start;justify-content:flex-start;
+  font-size:clamp(10.5px, calc(11 * var(--u)), 21px);
+}
+/* 最后一枚靠右收口，标签和图标一起贴齐栏的右边界 */
+html.wide-home .dock-btn:last-child{align-items:flex-end}
+html.wide-home .dock-btn .i{font-size:calc(22 * var(--u))}
+html.wide-home .dock-btn em{font-size:clamp(9px, calc(9.5 * var(--u)), 18px)}
+html.wide-home .title-screen .hint{
+  align-self:flex-start;text-align:left;
+  margin-top:calc(14 * var(--u));
+  font-size:clamp(10.5px, calc(11 * var(--u)), 21px);
+  opacity:.78;
+  animation:none;
+}
+html.wide-home .title-screen .credits{
+  align-self:flex-start;
+  margin-top:0;padding-top:calc(10 * var(--u));
+  font-size:clamp(9px, calc(9.5 * var(--u)), 18px);
+}
+
+/* —— 中栏：上次读到的竖长条 —— */
+html.wide-home .title-grid__mid{display:block}
+html.wide-home .last-card{
+  display:flex;flex-direction:column;
+  width:100%;height:min(calc(470 * var(--u)), 52vh);
+  padding:calc(20 * var(--u)) calc(22 * var(--u));
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(8,12,20,.56),rgba(8,12,20,.40));
+  box-shadow:inset 0 1px 0 var(--accent-a06),0 18px 46px rgba(0,0,0,.26);
+  animation:fadeUp 1.2s ease .35s both;
+}
+html.wide-home .last-card .lc-head{
+  display:flex;align-items:center;gap:calc(8 * var(--u));
+  padding-bottom:calc(12 * var(--u));margin-bottom:calc(14 * var(--u));
+  border-bottom:1px solid var(--line);
+  font-size:clamp(9px, calc(10.5 * var(--u)), 20px);
+  letter-spacing:.24em;color:var(--ink-dim);
+}
+html.wide-home .last-card .lc-head .i{font-size:calc(14 * var(--u));color:var(--gold)}
+html.wide-home .last-card .lc-head em{
+  margin-left:auto;font-style:normal;letter-spacing:.08em;color:var(--gold);
+  font-size:clamp(9px, calc(10 * var(--u)), 19px);
+}
+html.wide-home .last-card .lc-body{position:relative;flex:1;overflow:hidden}
+html.wide-home .last-card .lc-body::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:calc(56 * var(--u));
+  background:linear-gradient(180deg,transparent,rgba(8,12,20,.55));
+  pointer-events:none;
+}
+html.wide-home .last-card.last-card--empty .lc-body::after{display:none}
+html.wide-home .last-card .lc-body p{
+  margin:0;
+  font-size:clamp(13px, calc(15 * var(--u)), 29px);
+  line-height:2.05;letter-spacing:.05em;
+  color:var(--ink);text-align:justify;
+}
+html.wide-home .last-card.last-card--empty .lc-body p{color:var(--ink-dim)}
+html.wide-home .last-card .lc-foot{
+  display:flex;justify-content:space-between;
+  padding-top:calc(12 * var(--u));margin-top:calc(8 * var(--u));
+  border-top:1px solid var(--line);
+  font-size:clamp(8px, calc(9.5 * var(--u)), 18px);
+  letter-spacing:.12em;color:var(--ink-dim);
+}
+
+/* —— 右栏：成就在上、结局在下 —— */
+html.wide-home .title-grid__right{justify-content:center;align-items:stretch}
+html.wide-home .title-wide{
+  display:grid;grid-template-columns:1fr;
+  gap:clamp(10px, calc(20 * var(--u)), 38px);
+  width:100%;margin:0;
+}
+html.wide-home .home-panel{
+  padding:calc(15 * var(--u)) calc(17 * var(--u)) calc(17 * var(--u));
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(180deg,rgba(8,12,20,.58),rgba(8,12,20,.42));
+  box-shadow:inset 0 1px 0 var(--accent-a06),0 18px 46px rgba(0,0,0,.26);
+  animation:fadeUp 1.2s ease .5s both;
+}
+html.wide-home .home-panel__head{
+  display:flex;align-items:center;gap:calc(10 * var(--u));
+  margin-bottom:calc(11 * var(--u));padding-bottom:calc(9 * var(--u));
+  border-bottom:1px solid var(--line);
+  font-size:clamp(9px, calc(10.5 * var(--u)), 20px);
+  letter-spacing:.24em;color:var(--ink-dim);
+}
+html.wide-home .home-panel__head .ttl{gap:calc(8 * var(--u))}
+html.wide-home .home-panel__head .ttl .i{font-size:calc(15 * var(--u))}
+html.wide-home .home-panel__head .cnt{font-size:clamp(9px, calc(11 * var(--u)), 21px)}
+html.wide-home .home-panel__head .more{font-size:clamp(9px, calc(10 * var(--u)), 19px)}
+html.wide-home .home-panel__head .more .i{font-size:calc(13 * var(--u))}
+html.wide-home .home-cards{gap:calc(8 * var(--u))}
+/* 成就 9 项 / 结局 6 项都用 3 列整除，不落单留空格 */
+html.wide-home .home-ach .home-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.wide-home .home-end .home-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.wide-home .home-card{
+  gap:calc(6 * var(--u));
+  min-height:clamp(54px, calc(86 * var(--u)), 170px);
+  padding:calc(9 * var(--u)) calc(4 * var(--u));
+  border-radius:calc(10 * var(--u));
+}
+html.wide-home .hc-sym{font-size:clamp(17px, calc(24 * var(--u)), 47px)}
+html.wide-home .home-card.lock .hc-sym{font-size:clamp(13px, calc(18 * var(--u)), 34px)}
+html.wide-home .hc-name{font-size:clamp(10px, calc(10 * var(--u)), 19px)}
+html.wide-home .hc-no{font-size:clamp(8px, calc(8 * var(--u)), 15px);top:calc(6 * var(--u));right:calc(7 * var(--u))}
+
+/* —— 1320 ~ 1519：两栏。屏幕不够宽时把中栏让出去，右栏卡片保住可读尺寸 —— */
+@media (max-width:1519px){
+  html.wide-home .title-grid{
+    grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);
+    gap:calc(34 * var(--u));
+  }
+  html.wide-home .title-grid__mid{display:none}
+}
+
+/* —— 超宽 21:9：右栏拆成「成就 | 结局」两列，别让中栏一个人占着空白 —— */
+html.ultra-home .screen.title-screen{
+  max-width:min(calc(1880 * var(--u)), calc(100vw - 72px));
+}
+html.ultra-home .title-grid{
+  grid-template-columns:minmax(0,1.02fr) minmax(calc(250 * var(--u)), .5fr) minmax(0,1.56fr);
+  gap:calc(66 * var(--u));
+}
+html.ultra-home .title-wide{grid-template-columns:1fr 1fr;gap:calc(18 * var(--u))}
+html.ultra-home .title-grid__right{align-items:stretch}
+html.ultra-home .home-panel{align-self:stretch}
+
+/* =========================================================
+   v9.0 · 手机横屏 / 小上网本（html.landscape-compact）
+   ---------------------------------------------------------
+   竖排在 390 高的横屏上根本站不住：标题一个就吃掉大半屏，
+   按钮和版权被挤到屏幕外。这里改成「左标题 + 右入口」两区：
+     左：档案条 → 夜莺 → 副标题 → 开始/继续
+     右：七枚入口排成 4 列两行
+   高度全走 vh，宽度走 fr，横过来就是一张完整画面。
+   ========================================================= */
+html.landscape-compact .screen.title-screen{
+  max-width:none;
+  padding:calc(10px + env(safe-area-inset-top)) 22px calc(8px + env(safe-area-inset-bottom));
+  justify-content:center;align-items:stretch;
+  text-align:left;
+}
+html.landscape-compact .title-grid{display:block;margin:0;min-height:0;width:100%}
+html.landscape-compact .title-grid__left{
+  display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);
+  grid-template-areas:"arch arch" "hero tools";
+  align-items:center;
+  column-gap:clamp(18px,4vw,60px);
+  row-gap:clamp(4px,1.4vh,10px);
+  width:100%;
+}
+html.landscape-compact .title-archive{
+  grid-area:arch;justify-self:start;align-self:start;
+  gap:8px;padding:5px 12px;font-size:9.5px;
+  animation:none;
+}
+html.landscape-compact .title-archive .bar{width:26px;height:1.5px}
+html.landscape-compact .title-hero{
+  grid-area:hero;display:flex;flex-direction:column;align-items:flex-start;
+  margin:0;min-width:0;
+}
+html.landscape-compact .title-tools{
+  grid-area:tools;display:flex;flex-direction:column;align-items:stretch;min-width:0;
+}
+html.landscape-compact .title-grid__mid,
+html.landscape-compact .title-grid__right{display:none}
+
+html.landscape-compact .title-wrap{padding:0;margin:0;max-width:100%}
+html.landscape-compact .title-screen .title{
+  justify-content:flex-start;
+  font-size:clamp(40px, 15.5vh, 104px);
+  letter-spacing:.17em;text-indent:.17em;line-height:1.06;
+}
+html.landscape-compact .title-screen .title-halo{left:26%;width:132%;height:230%}
+html.landscape-compact .subtitle{
+  margin-top:clamp(5px,1.2vh,10px);align-self:flex-start;
+  font-size:clamp(9px,1.9vh,14px);letter-spacing:.34em;text-indent:.34em;
+}
+html.landscape-compact .subtitle::before,
+html.landscape-compact .subtitle::after{width:14px;margin:0 7px}
+html.landscape-compact .title-grid__left .title-last{display:none}
+html.landscape-compact .title-screen .title-actions{
+  margin-top:clamp(10px,3vh,26px);
+  width:100%;max-width:min(300px,100%);gap:6px;
+  animation:none;
+}
+html.landscape-compact .title-actions .btn{
+  min-height:0;padding:clamp(8px,2.2vh,16px) 16px;
+  font-size:clamp(11px,2vh,15px);letter-spacing:.24em;text-indent:.24em;
+  border-radius:11px;
+}
+html.landscape-compact .title-screen .title-dock{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(4px,1vh,8px);
+  max-width:none;margin:0;padding-top:0;
+  animation:none;
+}
+html.landscape-compact .title-dock::before{display:none}
+html.landscape-compact .dock-btn{
+  min-width:0;padding:clamp(6px,1.8vh,12px) 2px;
+  font-size:9.5px;letter-spacing:.1em;text-indent:.1em;gap:5px;border-radius:9px;
+}
+html.landscape-compact .dock-btn .i{font-size:clamp(14px,3.4vh,22px)}
+html.landscape-compact .dock-btn em{font-size:7.5px}
+html.landscape-compact .title-screen .hint{display:none}
+html.landscape-compact .title-screen .credits{display:none}

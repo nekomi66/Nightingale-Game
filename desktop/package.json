@@ -1,0 +1,69 @@
+{
+  "name": "nightingale-desktop",
+  "productName": "Nightingale",
+  "version": "18.0.0",
+  "description": "《夜莺》桌面版 · Electron 外壳（游戏本体仍是仓库根目录的静态站点）",
+  "author": {
+    "name": "nekomi66",
+    "email": "nekomi66@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/nekomi66/Nightingale-Game",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "prepare-app": "node prepare.mjs",
+    "start": "node prepare.mjs && electron .",
+    "dist:win": "node prepare.mjs && electron-builder --win --publish never",
+    "dist:linux": "node prepare.mjs && electron-builder --linux --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.nekomi66.nightingale",
+    "productName": "Nightingale",
+    "copyright": "© nekomi66",
+    "artifactName": "Nightingale-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "package.json",
+      "app/**/*"
+    ],
+    "asar": true,
+    "publish": null,
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "夜莺 Nightingale",
+      "artifactName": "Nightingale-${version}-win-x64-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Nightingale-${version}-win-x64-portable.${ext}"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "category": "Game",
+      "synopsis": "《夜莺》· 互动叙事文字游戏",
+      "target": [
+        { "target": "AppImage", "arch": ["x64"] },
+        { "target": "deb", "arch": ["x64"] },
+        { "target": "tar.gz", "arch": ["x64"] }
+      ]
+    }
+  }
+}

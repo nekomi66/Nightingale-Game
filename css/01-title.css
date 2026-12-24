@@ -1,0 +1,552 @@
+/* =========================================================
+   夜莺 · 01-title.css
+   标题页 · 推门 · 图标 · 记忆褪色 · 公告 · 检测报告
+   来源：原 index.html 内联 <style> 第 153–430 行（逐字搬迁）
+   ========================================================= */
+  /* ===== v1.9 · ① 推门：标题页主按钮「按住开门」 =====
+     进度只有一个来源：JS 把 0–1 写进 .title-screen 的 --hold。
+     下面三处表现全部只动 transform / opacity / filter（不碰 width / height，零 layout）：
+       · 标题字随进度微微提亮（filter: brightness）
+       · 按钮外圈一圈暖光（radial-gradient 的 opacity + scale）
+       · 按钮下方一条 1px 进度线（scaleX）
+     reduced-motion 下 JS 不写 data-hold（单击即进），这里的光效也一并关掉。 */
+  .title-screen{--hold:0}
+  .title-screen .title{filter:brightness(calc(1 + .3 * var(--hold)))}
+  .door-slot{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;width:100%}
+  .door-slot::before{
+    content:'';position:absolute;inset:-24px -14px;z-index:0;pointer-events:none;border-radius:999px;
+    background:radial-gradient(closest-side at 50% 50%,
+      var(--accent-a35) 0%,var(--accent-a22) 32%,var(--accent-a14) 52%,transparent 78%);
+    opacity:calc(.95 * var(--hold));
+    transform:scale(calc(.7 + .45 * var(--hold)));
+    transition:opacity .5s ease,transform .5s ease;
+    will-change:transform,opacity}
+  .door-slot .door-btn{position:relative;z-index:1;flex:1;width:100%;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .door-bar{
+    position:absolute;left:14%;right:14%;bottom:7px;height:1px;overflow:hidden;
+    background:rgba(255,255,255,.07);pointer-events:none}
+  .door-bar i{
+    display:block;height:100%;width:100%;background:var(--gold);opacity:.8;
+    transform:scaleX(0);transform-origin:0 50%;will-change:transform}
+  .door-tip{
+    font-size:9.5px;letter-spacing:.34em;text-indent:.34em;color:var(--ink-dim);opacity:.5;
+    transition:opacity .5s ease}
+  .door-btn.is-holding{border-color:var(--gold);background:var(--accent-a22);color:#f6e7c8}
+  .door-btn.is-done{border-color:var(--gold);
+    box-shadow:inset 0 0 34px var(--accent-a22),0 0 44px var(--accent-a35)}
+  .door-btn.is-nudge{animation:doorNudge .5s cubic-bezier(.2,.9,.3,1)}
+  @keyframes doorNudge{
+    0%{transform:translateY(0)}
+    30%{transform:translateY(3px)}
+    62%{transform:translateY(-1px)}
+    100%{transform:translateY(0)}}
+  /* 满了那一记：换成更亮的一圈金，一瞬涨大再散掉（只动 opacity / transform） */
+  .door-slot.is-flash::before{
+    background:radial-gradient(closest-side at 50% 50%,
+      rgba(255,238,202,.55) 0%,var(--accent-a35) 38%,var(--accent-a14) 58%,transparent 80%);
+    animation:doorFlash .5s ease-out both}
+  @keyframes doorFlash{
+    0%{opacity:.5;transform:scale(1)}
+    34%{opacity:1;transform:scale(1.18)}
+    100%{opacity:0;transform:scale(1.9)}}
+  @media (prefers-reduced-motion:reduce){
+    :where(html:not(.soft-motion):not(.full-motion)) .door-slot::before,
+    :where(html:not(.soft-motion):not(.full-motion)) .door-bar,
+    :where(html:not(.soft-motion):not(.full-motion)) .door-tip{display:none}
+    :where(html:not(.soft-motion):not(.full-motion)) .door-btn.is-nudge{animation:none}
+    :where(html:not(.soft-motion):not(.full-motion)) .title-screen .title{filter:none}
+  }
+
+  .game-screen{justify-content:flex-start;padding-top:calc(52px + env(safe-area-inset-top))}
+  .hud{display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(32px,8vh,60px)}
+  .hud-left{display:flex;align-items:center;gap:16px}
+  .icon-btn{background:none;border:none;color:var(--ink-dim);font-family:inherit;font-size:12px;letter-spacing:.22em;cursor:pointer;padding:8px 4px;transition:all .3s}
+  .icon-btn:hover{color:var(--gold);text-shadow:0 0 12px var(--gold)}
+  .icon-btn em{font-style:normal;color:var(--gold);margin-left:6px;font-size:11px;opacity:.8}
+
+  /* ===== 图标（Lucide · 本地内联 · 见 js/icons.js）=====
+     全部吃 currentColor，所以换主题时跟着一起变；不做外链 svg，
+     file:// 与 APK 下也稳（Chrome 会因 CORS 拒绝外部 <use href="x.svg#id">） */
+  .i{width:1em;height:1em;display:inline-block;vertical-align:-.12em;flex:none;
+    pointer-events:none}
+  .btn .i{margin-right:10px;font-size:15px;opacity:.86;transition:opacity .4s ease}
+  .btn:hover .i{opacity:1}
+  .icon-btn{display:inline-flex;align-items:center;gap:7px}
+  .icon-btn .i{font-size:15px;opacity:.9}
+  .icon-btn em{display:inline-flex;align-items:center}
+  .icon-btn em .i{font-size:10px;margin-right:3px;opacity:.7}
+  .panel-head h2{display:inline-flex;align-items:center;gap:9px}
+  .panel-head h2 .i{font-size:15px;color:var(--ink-dim);opacity:.8}
+  .setting-label span{display:inline-flex;align-items:center;gap:8px}
+  .setting-label span .i{font-size:13px;color:var(--ink-dim);opacity:.72}
+  .tips{display:inline-flex;align-items:center;gap:6px}
+  .tips .i{font-size:11px;opacity:.7}
+  .notice-actions .i,.ending-actions .i{margin-right:10px;font-size:15px}
+  .archive-empty .i{font-size:38px;opacity:.5;display:block;margin:0 auto 16px}
+  .rule-icon{display:flex;align-items:center;justify-content:center;gap:14px;
+    color:var(--ink-dim);opacity:.5;font-size:11px}
+  .rule-icon .i{font-size:13px}
+  .toast-i{margin-right:9px;font-size:16px;flex:none}
+  .stats{display:flex;gap:14px;align-items:center;font-size:10px;color:var(--ink-dim);letter-spacing:.16em}
+  .stat b{color:var(--gold);font-weight:400;margin-left:4px;transition:all .5s ease}
+  .stat.bump b{text-shadow:0 0 16px var(--gold);animation:bump .9s ease}
+  @keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.5);color:#fff}100%{transform:scale(1)}}
+
+  .text-box{position:relative;min-height:6em}
+  .text-box p{font-size:clamp(15px,4.3vw,var(--font-size-base));color:var(--ink);margin-bottom:1.6em;text-shadow:0 0 14px rgba(0,0,0,.62);min-height:1em}
+  .text-box p:last-child{margin-bottom:0}
+  .text-box p.echo{font-style:italic;color:var(--gold-deep);font-size:clamp(13px,3.7vw,15px);padding-left:16px;border-left:1px solid var(--line)}
+  .text-box p.whisper{font-size:clamp(13px,3.7vw,15px);color:var(--ink-dim);letter-spacing:.14em}
+  /* v4.9.2 · 光标不再用字形画
+     ---------------------------------------------------------
+     原来 content:'▍'（U+258D）。实测八套字体的 cmap：这个字一个都没有，
+     一直靠系统 fallback 撞运气 —— 国产 ROM 上常见的结局是方块或空白，
+     再叠上 cursorBlink，就是「每段末尾都有一格东西在闪」。
+     改成 2px 实心竖条：与字体无关，任何 DPR 下都是干净直角，
+     而且不会因为 fallback 字体换来换去而改变粗细。 */
+  .text-box p.typing::after,.ending-story p.typing::after{
+    content:'';display:inline-block;
+    width:2px;height:1.02em;margin-left:5px;
+    border-radius:1px;background:var(--gold);
+    opacity:.75;vertical-align:-.14em;
+    /* v9.2：step-end 的硬闪太像机器；改成「快亮、缓收」的一次柔和明灭，
+       光标还在，但不再一下一下地割视线。只动 opacity，一个合成属性。 */
+    animation:cursorBlink 1.05s cubic-bezier(.4,0,.35,1) infinite}
+  @keyframes cursorBlink{0%{opacity:.9}45%{opacity:.72}100%{opacity:0}}
+  /* 逐字浮现：必须用 animation 而不是 transition ——
+     字符是"创建的同一帧就点亮"的，中间态从没被计算过，transition 永远不触发 */
+  .tw{opacity:0}
+  .tw.on{animation:twIn .42s cubic-bezier(.2,.85,.3,1) both}
+  /* v9.2 · 落字三段式：原来是「亮一下就收」，两段太急，读起来像字被弹出来。
+     现在一次落字走完三段——20% 点亮的瞬间最亮、46% 收回一层余辉、
+     末尾极慢地化净——像墨落在纸上先洇开再慢慢干。
+     全程只写 opacity / text-shadow，读完的字立刻被图层回收，零常驻成本。 */
+  @keyframes twIn{
+    0%  {opacity:0;   text-shadow:0 0 2px var(--accent-a14)}
+    20% {opacity:.92; text-shadow:0 0 20px var(--accent-a35),0 0 36px var(--accent-a14)}
+    46% {opacity:1;   text-shadow:0 0 11px var(--accent-a22)}
+    100%{opacity:1;   text-shadow:0 0 0 rgba(0,0,0,0)}
+  }
+  /* 标点单独一记顿挫：打字机在标点处本就停得久一些，视觉上再给一次
+     稍长的辉光脉冲，让「，」「。」真的顿一下而不是和字一样滑过去。
+     只覆盖 animation-name，时长/曲线沿用 twIn；四套逐字档通用。 */
+  .tw.punct.on{animation-name:twPunct}
+  @keyframes twPunct{
+    0%  {opacity:0;   text-shadow:0 0 0 transparent}
+    26% {opacity:1;   text-shadow:0 0 22px var(--accent-a35),0 0 40px var(--accent-a14)}
+    62% {opacity:1;   text-shadow:0 0 8px var(--accent-a14)}
+    100%{opacity:1;   text-shadow:0 0 0 transparent}
+  }
+  @media (prefers-reduced-motion:reduce){:where(html:not(.soft-motion):not(.full-motion)) .tw.on{animation:none;opacity:1}}
+  /* v2.0 · TypeIt 后端的专用写入容器（BUG-TI-02）
+     TypeIt 不直接写正文 <p>，而是写这个子 span：跳过 / 兜底时整段连容器一起
+     被替换掉，已排进 rAF 的在途字符只会落进「已摘除的节点」，不再冒出一个字。
+     display:contents → 容器本身不生成盒子，文字排布与直接写在 <p> 里完全一致。 */
+  .ti-live{display:contents}
+  .hl{color:var(--gold);text-shadow:0 0 11px var(--accent-a35)}
+  .dim{color:var(--ink-dim)}
+
+  /* =========================================================
+     v9.0 · 剧情高亮：六种效果
+     ---------------------------------------------------------
+     故事文档里直接用类名定义，作者写哪句、哪句就怎么亮：
+       .hl-loud     放大   情绪顶点 / 觉醒 / 终于 / 我还在
+       .hl-soft     调小   自我否定 / 没说出口 / 空
+       .hl-fade     褪色   记忆 / 味道 / 远去的声音
+       .hl-cold     冷调   时间 / 数字 / 编号 / 事实
+       .hl-warm     暖光   温柔 / 光 / 在一起
+       .hl-shatter  碎裂   崩溃 / 断裂 / 喊不出来的那一下
+
+     全部只用 transform / opacity / text-shadow / font-size，
+     不碰 .tw 的 opacity（那是打字机的），所以逐字显现不受影响。
+     碎裂用 translate/rotate 独立变换属性，和打字机的 transform 不打架；
+     每个字由打字机自己包成 .tw，这里只按奇偶给不同角度。
+     ========================================================= */
+  .hl-loud{
+    font-size:1.24em;letter-spacing:.05em;
+    color:var(--gold);
+    text-shadow:0 0 14px var(--accent-a35),0 0 34px var(--accent-a22);
+    animation:hlLoud 6.5s ease-in-out infinite;
+  }
+  @keyframes hlLoud{
+    0%,100%{scale:1;text-shadow:0 0 12px var(--accent-a35),0 0 26px var(--accent-a22)}
+    50%{scale:1.028;text-shadow:0 0 20px var(--accent-a35),0 0 46px var(--accent-a22)}
+  }
+
+  .hl-soft{
+    font-size:.84em;letter-spacing:.02em;
+    color:var(--ink-dim);
+  }
+
+  .hl-fade{
+    color:var(--ink);opacity:.72;
+    filter:blur(.35px);
+    animation:hlFade 9s ease-in-out infinite;
+  }
+  @keyframes hlFade{
+    0%,100%{opacity:.72;filter:blur(.35px)}
+    50%{opacity:.44;filter:blur(.9px)}
+  }
+
+  /* 冷调：像档案里盖的一个日期章 —— 字距拉开、底下一道冷色细线 */
+  .hl-cold{
+    color:#c6d5e6;letter-spacing:.17em;
+    text-shadow:0 0 12px rgba(150,192,228,.34),0 1px 2px rgba(0,0,0,.5);
+    text-decoration:underline;
+    text-decoration-color:rgba(150,192,228,.38);
+    text-decoration-thickness:1px;
+    text-underline-offset:.30em;
+  }
+
+  .hl-warm{
+    color:var(--gold);
+    text-shadow:0 0 12px var(--accent-a35);
+    animation:hlWarm 7.5s ease-in-out infinite;
+  }
+  @keyframes hlWarm{
+    0%,100%{opacity:.86;text-shadow:0 0 10px var(--accent-a22)}
+    50%{opacity:1;text-shadow:0 0 18px var(--accent-a35)}
+  }
+
+  .hl-shatter{
+    color:var(--gold);
+    letter-spacing:.02em;
+    text-shadow:1px 0 0 rgba(232,201,154,.34),-1px 0 0 rgba(126,158,196,.30),0 0 12px var(--accent-a22);
+    animation:hlTremor 5.6s steps(1,end) infinite;
+  }
+  .hl-shatter .tw{display:inline-block}
+  .hl-shatter .tw:nth-child(3n+1){translate:0 2px;rotate:-5deg}
+  .hl-shatter .tw:nth-child(3n+2){translate:2px -2px;rotate:4deg}
+  .hl-shatter .tw:nth-child(3n+3){translate:-2px 1px;rotate:-2.5deg}
+  .hl-shatter .tw:nth-child(4n){opacity:.88}
+  @keyframes hlTremor{
+    0%,90%,100%{translate:0 0}
+    91%{translate:.7px -.4px}
+    93%{translate:-.5px .6px}
+    95%{translate:.4px .3px}
+    97%{translate:-.3px -.2px}
+  }
+
+  /* 关掉动画的档位：保留差异（大小 / 颜色 / 字距），只是不动 */
+  @media (prefers-reduced-motion:reduce){
+    :where(html:not(.soft-motion):not(.full-motion)) .hl-loud,
+    :where(html:not(.soft-motion):not(.full-motion)) .hl-fade,
+    :where(html:not(.soft-motion):not(.full-motion)) .hl-warm,
+    :where(html:not(.soft-motion):not(.full-motion)) .hl-shatter{animation:none}
+  }
+  html.soft-motion .hl-loud,
+  html.soft-motion .hl-fade,
+  html.soft-motion .hl-warm,
+  html.soft-motion .hl-shatter{animation:none}
+  html.soft-motion .hl-fade{opacity:.8;filter:none}
+  html.soft-motion .hl-shatter .tw{translate:none;rotate:none}
+
+  /* ===== v1.9 · ② 句子会记住你（记忆褪色） =====
+     第 2 遍：字变重、标点先淡下去（filter:opacity(.4)）
+     第 3 遍：字更重、标点不见（filter:opacity(0)）、整段多一道细下划线
+     只用 filter / font-weight / text-decoration —— 绝不碰 opacity：
+     .tw 的 opacity 归打字机的 .on 动画管（初始 opacity:0），一碰就和逐字显现打架。
+     !important 的原因：逐字动效 blur 档的 @keyframes 终态写了 filter:blur(0)，
+     动画取值的优先级高于普通声明，不加 !important 标点在 blur 档就淡不下去。 */
+  .text-flow .tw{transition:font-weight .6s ease,filter .6s ease}
+  .text-flow[data-reread="2"] .tw{font-weight:500}
+  .text-flow[data-reread="2"] .tw.punct{filter:opacity(.4)!important}
+  .text-flow[data-reread="3"] .tw{font-weight:600}
+  .text-flow[data-reread="3"] .tw.punct{filter:opacity(0)!important}
+  .text-flow[data-reread="3"] p{
+    text-decoration:underline;text-decoration-color:rgba(216,184,122,.35);text-underline-offset:6px}
+
+  .choices{margin-top:clamp(36px,9vh,56px);margin-bottom:6px;display:flex;flex-direction:column;gap:11px}
+  /* v3.4：鼠标压上去那一下会「轻微闪」，是三件事叠出来的：
+       ① hover 时才有的三层 box-shadow → 浏览器要给这个元素重新分配阴影纹理；
+       ② hover 改 padding-right → 触发布局，整块文字重新排版、重新栅格化；
+       ③ ::before 的 6s 呼吸光在 hover 时被 animation:none 掐掉 → 状态跳变。
+     现在：阴影形状常驻（只是透明）、位移走 translate3d（在自己的合成层里动、
+     不重排文字）、呼吸光只改成 opacity:0 不掐动画。 */
+  .choice{position:relative;overflow:hidden;background:linear-gradient(100deg,var(--accent-a04) 0%,rgba(255,255,255,.008) 42%,rgba(255,255,255,.002) 100%);border:1px solid rgba(255,255,255,.055);border-left:2px solid var(--line);border-radius:var(--radius-sm);color:var(--ink);font-family:inherit;font-size:clamp(14px,4vw,15px);letter-spacing:.06em;padding:17px 34px 17px 22px;text-align:left;cursor:pointer;line-height:1.65;
+    transform:translateZ(0);backface-visibility:hidden;will-change:transform;
+    box-shadow:0 12px 34px rgba(0,0,0,0),0 0 34px rgba(0,0,0,0),inset 0 0 26px rgba(0,0,0,0);
+    transition:border-color .45s ease,color .45s ease,background .45s ease,box-shadow .5s ease,transform .5s cubic-bezier(.2,.9,.3,1)}
+  /* v3.4：三条一起淡上来太齐、显得呆；给 70ms 错峰，像一句一句念出来 */
+  .choice:not(.locked){animation:choiceIn .62s cubic-bezier(.2,.9,.3,1) backwards;
+    animation-delay:calc(var(--i,0) * 70ms)}
+  .choice.locked{animation:choiceInDim .62s cubic-bezier(.2,.9,.3,1) backwards;
+    animation-delay:calc(var(--i,0) * 70ms)}
+  .choice::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 24px var(--accent-a14);opacity:0;animation:choiceGlow 6s ease-in-out infinite;animation-delay:inherit}
+  .choice::after{content:'';position:absolute;right:16px;top:50%;width:15px;height:15px;transform:translateY(-50%) translateX(-8px);background:var(--gold);opacity:0;-webkit-mask:var(--i-chevron) center/contain no-repeat;mask:var(--i-chevron) center/contain no-repeat;transition:all .4s ease}
+  .choice:hover:not(.locked),.choice:active:not(.locked){border-color:var(--accent-a22);border-left-color:var(--gold);color:var(--gold);background:linear-gradient(100deg,var(--accent-a14) 0%,var(--accent-a06) 55%,rgba(255,255,255,.004) 100%);transform:translate3d(7px,-3px,0);box-shadow:0 12px 34px rgba(0,0,0,.45),0 0 34px var(--accent-a22),inset 0 0 26px var(--accent-a06)}
+  .choice:hover:not(.locked)::after{opacity:.95;transform:translateY(-50%) translateX(0)}
+  .choice:hover:not(.locked)::before{opacity:0}
+  .choice.locked{color:var(--ink-dim);opacity:.35;border-color:rgba(255,255,255,.03);cursor:not-allowed;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .choice.locked::after,.choice.locked::before{display:none}
+  .lock-hint{font-size:10px;letter-spacing:.2em;color:var(--ink-dim);white-space:nowrap;opacity:.6;display:inline-flex;align-items:center}
+  .lock-hint::before{content:'';width:10px;height:10px;margin-right:6px;background:currentColor;
+    -webkit-mask:var(--i-lock) center/contain no-repeat;mask:var(--i-lock) center/contain no-repeat}
+
+  .ending-wrap{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:clamp(16px,4vh,40px)}
+  .ending-symbol{font-size:56px;line-height:1;margin-bottom:24px;color:var(--ec);text-shadow:0 0 40px var(--ec),0 0 90px var(--ec);animation:symIn 1.6s cubic-bezier(.2,.9,.3,1) both,symFloat 5s ease-in-out 1.6s infinite;opacity:.88}
+  @keyframes symIn{from{opacity:0;transform:scale(.5) rotate(-25deg);filter:blur(20px)}to{opacity:.88;transform:scale(1) rotate(0);filter:blur(0)}}
+  @keyframes symFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .ending-end-tag{font-size:10px;letter-spacing:.72em;text-indent:.72em;color:var(--ink-dim);margin-bottom:14px;animation:fadeUp 1s ease .5s both}
+  .ending-name{font-size:clamp(34px,10vw,46px);font-weight:400;letter-spacing:.26em;text-indent:.26em;color:var(--ec);text-shadow:0 0 50px var(--ec);margin-bottom:28px;animation:nameIn 1.4s cubic-bezier(.2,.9,.3,1) .25s both}
+  @keyframes nameIn{from{opacity:0;letter-spacing:.5em;filter:blur(10px)}to{opacity:1;letter-spacing:.26em;filter:blur(0)}}
+  .ending-rule{width:60px;height:1px;margin-bottom:32px;background:linear-gradient(90deg,transparent,var(--ec),transparent);animation:ruleIn 1.4s ease .5s both}
+  @keyframes ruleIn{from{width:0;opacity:0}to{width:60px;opacity:.7}}
+  .ending-story{width:100%;max-width:460px;text-align:left;margin-bottom:30px;min-height:4em}
+  .ending-story p{font-size:clamp(14px,4vw,15.5px);color:var(--ink);margin-bottom:1.4em;line-height:2.1;min-height:1em}
+  .ending-story p:last-child{margin-bottom:0}
+  .ending-story p.echo{font-style:italic;color:var(--gold-deep);font-size:clamp(13px,3.7vw,14.5px);padding-left:16px;border-left:1px solid var(--line)}
+  .ending-epilogue{width:100%;max-width:420px;font-size:12.5px;color:var(--ink-dim);letter-spacing:.14em;line-height:2;padding:18px 0;margin-bottom:32px;border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.05);animation:fadeUp 1.2s ease 2s both}
+  .ending-epilogue::before{content:'「 ';color:var(--ec);opacity:.6}
+  .ending-epilogue::after{content:' 」';color:var(--ec);opacity:.6}
+  /* 后记自己就带引号时（作者写的是「台词」——然后一句叙述）别再套一层，
+     否则屏幕上会出现「「没事，打错了。」——……」。 */
+  .ending-epilogue.has-quote::before,.ending-epilogue.has-quote::after{content:''}
+  .ending-progress{font-size:11px;color:var(--ink-dim);letter-spacing:.34em;text-indent:.34em;margin-bottom:26px;animation:fadeUp 1s ease 2.4s both}
+  .ending-progress b{color:var(--ec);font-weight:400;margin:0 4px;text-shadow:0 0 20px var(--ec)}
+  .ending-actions{display:flex;flex-direction:column;gap:11px;width:100%;max-width:280px;animation:fadeUp 1s ease 2.6s both}
+
+  /* v4.9 · 结局屏的底栏占位
+     ---------------------------------------------------------
+     正文页按「选项底栏高度」留 padding-bottom（--dock-h，两枚选项时约 244px），
+     结局屏没有底栏，这 244px 就变成文末一大片空白，把三个出口又往下推了一屏。
+     尺寸不够时由 revealEndingActions() 在读完最后一拍后把镜头往下让一屏。 */
+  .game-screen.ending-screen{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+
+  /* v3.4：面板底色**不做**淡入。
+     整层 opacity 0→1 的话，第一帧往往已经走到 40%~50%（构建这么一大片 DOM
+     要一百多毫秒，动画时钟早跑了），看起来就是「闪一下」。
+     现在底色一上来就铺满，改让内容自己浮起来（见 .panel-inner）。 */
+  .panel{position:fixed;inset:0;z-index:100;opacity:1;
+  padding:calc(48px + env(safe-area-inset-top)) 26px calc(48px + env(safe-area-inset-bottom));overflow-y:auto;
+  background:
+    radial-gradient(120% 32% at 50% 0%,rgba(255,255,255,.035) 0%,rgba(255,255,255,0) 70%),
+    linear-gradient(180deg,var(--panel-top,var(--panel-bg)) 0%,var(--panel-bg) 18%)}
+  /* 只在没有 GSAP 的机器上走 CSS 兜底（有 GSAP 时由 MO.enterPanel 接管） */
+  .panel-inner{max-width:640px;margin:0 auto}
+  html:not(.has-gsap) .panel-inner{animation:panelIn .42s cubic-bezier(.2,.9,.3,1) both}
+  @keyframes panelIn{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  @media (prefers-reduced-motion:reduce){:where(html:not(.soft-motion):not(.full-motion)) .panel-inner{animation:none}}
+  /* 游戏内「菜单」面板 */
+  .panel-menu{display:flex;flex-direction:column;gap:11px;max-width:300px;margin:6px auto 0}
+  .panel-note{font-size:10px;color:var(--ink-dim);opacity:.6;letter-spacing:.26em;text-align:center;margin-top:22px}
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:36px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .panel-head h2{font-size:14px;font-weight:400;color:var(--gold);letter-spacing:.55em;text-indent:.55em;text-shadow:0 0 22px var(--gold)}
+  .clue{padding:18px 0;border-bottom:1px solid rgba(255,255,255,.04);animation:fadeUp .55s ease both}
+  .clue-name{color:var(--gold);font-size:13.5px;letter-spacing:.14em;margin-bottom:8px;text-shadow:0 0 16px var(--gold)}
+  .clue-desc{font-size:13px;color:var(--ink-dim);line-height:1.95;padding-left:16px;border-left:1px solid var(--line)}
+  .empty{color:var(--ink-dim);font-size:13px;text-align:center;padding:72px 0;letter-spacing:.16em;opacity:.6}
+
+  /* 公 告 */
+  .notice-poem{font-size:16px;color:var(--gold);letter-spacing:.36em;text-indent:.36em;text-align:center;line-height:2.5;margin:8px 0 40px;text-shadow:0 0 26px rgba(232,201,154,.35);animation:fadeUp .9s ease .12s both}
+  .notice-p{font-size:13.5px;line-height:2.1;color:var(--ink);margin-bottom:22px}
+  .notice-actions{display:flex;justify-content:center;margin:40px 0 8px}
+  .notice-actions .btn{min-width:200px}
+
+  /* ===== 进入游戏时的检测报告（见 showEntryReport）=====
+     打包成 APK 后看不到控制台：报错直接摆到屏幕上，
+     原因在前、明细在后，只有一枚「已知晓」按钮 */
+  .report-panel{z-index:210}                 /* 盖过过场幕布（180），别被吃掉 */
+  .report-tag{display:inline-block;font-size:10px;letter-spacing:.36em;text-indent:.36em;
+    color:var(--gold-deep);opacity:.85;margin:0 0 12px}
+  .report-count{font-size:10px;letter-spacing:.24em;color:var(--ink-dim);opacity:.7}
+  .report-reason{margin:0 0 32px;padding:2px 0 2px 16px;border-left:2px solid var(--gold)}
+  .report-reason .line{font-size:13.5px;line-height:2;letter-spacing:.06em;color:var(--gold);
+    text-shadow:0 0 20px var(--accent-a22)}
+  .report-reason .line + .line{margin-top:10px;font-size:13px;color:var(--ink-dim);text-shadow:none}
+  .report-pre{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:11px;line-height:1.95;
+    letter-spacing:.02em;color:var(--ink-dim);white-space:pre-wrap;word-break:break-word;
+    max-height:40vh;overflow:auto;-webkit-overflow-scrolling:touch;
+    background:rgba(255,255,255,.015);border:1px solid var(--line);
+    border-left:2px solid var(--gold-deep);border-radius:var(--radius-sm);padding:14px 16px}
+  .report-pre::-webkit-scrollbar{width:3px}
+  .report-pre::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+  .report-foot{display:flex;justify-content:center;margin:34px 0 8px}
+  .report-foot .btn{min-width:200px}
+  .report-foot .i{margin-right:10px;font-size:15px}
+
+  .end-item{display:flex;align-items:center;gap:18px;padding:18px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+  .end-sym{font-size:22px;line-height:1;min-width:30px;text-align:center}
+  .end-meta{flex:1;min-width:0}
+  .end-no{font-size:10px;color:var(--ink-dim);letter-spacing:.28em;display:block;margin-bottom:3px}
+  .end-name{font-size:14px;letter-spacing:.16em}
+  .end-item.lock{opacity:.35}
+  .end-item.lock .end-sym,.end-item.lock .end-no{color:var(--ink-dim)}
+  .end-item.lock .end-name{color:var(--ink-dim)}
+  .end-item:not(.lock) .end-sym{color:var(--gold);text-shadow:0 0 22px var(--gold)}
+  .end-item:not(.lock) .end-name{color:var(--ink);text-shadow:0 0 20px rgba(232,201,154,.18)}
+
+  .night-item{display:flex;align-items:center;gap:18px;padding:20px 0;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;transition:all .3s}
+  .night-item:not(.lock):hover{background:rgba(232,201,154,.03);padding-left:10px}
+  .night-item.lock{cursor:not-allowed;opacity:.42}
+  .night-no{font-size:11px;color:var(--gold-deep);letter-spacing:.22em;min-width:52px}
+  .night-meta{flex:1}
+  .night-name{font-size:15px;letter-spacing:.18em;color:var(--ink);margin-bottom:4px}
+  .night-desc{font-size:11px;color:var(--ink-dim);letter-spacing:.1em}
+  .night-item.lock .night-no,.night-item.lock .night-name{color:var(--ink-dim)}
+  .night-item.lock .night-desc{color:var(--ink-dim);opacity:.6}
+
+  .ach-item{display:flex;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+  .ach-sym{font-size:20px;line-height:1;min-width:28px;text-align:center}
+  .ach-meta{flex:1;min-width:0}
+  .ach-name{font-size:14px;letter-spacing:.14em;margin-bottom:3px}
+  .ach-desc{font-size:11.5px;color:var(--ink-dim);letter-spacing:.1em}
+  .ach-item.lock{opacity:.35}
+  .ach-item.lock .ach-sym,.ach-item.lock .ach-name{color:var(--ink-dim)}
+  .ach-item.lock .ach-desc{color:var(--ink-dim);opacity:.7}
+  .ach-item:not(.lock) .ach-sym{color:var(--gold);text-shadow:0 0 20px var(--gold)}
+  .ach-item:not(.lock) .ach-name{color:var(--ink)}
+
+  .setting-row{padding:16px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+  .setting-label{font-size:12px;color:var(--ink-dim);letter-spacing:.2em;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+  .setting-label b{color:var(--gold);font-weight:400}
+  /* v1.7 滑杆触控热区放大：轨道 2px 视觉不变，命中区 22px + 拇指 24px（B4.6） */
+  .setting-slider{width:100%;-webkit-appearance:none;appearance:none;height:22px;padding:10px 0;background:transparent;outline:none;border-radius:1px;box-sizing:border-box}
+  .setting-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 40% 34%, #fff6e4, var(--gold) 62%, var(--gold-deep) 100%);
+    cursor:pointer;box-shadow:0 0 0 4px rgba(0,0,0,.28), 0 0 14px var(--accent-a22)}
+  .setting-slider::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+    background:var(--gold);cursor:pointer;border:none;box-shadow:0 0 14px var(--accent-a22)}
+  /* 2px 视觉轨道用背景渐变画在命中区中间（padding 上下各 10px = (22-2)/2） */
+  .setting-slider{background:linear-gradient(to bottom,transparent 10px,rgba(255,255,255,.08) 10px,rgba(255,255,255,.08) 12px,transparent 12px)}
+  .setting-note{font-size:10px;line-height:1.95;color:var(--ink-dim);opacity:.62;margin-top:10px;letter-spacing:.08em;transition:opacity .4s ease}
+  .setting-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{flex:1 1 calc(50% - 4px);min-width:calc(50% - 4px);-webkit-appearance:none;appearance:none;background:rgba(255,255,255,.015);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius-sm);color:var(--ink-dim);font-family:inherit;font-size:12.5px;line-height:1.4;letter-spacing:.2em;text-indent:.2em;padding:12px 8px;cursor:pointer;transition:border-color .4s cubic-bezier(.2,.9,.3,1),color .4s cubic-bezier(.2,.9,.3,1),background .4s cubic-bezier(.2,.9,.3,1),box-shadow .4s cubic-bezier(.2,.9,.3,1),transform .4s cubic-bezier(.2,.9,.3,1)}
+  .chip:hover,.chip:active{border-color:var(--accent-a35);color:var(--ink);background:var(--accent-a06);transform:translateY(-2px)}
+  .chip.active{border-color:var(--gold);color:var(--gold);background:var(--accent-a10);box-shadow:0 0 22px var(--accent-a14),inset 0 0 18px var(--accent-a06);text-shadow:0 0 14px var(--accent-a35)}
+  .theme-swatches{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .theme-swatch{width:36px;height:36px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .35s cubic-bezier(.2,.9,.3,1)}
+  .theme-swatch:hover{transform:translateY(-2px) scale(1.12);box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  .theme-swatch.active{border-color:var(--gold);box-shadow:0 0 16px var(--accent-a35),0 0 30px var(--accent-a22);transform:scale(1.06)}
+
+
+/* =========================================================
+   v7.2 · 结局回声（ending-echo）
+   ---------------------------------------------------------
+   它不是又一块数据，是「走完这一趟后，夜莺对你说的一段话」。
+   所以：无边框卡片、只用左边一道极淡的金线 + 引子标签，
+   像一封折在结局页里的短信；浮现比 stats 晚一点，先读完正文。
+   ========================================================= */
+.ending-echo{
+  width:100%;max-width:440px;align-self:flex-start;
+  margin:2px 0 30px;padding:2px 0 2px 16px;
+  border-left:1px solid var(--line);
+  text-align:left;opacity:0;transform:translateY(6px);
+  /* 内容是异步填充的：不用固定延迟的 animation（它会压过「生成完即显示」），
+     只在 .is-ready 加上时用 transition 平滑浮现。 */
+  transition:opacity .9s ease,transform .9s ease;
+}
+.ending-echo.is-ready{opacity:1;transform:none}
+/* 生成中/空态：整块先不占太多视觉重量 */
+.ending-echo:empty{display:none}
+.ending-echo.is-thinking{opacity:.55}
+.echo-thinking{font-size:11.5px;letter-spacing:.14em;color:var(--ink-dim);font-style:italic}
+.echo-label{
+  display:block;font-size:9.5px;letter-spacing:.42em;text-indent:.42em;
+  color:var(--gold-deep);opacity:.6;margin-bottom:9px;
+}
+.echo-text{
+  display:block;font-size:clamp(12.5px,3.6vw,13.5px);line-height:2.05;
+  letter-spacing:.05em;color:var(--ink-dim);
+}
+@media (prefers-reduced-motion:reduce){
+  .ending-echo{animation:none;transition:none;opacity:1;transform:none}
+}
+
+/* =========================================================
+   v7.3 · 结局注脚（ending-note）
+   ---------------------------------------------------------
+   它不是卡片，是结局页末尾留出的一行空纸。
+   所以：没有边框、没有底色，只有一道极淡的上分隔和一条下划线；
+   你写下的那句用正文色，夜莺的回应退到金色弱化 —— 主次分明，
+   读起来是「你说了什么」，而不是「系统给了什么」。
+   ========================================================= */
+.ending-note{
+  width:100%;max-width:440px;align-self:flex-start;
+  margin:26px 0 34px;padding-top:18px;
+  border-top:1px solid rgba(255,255,255,.05);
+  text-align:left;
+}
+.note-prompt{
+  display:block;font-size:9.5px;letter-spacing:.34em;text-indent:.34em;
+  color:var(--gold-deep);opacity:.55;margin-bottom:12px;
+}
+.note-input{
+  display:block;width:100%;box-sizing:border-box;resize:none;
+  font-family:inherit;font-size:12.5px;line-height:1.95;letter-spacing:.05em;
+  color:var(--ink);background:transparent;outline:none;
+  border:none;border-bottom:1px solid rgba(255,255,255,.10);
+  padding:2px 0 8px;transition:border-color .3s;
+}
+.note-input::placeholder{color:var(--ink-dim);opacity:.42}
+.note-input:focus{border-bottom-color:rgba(232,201,154,.34)}
+.note-actions{display:flex;align-items:center;gap:12px;margin-top:14px}
+.note-actions .chip{min-width:84px;justify-content:center}
+.note-count{font-size:10px;opacity:.42;letter-spacing:.06em}
+.note-enhance{
+  display:block;margin-top:12px;padding:0;border:none;background:none;
+  font-family:inherit;font-size:10px;letter-spacing:.05em;
+  color:var(--gold-deep);opacity:.5;cursor:pointer;transition:opacity .25s;
+}
+.note-enhance:hover:not(:disabled){opacity:.85}
+.note-enhance:disabled{opacity:.35;cursor:default}
+.note-reply{
+  margin-top:14px;font-size:12px;line-height:1.95;letter-spacing:.05em;
+  color:var(--ink-dim);min-height:0;
+}
+.note-reply:empty{display:none}
+.note-reply.is-thinking{opacity:.5;font-style:italic}
+/* 只读态：你留下的那句 */
+.note-mine{
+  margin:0 0 10px;padding-left:12px;border-left:1px solid rgba(232,201,154,.28);
+  font-size:12.5px;line-height:1.95;letter-spacing:.05em;color:var(--ink);
+}
+.note-echo{
+  margin:0;padding-left:12px;border-left:1px solid rgba(255,255,255,.08);
+  font-size:11.5px;line-height:1.9;letter-spacing:.05em;color:var(--ink-dim);opacity:.8;
+}
+@media (prefers-reduced-motion:reduce){
+  .note-input{transition:none}
+}
+
+/* 注脚刚写下时的一次淡入（只此一次，不循环、不呼吸） */
+@keyframes noteIn{
+  from{opacity:0;transform:translateY(5px)}
+  to{opacity:1;transform:none}
+}
+.ending-note.is-fresh .note-mine,
+.ending-note.is-fresh .note-echo{animation:noteIn .62s ease both}
+.ending-note.is-fresh .note-echo{animation-delay:.16s}
+@media (prefers-reduced-motion:reduce){
+  .ending-note.is-fresh .note-mine,
+  .ending-note.is-fresh .note-echo{animation:none}
+}
+
+/* 「写下」按钮：结局页不在 .panel 里，拿不到 chip 的完整皮肤；
+   而 01-title 的移动端媒体查询会把它拉成半宽（flex:1 1 50%）。
+   这里给注脚内的 chip 一份独立、克制的样式，不受那两条规则影响。 */
+.ending-note .note-actions .chip{
+  flex:0 0 auto !important;
+  min-width:0 !important; width:auto !important;
+  -webkit-appearance:none; appearance:none;
+  font-family:inherit; font-size:11.5px; letter-spacing:.18em; text-indent:.18em;
+  color:var(--ink); background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.13); border-radius:8px;
+  padding:9px 20px; cursor:pointer;
+  transition:background .25s,border-color .25s,color .25s;
+}
+.ending-note .note-actions .chip:hover{
+  background:rgba(255,255,255,.10);
+  border-color:rgba(232,201,154,.32);
+  color:var(--gold);
+}
+
+/* v7.4 · 注脚下的指路句（替代原来那个「约 24MB」按钮） */
+.note-hint{
+  margin:10px 0 0;font-size:9.5px;line-height:1.8;letter-spacing:.05em;
+  color:var(--ink-dim);opacity:.45;
+}

@@ -1,0 +1,162 @@
+《夜莺》逐句演出字段 · AI 专用规范 v10.0
+==================================================
+这份文本供 AI 在创作或改写故事时直接读取。目标：不修改引擎，仅修改故事数据，就能控制每一句话的动画、字体、颜色与节奏。
+
+一、最重要的兼容规则
+1. nodes.<节点>.text 仍是数组，每一项代表一个完整段落。
+2. 旧写法字符串完全有效：'你在雨声里醒来。'
+3. 需要逐句效果时使用对象：{ type: 'p', content: '你在雨声里醒来。', style: { preset: 'rain-whisper' } }
+4. type 只使用 p / echo / whisper。echo 默认回响样式，whisper 默认低语样式，p 默认正文样式。
+5. 不要在 content 中写 CSS、script、事件或任意 HTML。原有 <span class="hl"> 会被安全转换为纯文字；强调请写 style.color 和 style.glow。
+6. 所有 duration / delay 都是毫秒。推荐 duration 240–1800，delay 0–1200。玩家关闭动效或系统要求减少动态效果时，引擎会立即显示文字并移除位移动画。
+7. 引擎缺字段会自动回退，不要因为缺省值而重复写完整样式。
+
+二、逐句完整示例
+text: [
+  '闹钟响了。',
+  {
+    type: 'p',
+    content: '七点零五。',
+    style: {
+      preset: 'alarm',
+      animation: 'shake',
+      font: '$mono',
+      color: '$rose',
+      fontSize: '1.25rem',
+      fontWeight: 600,
+      letterSpacing: '0.08em',
+      lineHeight: 1.8,
+      duration: 560,
+      delay: 120,
+      easing: 'ease-out',
+      glow: 'soft',
+      align: 'left'
+    }
+  },
+  {
+    type: 'whisper',
+    content: '——你昨晚是打算早起的。',
+    style: { preset: 'rain-whisper', animation: 'blur-in', color: '$rain' }
+  },
+  {
+    type: 'echo',
+    content: '「嗯。我在。」',
+    style: { preset: 'warm-reply', animation: 'heartbeat', font: '$round', color: '$rose', glow: 'strong' }
+  }
+]
+
+三、style 字段全集
+preset        字符串。调用 styleTokens.presets 中的预设变量；句内其它字段会覆盖预设同名值。
+animation     none / fade-up / fade-in / blur-in / rise / slide-left / slide-right / zoom-in / typewriter / shake / flicker / heartbeat / drift / glitch。
+font          字体变量或字体 id。推荐 '$song' / '$kai' / '$hei' / '$fang' / '$brush' / '$round' / '$mono' / '$poster'；也可简写 song / kai / hei / fang / brush / round / mono / poster。
+color         颜色变量或合法 CSS 颜色。推荐 '$ink' / '$dim' / '$accent' / '$rain' / '$gold' / '$rose' / '$jade' / '$violet' / '$white'；也可写 '#91c7d4'。
+fontSize      CSS 字号字符串，例如 '0.92rem'、'1.28rem'、'22px'。正文建议 0.9–1.35rem。
+fontWeight    300–800 的数字。缺省继承预设或正文。
+fontStyle     normal / italic。
+letterSpacing CSS 字距字符串，例如 '0.08em'、'0.14em'、'0'。
+lineHeight    1.4–2.4 的数字。
+duration      入场或强调动画时长，毫秒。
+delay         本句在基础顺序延迟之外追加的等待，毫秒。
+easing        CSS 缓动：ease / ease-in / ease-out / ease-in-out / linear；也支持 cubic-bezier(...)。
+glow          none / soft / strong。strong 只用于真正需要强调的短句。
+align         left / center / right。默认 left。
+
+四、变量与预设
+故事顶层 styleTokens 包含 colors、fonts、presets 三组变量。
+- colors 的键不带 $，引用时带 $：colors.rain = '#91c7d4'，句内写 color: '$rain'。
+- fonts 的键不带 $，引用时带 $：fonts.kai = 'NG Kai'，句内写 font: '$kai'。
+- presets 是可复用的部分 style 对象。句内写 preset: 'rain-whisper' 即可调用。
+- 查找顺序：句内 style → 指定 preset → type 默认 preset → 引擎安全缺省。
+- 变量不存在时颜色回退正文色，字体回退 NG Song，预设回退 narration；不会阻断剧情。
+
+内置预设：
+narration      正文，fade-up + $song + $ink。
+whisper        低语，blur-in + $kai + $dim + 较宽字距。
+echo           回响，slide-left + $fang + $accent + soft 辉光。
+impact         重音，zoom-in + $poster + $gold + strong 辉光。
+rain-whisper   雨中旁白，blur-in + $kai + $rain。
+memory-flash   记忆闪现，flicker + $kai + $gold。
+warm-reply     温暖回应，heartbeat + $round + $rose。
+alarm          警报，shake + $mono + $rose。
+
+五、如何给故事添加自己的变量
+在故事顶层添加或合并 styleTokens。不要删除已有变量：
+styleTokens: {
+  colors: {
+    rain: '#91c7d4',
+    hospital: '#b8d9cf'
+  },
+  fonts: {
+    song: 'NG Song',
+    kai: 'NG Kai'
+  },
+  presets: {
+    'hospital-memory': {
+      animation: 'blur-in',
+      font: '$fang',
+      color: '$hospital',
+      duration: 1200,
+      glow: 'soft'
+    }
+  }
+}
+之后每一句都可调用：{ content: '消毒水的气味又回来了。', style: { preset: 'hospital-memory' } }
+
+六、动画使用意图（不要只按外观随机选择）
+fade-up      普通叙述、自然推进。
+fade-in      安静陈述、低强度过渡。
+blur-in      梦境、回忆、意识逐渐清晰。
+rise         希望、决定、情绪向上。
+slide-left   回响、消息、从另一个方向进入的声音。
+slide-right  被推迟的回应、迟疑的进入。
+zoom-in      短促重音；长段禁用。
+typewriter   终端、录音、信件、机械信息；不要用于整页普通叙述。
+shake        闹钟、惊惧、冲击；每个节点最多一句。
+flicker      灯光、断续记忆；不要连续使用。
+heartbeat    亲密回应、心跳、活着的感觉；不要用于快速连击。
+drift        漂浮、失重、思绪游走。
+glitch       信号故障、记忆破损；全篇少量使用。
+none         静态文字，适合需要玩家立即阅读的提示。
+
+七、节奏与可访问性硬规则
+1. 同一节点 3–8 句中，强动画（shake / flicker / glitch / heartbeat）最多两句。
+2. 长句优先 fade-up / fade-in / blur-in，不用 typewriter / glitch。
+3. 每屏主要字体不超过两种，颜色不超过三种；字体和颜色必须服务叙事身份或情绪。
+4. 正文颜色与背景保持清晰对比；$dim 只用于次要句，不用于关键选择说明。
+5. delay 不是剧情解锁条件，只控制表现。逻辑条件仍写 when，不要靠动画时长猜测。
+6. 不依赖动画传达唯一信息。关闭动效后，文字、顺序和选项必须完全等价。
+7. 引擎会为 reduce motion 玩家移除动画，作者不要另写“减少动态效果版”重复段落。
+
+八、节点与选项逻辑保持原格式
+{ when: { flags: ['metCake'] }, content: '蛋糕人还在。', style: { preset: 'echo' } }
+选项仍写 { text: '拿起电话', to: 'call', setFlag: 'called' }，不要把 style 写到选项上。
+条件字段支持 memoryMin / memoryMax / bondMin / bondMax / hasClues / noClues / flags / noFlags / hasMemory / hasMemoryAll。
+
+九、AI 输出模板
+请只输出可解析的故事数据，不输出解释。保留原有节点 ID、选项跳转和结局 ID。逐句按以下结构：
+{
+  type: 'p',
+  content: '一句完整的话。',
+  style: {
+    preset: 'narration',
+    animation: 'fade-up',
+    font: '$song',
+    color: '$ink',
+    duration: 760,
+    delay: 0,
+    glow: 'none'
+  }
+}
+
+十、交付前自检
+[ ] 每个 style.animation 都在第三节白名单内。
+[ ] 每个 $font / $color 变量都能在 fonts / colors 中找到。
+[ ] 每个 preset 都已在内置列表或本故事 styleTokens.presets 定义。
+[ ] duration / delay 使用数字毫秒，没有写成字符串。
+[ ] content 不含脚本、事件、Markdown 或任意样式 HTML。
+[ ] 强动画、字体和颜色没有滥用；减少动态效果后剧情完整。
+[ ] 所有 to 都指向同一夜已定义节点；结局 ID 与 memories 一致。
+
+
+（本文件已被 v11.1 取代：见 docs/逐句演出规范-v11.txt。
+  v11 把 wipe / 逐字位移删掉了 —— 它们会和正文的打字机抢画面。）

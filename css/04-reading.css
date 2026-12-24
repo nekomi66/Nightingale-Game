@@ -1,0 +1,437 @@
+/* =========================================================
+   夜莺 · 04-reading.css
+   阅读视窗 · 选项底栏 · 逐字动效
+   来源：原 index.html 内联 <style> 第 759–821 行（逐字搬迁）
+   ========================================================= */
+  /* =========================================================
+     ④ 阅读视窗 / 自动滚动 / 选项底栏 / 逐字动效
+        —— 由「设置 › 打字机 · 阅读」的选项驱动；
+           data-* 与 CSS 变量在渲染时写到 .game-screen / .text-box / .text-flow 上
+     ========================================================= */
+
+  /* —— 正文视窗：固定高度的真实滚动容器，文字靠 scrollTop 向上走 ——
+        · 自动跟随 —— 程序写 scrollTop（rAF 缓动，见 animateFlowTo）；
+        · 手动回看 —— 手指 / 滚轮直接滚，跟随暂停；滑回底部 = 贴底跟随（不再弹），
+          滚到中间则静置 5 秒后自动交还，换节点一律复位 —— */
+  .text-box.viewport{position:relative;overflow-y:auto;overflow-x:hidden;min-height:0;
+    overscroll-behavior:contain;overflow-anchor:none;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+    scrollbar-width:none;-ms-overflow-style:none;
+    -webkit-mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.9) 4%,#000 12%,#000 88%,rgba(0,0,0,.9) 96%,transparent 100%);
+    mask-image:linear-gradient(180deg,transparent 0,rgba(0,0,0,.9) 4%,#000 12%,#000 88%,rgba(0,0,0,.9) 96%,transparent 100%)}
+  .text-box.viewport::-webkit-scrollbar{width:0;height:0;display:none}
+  .text-box.viewport .text-flow{will-change:scroll-position}
+  /* 滚出视窗的行：淡下去，不再和正在读的那行抢注意力 */
+  .text-flow p.line-out{opacity:.3}
+
+  /* —— 阅读字号 / 行距（玩家可调，覆盖主题排版） —— */
+  .game-screen .text-box p{
+    font-size:calc(clamp(15px,4.3vw,var(--font-size-base)) * var(--read-scale,1));
+    line-height:var(--read-line,var(--line-height))}
+
+  /* —— 选项底栏：固定在下沿；打字全部结束才是滑上来 —— */
+  /* v3.2：补上安全区 —— 原来只给 28px，iPhone 的 home 指示条会压住最后一个选项 */
+  .game-screen{padding-bottom:calc(28px + var(--dock-h,0px) + env(safe-area-inset-bottom))}
+  .choices.dock{position:fixed;left:0;right:0;bottom:0;z-index:22;margin:0;
+    padding:22px max(26px,calc((100vw - 640px) / 2 + 26px)) calc(18px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(0,0,0,0) 0%,var(--bg) 32%,var(--bg) 100%);
+    transform:translateY(112%);opacity:0;pointer-events:none;
+    transition:transform .55s cubic-bezier(.2,.9,.3,1),opacity .42s ease}
+  .choices.dock.show{transform:none;opacity:1;pointer-events:auto}
+  .choices.dock .choice{background-color:rgba(0,0,0,0)}
+
+  /* —— 光标样式（4 种）：挂在 .game-screen 上，正文页与结局页共用 ——
+         v4.9.2：四种光标全部改成几何图形，一个字形都不用。
+         原来 bar 用 '|'、dot 用 '●' —— '●'（U+25CF）八套字体全缺，
+         靠系统兜底；字体一换，这个点的粗细和基线还会跟着变。 */
+  .game-screen[data-cursor="bar"]  p.typing::after{width:1px;height:1.06em;border-radius:0;margin-left:4px;vertical-align:-.18em}
+  .game-screen[data-cursor="dot"]  p.typing::after{width:.34em;height:.34em;border-radius:50%;margin-left:7px;vertical-align:middle}
+  .game-screen[data-cursor="none"] p.typing::after{content:'';width:0;height:0;margin:0;animation:none;opacity:0}
+
+  /* —— 逐字动效（5 种）：动画名由 .game-screen[data-tw] 决定 ——
+        标签不会被拆开，所以这里只换 keyframes，行内/高亮结构完全不受影响 */
+  /* v9.2 · 与 twIn 同款「三段落字微光」：位移 / 模糊 / 缩放三种入场
+     都走「点亮 → 余辉 → 化净」三段，落定即收，读完的字不留常驻辉光。
+     位移/模糊/缩放在前段完成，后半段只收辉光，字早已稳稳落位。 */
+  @keyframes twInRise{
+    0% {opacity:0;transform:translateY(7px);text-shadow:0 0 2px var(--accent-a14)}
+    20%{opacity:.92;transform:translateY(1px);text-shadow:0 0 20px var(--accent-a35),0 0 36px var(--accent-a14)}
+    46%{opacity:1;transform:none;text-shadow:0 0 11px var(--accent-a22)}
+    100%{opacity:1;transform:none;text-shadow:0 0 0 rgba(0,0,0,0)}
+  }
+  @keyframes twInBlur{
+    0% {opacity:0;filter:blur(5px);text-shadow:0 0 2px var(--accent-a14)}
+    20%{opacity:.92;filter:blur(1.5px);text-shadow:0 0 20px var(--accent-a35),0 0 36px var(--accent-a14)}
+    46%{opacity:1;filter:blur(0);text-shadow:0 0 11px var(--accent-a22)}
+    100%{opacity:1;filter:blur(0);text-shadow:0 0 0 rgba(0,0,0,0)}
+  }
+  @keyframes twInPop{
+    0% {opacity:0;transform:scale(1.55);text-shadow:0 0 2px var(--accent-a14)}
+    20%{opacity:.92;transform:scale(1.04);text-shadow:0 0 20px var(--accent-a35),0 0 36px var(--accent-a14)}
+    46%{opacity:1;transform:scale(1);text-shadow:0 0 11px var(--accent-a22)}
+    100%{opacity:1;transform:scale(1);text-shadow:0 0 0 rgba(0,0,0,0)}
+  }
+  /* 需要位移 / 缩放的两种要 inline-block 才吃得到 transform（行内元素不行）
+     中文在字与字之间可以断行，所以拆成 inline-block 不影响折行 */
+  .game-screen[data-tw="rise"] .tw,
+  .game-screen[data-tw="pop"]  .tw{display:inline-block}
+  .game-screen[data-tw="rise"] .tw.on{animation-name:twInRise}
+  .game-screen[data-tw="blur"] .tw.on{animation-name:twInBlur}
+  .game-screen[data-tw="pop"]  .tw.on{animation-name:twInPop}
+  .game-screen[data-tw="none"] .tw.on{animation:none;opacity:1}
+  /* 标点顿挫四档通用：覆盖逐字档的 animation-name，标点走独立的辉光脉冲曲线。
+     位移/模糊档的标点也停一记，读起来才有句读。 */
+  .game-screen[data-tw="rise"] .tw.punct.on,
+  .game-screen[data-tw="blur"] .tw.punct.on,
+  .game-screen[data-tw="pop"]  .tw.punct.on{animation-name:twPunct}
+
+  /* v1.7：原 .setting-sub 小分节标题已随「摘要栏 + 折叠头」重构移除，
+     折叠头样式见 css/panels.css 的「设置面板 · 折叠分栏」块。
+     这里只保留设置面板行内附注的通用结构。 */
+  .setting-range-pair{display:flex;flex-direction:column;gap:14px;margin-top:16px}
+  .setting-range-pair .pair{display:flex;align-items:center;gap:12px}
+  .setting-range-pair .pair span{flex:none;font-size:10px;letter-spacing:.2em;color:var(--ink-dim);width:52px}
+  .setting-range-pair .pair input{flex:1}
+
+
+/* =========================================================
+   v4.9 · 正文页「阅读器」气质
+   ---------------------------------------------------------
+   正文页是玩家停留最久的一屏。原来顶部是四枚 15px 的小图标、
+   字距 .22em、行距贴得很紧，看起来像工具条而不是阅读界面。
+   这里做三件事（全部只动外观）：
+     · 顶栏：图标按钮 38×38 的圆角热区，hover 有一层极淡的底；
+       「线索」做成胶囊，和右侧的图标区分开层级；
+     · 正文：段间距从 0 收到 1.05em，首行不再被 60px 的空白推下去；
+     · 场景线稿：压到 10%，它只是「房间里的空气」，不该抢文字。
+   ========================================================= */
+.game-screen .hud{
+  width:100%;padding:2px 0;margin-bottom:clamp(20px,4.2vh,34px);
+  gap:8px;flex-wrap:nowrap;
+}
+.game-screen .hud .icon-btn{
+  min-height:38px;min-width:38px;padding:9px 10px;
+  font-size:10px;letter-spacing:.1em;border-radius:9px;
+  color:var(--ink-dim);transition:background .25s ease,color .25s ease;
+}
+.game-screen .hud .icon-btn:hover{background:rgba(255,255,255,.05);color:var(--ink);text-shadow:none}
+.game-screen .hud .icon-btn[data-act="ngat-open"]:hover,
+.game-screen .hud .icon-btn[data-act="settings"]:hover{color:var(--gold)}
+.game-screen .hud .icon-btn .i{font-size:16px;opacity:.95}
+.game-screen .hud-right{gap:2px;flex-shrink:0}
+.game-screen .hud-left{gap:8px;min-width:0;flex-shrink:1}
+.game-screen .hud-left .icon-btn[data-act="clues"]{
+  padding:8px 15px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.055);
+}
+.game-screen .hud-left .icon-btn[data-act="clues"] em{color:var(--gold);opacity:.95;font-size:10.5px}
+@media (max-width:440px){
+  .game-screen .hud{gap:4px}
+  .game-screen .hud-left{gap:4px}
+  .game-screen .hud-right{gap:1px}
+  .game-screen .hud .icon-btn{min-width:31px;min-height:34px;padding:6px 5px}
+  .game-screen .hud .icon-btn .i{font-size:15px}
+  .game-screen .hud-left .icon-btn[data-act="clues"]{padding:6px 10px;font-size:9.5px;letter-spacing:.06em}
+}
+@media (max-width:375px){
+  .game-screen .hud .icon-btn{min-width:27px;min-height:32px;padding:5px 4px}
+  .game-screen .hud .icon-btn .i{font-size:14px}
+  .game-screen .hud-left .icon-btn[data-act="clues"]{padding:5px 8px;font-size:9px;letter-spacing:.04em}
+}
+
+.decor-layer.on{opacity:.10}
+
+.text-flow p{margin-bottom:1.05em}
+.text-flow p:last-child{margin-bottom:0}
+
+/* v4.9 · 阅读进度线：贴在屏幕最上沿，2px，不占布局 */
+.ng-read-progress{
+  position:fixed;left:0;right:0;top:0;height:2px;z-index:30;
+  background:rgba(255,255,255,.04);pointer-events:none;
+}
+.ng-read-progress i{
+  display:block;height:100%;width:0;
+  background:linear-gradient(90deg,var(--accent-a35),var(--gold));
+  box-shadow:0 0 12px var(--accent-a35);
+  transition:width .8s cubic-bezier(.2,.8,.3,1);
+}
+
+
+/* =========================================================
+   v6.3 · 碎字消散
+   ---------------------------------------------------------
+   开关只在「设置 › 阅读」里手动开启（data-shatter=on），不进引导。
+   粒子层 fixed 盖在正文之上；碎片继承字的字体与颜色，
+   由 GSAP 只动 transform/opacity；原文让位给碎片层。
+   ========================================================= */
+.game-screen[data-shatter="on"] .text-flow p.tw-shattered{opacity:0}
+/* 碎片层钉在正文视窗矩形上并裁剪（left/top/width/height 由脚本按 .text-box 实时写入）：
+   只在阅读区内可见，绝不飞到顶栏 HUD / 选项底栏上；z-index 只需盖住正文文字。 */
+.ng-shatter-layer{position:fixed;z-index:26;pointer-events:none;overflow:hidden;contain:layout style}
+.ng-shatter-shard,.ng-shatter-dust{position:absolute;transform-origin:50% 50%;will-change:transform,opacity}
+.ng-shatter-dust{mix-blend-mode:screen}
+@media (prefers-reduced-motion:reduce){
+  .game-screen[data-shatter="on"] .text-flow p.tw-shattered{opacity:.3}
+  .ng-shatter-layer{display:none}
+}
+
+/* =========================================================
+   v9.0 · 正文页横屏（html.wide-home + .game-stage）
+   ---------------------------------------------------------
+   正文仍是中间那一竖条，左右空处放「正在读 / 线索」与「成就 / 结局」。
+   窄屏 .game-stage 用 display:contents，两侧 display:none，正文一个像素没动。
+
+   这一版修掉两个真问题：
+     ① v8.0 的 align-items:start 让正文视窗塌成一行高 ——
+        1080 的屏上 .text-box 只有 204px，长段落全挤在一条缝里滚。
+        改成 stretch，视窗吃满整列。
+     ② 4K 上正文仍是 16px、列宽 640 —— 一块邮票。
+        现在字号与列宽都跟着 --u 走：4K 上正文 36px、列宽 1360，
+        和 1080 屏上的观感一致。
+   ========================================================= */
+.game-stage{display:contents}
+.game-side{display:none}
+
+/* 正文基准字号：主题会把它写成行内变量（优先级最高），所以不能直接改 --font-size-base。
+   这里在具体段落上取「主题字号」与「屏幕字号」的较大值：
+   1080 屏 17px，4K 34px，小屏仍按主题的 17px 不被缩小。 */
+html.wide-home .game-screen .text-box p{
+  font-size:calc(max(clamp(15px,4.3vw,var(--font-size-base)), calc(17 * var(--u))) * var(--read-scale,1));
+}
+html.wide-home .game-screen{
+  max-width:min(calc(1660 * var(--u)), calc(100vw - 64px));
+  padding-left:calc(28 * var(--u));
+  padding-right:calc(28 * var(--u));
+}
+html.wide-home .screen.game-screen .hud{
+  width:100%;
+  max-width:min(calc(760 * var(--u)), 100%);
+  margin-left:auto;margin-right:auto;
+}
+html.wide-home .game-stage{
+  display:grid;
+  grid-template-columns:minmax(calc(150 * var(--u)), .60fr) minmax(0,1.50fr) minmax(calc(150 * var(--u)), .60fr);
+  align-items:stretch;
+  gap:calc(46 * var(--u));
+  width:100%;
+  flex:1;min-height:0;
+}
+/* 正文视窗吃满整列高度 —— v8.0 的塌陷就修在这一行 */
+html.wide-home .game-stage > .text-box.viewport{
+  height:100%;max-height:100%;min-height:0;
+}
+html.wide-home .game-side{
+  display:flex;flex-direction:column;gap:calc(16 * var(--u));
+  padding-top:calc(8 * var(--u));
+  align-self:start;
+}
+/* 选项底栏：对齐同一根正文列 */
+html.wide-home .choices.dock{
+  padding-left:calc((100vw - min(calc(760 * var(--u)), calc(100vw - 80px))) / 2);
+  padding-right:calc((100vw - min(calc(760 * var(--u)), calc(100vw - 80px))) / 2);
+}
+
+/* 左栏：正在读 / 进度 / 线索 */
+html.wide-home .side-brand{font-size:clamp(24px, calc(34 * var(--u)), 68px)}
+html.wide-home .side-night{gap:calc(8 * var(--u));padding:calc(14 * var(--u)) 0}
+html.wide-home .side-night em{font-size:clamp(9px, calc(10 * var(--u)), 19px)}
+html.wide-home .side-night b{font-size:clamp(13px, calc(15 * var(--u)), 30px)}
+html.wide-home .side-prog{padding-bottom:calc(16 * var(--u))}
+html.wide-home .side-prog label{margin-top:calc(9 * var(--u));font-size:clamp(9px, calc(10 * var(--u)), 19px)}
+html.wide-home .side-clues{gap:calc(8 * var(--u));font-size:clamp(10px, calc(11 * var(--u)), 22px)}
+html.wide-home .side-clues .i{font-size:calc(14 * var(--u))}
+
+/* 右栏：成就 / 结局进度 */
+html.wide-home .side-panel{padding:calc(14 * var(--u)) calc(15 * var(--u))}
+html.wide-home .side-panel__head{gap:calc(9 * var(--u));font-size:clamp(9px, calc(10.5 * var(--u)), 20px)}
+html.wide-home .side-panel__head .i{font-size:calc(14 * var(--u))}
+html.wide-home .side-bar{height:calc(3 * var(--u));margin-top:calc(12 * var(--u))}
+
+/* 超宽：两侧栏放宽，正文列不再无限拉长 */
+html.ultra-home .game-screen{
+  max-width:min(calc(1900 * var(--u)), calc(100vw - 72px));
+}
+html.ultra-home .game-stage{
+  grid-template-columns:minmax(calc(180 * var(--u)), .62fr) minmax(0,1.55fr) minmax(calc(180 * var(--u)), .62fr);
+  gap:calc(66 * var(--u));
+}
+
+/* 手机横屏：两侧栏收起，正文吃满，上下留白收紧 */
+html.landscape-compact .game-screen{
+  max-width:none;
+  padding:calc(34px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
+}
+html.landscape-compact .game-screen .hud{margin-bottom:2vh}
+html.landscape-compact .text-box.viewport{max-height:none}
+
+/* =========================================================
+   v11.1 · 逐句演出（故事里配 动画 / 字体 / 颜色 / 节奏）
+   ---------------------------------------------------------
+   这是给「文字小说」写的一套，不是给网页做花活的。三条原则：
+
+   ① 入场只做「位置 / 清晰度 / 明暗」，不做大小跳变。
+      正文是逐字打出来的，任何会遮住字的动画（clip-path、擦除、
+      逐字位移）都会和打字机打架 —— 这类名字（wipe / typewriter）
+      在这里退化成淡入，不再假装一遍。
+
+   ② 强调（抖、闪、心跳、故障）放到「这一句打完」之后才播一次。
+      入场就抖，等于在玩家读第一个字的时候晃他的眼睛。
+      实现：这类动画默认 animation-play-state:paused，
+      打字机报 onParaDone 时补一个 .ng-go 才放行。
+
+   ③ fill-mode 用 backwards，不用 both。
+      用 both 会把 opacity 锁在 1，正文的「已读句变暗」（line-out）
+      和「碎裂」（tw-shattered）就再也压不下去了。
+
+   每句的错峰用 --i，但上限 240ms —— 不然第 12 句要等 0.8 秒才出现，
+   而打字机早就打到它了，玩家会看见「字先出来、整段后亮」。
+   ========================================================= */
+
+/* —— 缺省入场：抬 5px 就位，不碰透明度 —— */
+.text-flow p,
+.ending-story p{
+  animation-name:ngPLine;
+  animation-duration:var(--ng-d, 520ms);
+  animation-delay:calc(min(var(--i, 0) * 70ms, 240ms) + var(--ng-de, 0ms));
+  animation-timing-function:var(--ng-e, cubic-bezier(.22,.61,.36,1));
+  animation-fill-mode:backwards;
+}
+
+/* —— 作者指定过的句子才吃字体 / 颜色 / 字号 —— */
+.text-flow p[class*="ng-an-"],
+.text-flow p[class*="ng-em-"],
+.ending-story p[class*="ng-an-"],
+.ending-story p[class*="ng-em-"]{
+  font-family:var(--ng-f, inherit);
+  color:var(--ng-c, inherit);
+  font-size:var(--ng-fs, inherit);
+  font-weight:var(--ng-fw, inherit);
+  font-style:var(--ng-fst, inherit);
+  letter-spacing:var(--ng-ls, inherit);
+  line-height:var(--ng-lh, inherit);
+  text-align:var(--ng-al, inherit);
+}
+
+/* 辉光压在字影上，不动盒子尺寸 */
+.text-flow p.ng-gl-soft,   .ending-story p.ng-gl-soft{text-shadow:0 0 14px rgba(232,201,154,.30)}
+.text-flow p.ng-gl-strong, .ending-story p.ng-gl-strong{text-shadow:0 0 9px rgba(232,201,154,.52),0 0 32px rgba(232,201,154,.22)}
+.text-flow p.ng-al-center, .ending-story p.ng-al-center{text-align:center}
+.text-flow p.ng-al-right,  .ending-story p.ng-al-right{text-align:right}
+
+/* =========================================================
+   一、入场（ng-an-*）—— 句子上屏时播一次
+   ========================================================= */
+@keyframes ngPLine{from{transform:translateY(5px)}to{transform:none}}
+
+@keyframes ngFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes ngFadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes ngBlurIn{from{opacity:0;filter:blur(6px)}to{opacity:1;filter:blur(0)}}
+@keyframes ngDissolve{
+  from{opacity:0;filter:blur(2.5px);transform:scale(.996)}
+  to{opacity:1;filter:blur(0);transform:none}}
+@keyframes ngRise{
+  0%{opacity:0;transform:translateY(20px);filter:blur(1.5px)}
+  70%{opacity:1;filter:blur(0)}
+  100%{opacity:1;transform:none}}
+@keyframes ngSlideLeft{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes ngSlideRight{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes ngSlideUp{from{opacity:0;transform:translateY(12px) scale(.998)}to{opacity:1;transform:none}}
+@keyframes ngZoomIn{from{opacity:0;transform:scale(1.035)}to{opacity:1;transform:none}}
+@keyframes ngZoomOut{from{opacity:0;transform:scale(.965)}to{opacity:1;transform:none}}
+@keyframes ngInk{
+  0%{opacity:0;filter:blur(9px);transform:scale(1.008)}
+  62%{opacity:.92;filter:blur(2px)}
+  100%{opacity:1;filter:blur(0);transform:none}}
+@keyframes ngLantern{
+  0%{opacity:0;filter:brightness(1.55) blur(4px)}
+  55%{opacity:1;filter:brightness(1.12) blur(1px)}
+  100%{opacity:1;filter:none}}
+@keyframes ngRipple{
+  0%{opacity:.15;transform:scale(1.012);filter:blur(2.5px)}
+  100%{opacity:1;transform:none;filter:none}}
+@keyframes ngDimIn{from{opacity:0;filter:brightness(1.7)}to{opacity:1;filter:none}}
+@keyframes ngSpinIn{from{opacity:0;transform:rotate(-1deg) scale(.985)}to{opacity:1;transform:none}}
+@keyframes ngFloat{
+  0%{opacity:0;transform:translateY(18px)}
+  62%{opacity:1;transform:translateY(-3px)}
+  100%{opacity:1;transform:translateY(0)}}
+
+.ng-an-none{animation-name:none}
+.ng-an-fade-in{animation-name:ngFadeIn}
+.ng-an-fade-up{animation-name:ngFadeUp}
+.ng-an-blur-in{animation-name:ngBlurIn}
+.ng-an-dissolve{animation-name:ngDissolve}
+.ng-an-rise{animation-name:ngRise}
+.ng-an-slide-left{animation-name:ngSlideLeft}
+.ng-an-slide-right{animation-name:ngSlideRight}
+.ng-an-slide-up{animation-name:ngSlideUp}
+.ng-an-zoom-in{animation-name:ngZoomIn}
+.ng-an-zoom-out{animation-name:ngZoomOut}
+.ng-an-ink{animation-name:ngInk;animation-duration:calc(var(--ng-d, 520ms) * 1.5)}
+.ng-an-lantern{animation-name:ngLantern;animation-duration:calc(var(--ng-d, 520ms) * 1.3)}
+.ng-an-ripple{animation-name:ngRipple}
+.ng-an-dim-in{animation-name:ngDimIn}
+.ng-an-spin-in{animation-name:ngSpinIn}
+.ng-an-float{animation-name:ngFloat}
+.ng-an-typewriter{animation-name:ngFadeIn}   /* 正文自带打字机，这里只淡入 */
+
+/* =========================================================
+   二、强调（ng-em-*）—— 这一句打完才播
+   ---------------------------------------------------------
+   默认 paused：没打到这一句，它就一直停在 0% 那一帧，
+   而 0% 那一帧都是「原样」，所以文本不会消失、不会错位。
+   ========================================================= */
+.text-flow p[class*="ng-em-"],
+.ending-story p[class*="ng-em-"]{animation-play-state:paused}
+.text-flow p.ng-go[class*="ng-em-"],
+.ending-story p.ng-go[class*="ng-em-"]{animation-play-state:running}
+
+@keyframes ngShake{
+  0%,100%{transform:translateX(0)}
+  14%{transform:translateX(-2.6px)}30%{transform:translateX(2.2px)}
+  46%{transform:translateX(-1.5px)}62%{transform:translateX(.9px)}
+  80%{transform:translateX(-.4px)}}
+@keyframes ngFlicker{
+  0%,100%{opacity:1}10%{opacity:.42}16%{opacity:1}24%{opacity:.62}
+  30%{opacity:1}68%{opacity:.86}74%{opacity:1}}
+@keyframes ngHeartbeat{
+  0%,100%{transform:scale(1)}
+  12%{transform:scale(1.028)}24%{transform:scale(1)}
+  36%{transform:scale(1.016)}48%{transform:scale(1)}}
+@keyframes ngGlitch{
+  0%,100%{transform:translateX(0);text-shadow:none}
+  18%{transform:translateX(-2.5px);text-shadow:2px 0 rgba(206,96,120,.5),-2px 0 rgba(96,190,216,.5)}
+  34%{transform:translateX(1.6px);text-shadow:-2px 0 rgba(206,96,120,.4),2px 0 rgba(96,190,216,.4)}
+  52%{transform:translateX(-.8px);text-shadow:none}
+  70%{transform:translateX(.4px)}}
+@keyframes ngBreathe{0%,100%{opacity:1}50%{opacity:.66}}
+@keyframes ngPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.018)}}
+@keyframes ngTremble{
+  0%,100%{transform:translateY(0)}
+  20%{transform:translateY(-.7px)}40%{transform:translateY(.7px)}
+  60%{transform:translateY(-.5px)}80%{transform:translateY(.5px)}}
+@keyframes ngBlink{0%,100%{opacity:1}45%{opacity:.25}55%{opacity:.25}}
+
+.ng-em-shake{animation-name:ngShake;animation-duration:calc(var(--ng-d, 520ms) * .9)}
+.ng-em-flicker{animation-name:ngFlicker;animation-duration:calc(var(--ng-d, 520ms) * 1.4)}
+.ng-em-heartbeat{animation-name:ngHeartbeat;animation-duration:calc(var(--ng-d, 520ms) * 1.5)}
+.ng-em-glitch{animation-name:ngGlitch;animation-duration:calc(var(--ng-d, 520ms) * 1.2)}
+.ng-em-breathe{animation-name:ngBreathe;animation-duration:calc(var(--ng-d, 520ms) * 3);animation-iteration-count:2}
+.ng-em-pulse{animation-name:ngPulse;animation-duration:calc(var(--ng-d, 520ms) * 2.2);animation-iteration-count:2}
+.ng-em-tremble{animation-name:ngTremble;animation-duration:calc(var(--ng-d, 520ms) * 1.6)}
+.ng-em-blink{animation-name:ngBlink;animation-duration:calc(var(--ng-d, 520ms) * 2.4)}
+
+/* =========================================================
+   三、关掉动效
+   ========================================================= */
+@media (prefers-reduced-motion:reduce){
+  .text-flow p,.ending-story p{animation:none}
+}
+html[data-fx="off"] .text-flow p,
+html[data-fx="off"] .ending-story p{animation:none}
+
+/* 结算飘字：落下来先弹到 1.06 再稳住，比纯上浮像「拿到了东西」 */
+@keyframes ngGainPop{
+  0%{opacity:0;transform:translateY(6px) scale(.96)}
+  26%{opacity:1;transform:translateY(0) scale(1.06)}
+  46%{transform:scale(1)}
+  100%{opacity:1;transform:none}}

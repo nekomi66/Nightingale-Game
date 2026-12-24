@@ -1,0 +1,26 @@
+{
+  "name": "nightingale",
+  "version": "3.7.0",
+  "private": true,
+  "description": "《夜莺》· 互动叙事。静态站点：双击 index.html 即可运行，不需要构建；这里的 devDependencies 只服务于「旧内核 ES5 构建」。",
+  "scripts": {
+    "build": "npm run build:css && npm run build:legacy",
+    "build:css": "node tools/build-legacy-css.mjs",
+    "build:legacy": "node tools/build-legacy.mjs",
+    "build:force": "node tools/build-legacy.mjs --force",
+    "check": "node tools/build-legacy.mjs --check && node tools/build-legacy-css.mjs --check",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.0",
+    "@babel/preset-env": "^7.29.0",
+    "postcss": "^8.5.33",
+    "regenerator-runtime": "^0.14.1"
+  },
+  "browserslist": [
+    "chrome 49",
+    "ios 10",
+    "safari 10",
+    "android 4.4"
+  ]
+}

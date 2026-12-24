@@ -1,0 +1,163 @@
+/* =========================================================
+   夜莺 · 背景场景层  css/bg-scenes.css
+   ---------------------------------------------------------
+   两件事，都只围绕 js/core/05-bg-scenes.js：
+
+   ① 纹理（data-tex）
+      场景把 --atmo-top/mid/bot/glow/flow 全部内联写在 <html> 上，
+      CSS 这边只负责「材质」——同一套渐变，加一层水纹 / 雨脚 /
+     纸纤维 / 雪点，气质立刻不一样。
+      写在 atmos.css 之后加载，所以 data-tex 的声明一定覆盖
+      html[data-atmos] 里那几组默认纹理。
+
+   ② 设置面板里的场景卡（.bg-strip / .bg-card）
+      48 套全部由 JS 用同一份色值出缩略图（inline background），
+      CSS 只管尺寸、滚动与选中态。零图片、零额外请求。
+   ========================================================= */
+
+/* ---------------- 纹理 ---------------- */
+html[data-tex="none"]{
+  --atmo-tex:none;
+  --atmo-tex-size:auto;
+}
+
+/* 水纹：一圈圈极淡的同心弧，像夜里水面的反光 */
+html[data-tex="water"]{
+  --atmo-tex:
+    repeating-radial-gradient(140% 92% at 50% 99%,
+      rgba(176,214,214,.34) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(0deg,
+      rgba(176,214,214,.14) 0 1px, transparent 1px 7px);
+  --atmo-tex-size:auto;
+}
+
+/* 雨脚：细斜线，两种间距叠出远近 */
+html[data-tex="rain"]{
+  --atmo-tex:
+    repeating-linear-gradient(102deg, rgba(198,222,236,.55) 0 1px, transparent 1px 9px),
+    repeating-linear-gradient(102deg, rgba(198,222,236,.22) 0 1px, transparent 1px 27px);
+  --atmo-tex-size:auto;
+}
+
+/* 纸纤维：横纹为主、竖纹为辅 */
+html[data-tex="paper"]{
+  --atmo-tex:
+    repeating-linear-gradient(0deg, rgba(255,238,208,.35) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255,238,208,.16) 0 1px, transparent 1px 5px);
+  --atmo-tex-size:auto;
+}
+
+/* 雪点：稀疏的白点，比雨更松 */
+html[data-tex="snow"]{
+  --atmo-tex:
+    radial-gradient(circle at 20% 30%, rgba(230,240,255,.55) 0 .6px, transparent 1.2px),
+    radial-gradient(circle at 70% 65%, rgba(230,240,255,.42) 0 .6px, transparent 1.2px);
+  --atmo-tex-size:46px 46px, 68px 68px;
+}
+
+/* ---------------- 设置面板 · 场景条 ---------------- */
+.setting-row .bg-strip{
+  display:flex;
+  gap:9px;
+  margin:16px -2px 2px;
+  padding:2px 2px 8px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  scroll-snap-type:x proximity;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.setting-row .bg-strip::-webkit-scrollbar{display:none}
+
+.bg-card{
+  position:relative;
+  flex:0 0 auto;
+  width:74px;
+  border:0;
+  padding:0;
+  border-radius:13px;
+  overflow:hidden;
+  background:#121a1d;
+  scroll-snap-align:center;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .38s cubic-bezier(.22,1,.36,1),
+             box-shadow .38s cubic-bezier(.22,1,.36,1),
+             opacity .3s ease;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 6px 16px rgba(0,0,0,.28);
+  opacity:.86;
+}
+.bg-card i{
+  display:block;
+  height:66px;
+  background:var(--thumb);
+  transform:scale(1.02);
+  transition:transform .5s cubic-bezier(.22,1,.36,1);
+}
+.bg-card b{
+  display:block;
+  padding:7px 4px 8px;
+  font-size:10px;
+  font-weight:400;
+  letter-spacing:.12em;
+  text-indent:.12em;
+  color:rgba(232,226,214,.72);
+  background:rgba(10,12,14,.55);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  font-family:var(--font-title,serif);
+  transition:color .3s ease, background .3s ease;
+}
+.bg-card:hover{transform:translateY(-2px);opacity:1}
+.bg-card:hover i{transform:scale(1.06)}
+.bg-card.on{
+  opacity:1;
+  box-shadow:0 0 0 1.5px rgba(238,214,170,.72), 0 8px 22px rgba(0,0,0,.34);
+}
+.bg-card.on b{color:#f6ecd8;background:rgba(30,24,16,.62)}
+.bg-card .tag{
+  position:absolute;top:6px;left:6px;
+  font-size:9px;letter-spacing:.1em;
+  padding:2px 5px;border-radius:6px;
+  background:rgba(8,10,12,.55);
+  color:rgba(240,232,216,.75);
+  backdrop-filter:blur(4px);
+}
+
+/* 随机卡：不画配色，画一小片「乱序」的点，暗示每次都不一样 */
+.bg-card.bg-random i{
+  background:
+    radial-gradient(circle at 26% 32%, rgba(232,220,196,.55) 0 1px, transparent 2px),
+    radial-gradient(circle at 72% 26%, rgba(196,220,214,.45) 0 1px, transparent 2px),
+    radial-gradient(circle at 48% 62%, rgba(240,224,188,.42) 0 1px, transparent 2px),
+    radial-gradient(circle at 18% 76%, rgba(180,206,220,.36) 0 1px, transparent 2px),
+    radial-gradient(circle at 82% 78%, rgba(238,214,176,.34) 0 1px, transparent 2px),
+    linear-gradient(160deg,#16222a,#101418 62%,#080b0e);
+}
+
+/* 「换一套」按钮：跟标题同一行，右侧小字按钮 */
+.bg-reroll{
+  margin-left:auto;
+  border:0;
+  background:rgba(255,255,255,.055);
+  color:rgba(236,226,208,.82);
+  font-size:10.5px;
+  letter-spacing:.16em;
+  text-indent:.16em;
+  padding:6px 11px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:background .3s ease,color .3s ease,transform .2s ease;
+}
+.bg-reroll:hover{background:rgba(255,255,255,.1);color:#fff5e2}
+.bg-reroll:active{transform:scale(.96)}
+.bg-reroll svg{width:11px;height:11px;vertical-align:-1px;margin-right:3px}
+
+/* 场景当前名（标题行右侧 b 里已经有，这里只给族标签一点余量） */
+.bg-meta{font-size:10px;letter-spacing:.14em;color:rgba(226,216,198,.5)}
+
+@media (max-width:420px){
+  .bg-card{width:68px}
+  .bg-card i{height:60px}
+}

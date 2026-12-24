@@ -1,0 +1,119 @@
+%% =========================================================
+%% 《夜莺》· 时序图 v1.8（从 docs/design-v1.8.md §A4 抽取）
+%% 说明：v1.7 的时序图保留在 docs/sequence-diagram.mermaid（服务于 design-v1.7.md §A4）
+%% =========================================================
+
+%% ---------- A4.1 启动：清单加载 → 逐条加载 → 迁移 → 进游戏 ----------
+sequenceDiagram
+    actor U as 玩家
+    participant H as index.html boot()
+    participant L as ListLoader
+    participant R as SlotResolver
+    participant M as SlotMigrator
+    participant SFX as NGSfx
+    participant DIAG as DiagCenter
+
+    U->>H: 打开 index.html
+    H->>H: 静态 script 已注入 config + 8 个故事 + stories.list.js
+    H->>L: loadManifest()（注册表命中则 0 成本）
+    alt 清单缺失（file: 动态再试一次无 query）
+        L-->>H: null + ListIssue(LIST_ABSENT, info)
+    end
+    H->>R: resolveStorySlots()
+    R->>R: 候选集 = 清单条目 ∪ config 补充
+    R->>R: loadPool(paths, 并发 4) → loadStoryScript(file,{noQuery:true})
+    alt 条目 404 / 注册 key 不匹配
+        R->>R: probeOne(dir, n) 补探该序号
+        R->>R: ListIssue(STORY_MISSING | STORY_KEY_MISMATCH)
+    end
+    alt 该组候选集为空
+        R->>R: probeDir(dir)（M=2 断号容忍，总预算 3000ms）
+    end
+    R->>R: dedupe()（normalizePath + slotId 双键；目录版胜出）
+    R-->>H: { memory[], story[], issues[] }
+    H->>M: migrateSlotIds(allSlots)
+    M->>M: 扫 localStorage 全部 nightingale.save.*
+    M->>M: 旧键 → 新键（备份 *.migrated.v17，不删旧键）
+    M-->>H: { ok, mapped, orphans, failed }
+    H->>H: CURRENT_SLOT_KEY 重写为新 id 并重新解析 currentSlotId
+    H->>SFX: load(storyFile)（musicFileOf 按 basename 映射）
+    H->>H: switchSlot(currentSlotId, {silent:true})
+    H->>DIAG: run()（仅 block 级弹进入前报告）
+    H->>U: 标题屏（loading 淡出）
+
+%% ---------- A4.2 成就解锁 → 成就页呈现 ----------
+sequenceDiagram
+    actor U as 玩家
+    participant G as go()
+    participant C as checkAchievements()
+    participant S as S（存档）
+    participant P as achievementsHTML()
+    participant MO as NGMotion
+
+    U->>G: 点选项 / 到达结局
+    G->>C: checkAchievements()
+    C->>S: S.achievements.push(id)
+    C->>S: S.achievementAt[id] = Date.now()
+    C->>S: S.achievementNew.push(id)
+    C->>U: showToast('成就解锁 · …') + sfx('achievement')（各恰好一次）
+    U->>P: 打开成就页（togglePanel）
+    P->>P: 读 ACH_VIEW + 派生 rarity/series
+    P->>P: 计算 newIds（S.achievementNew 快照）
+    P-->>U: L1 环 / L2 筛选 / L3 时间线 / L4 分组 / L5 网格
+    P->>MO: ringFill(环, pct)
+    P->>MO: achFlip(新解锁卡, 600ms)
+    P->>S: 800ms 后 S.achievementNew = []（角标只亮一次）
+    U->>P: 点 Chip「未解锁」
+    P->>P: applyAchView()：只切 class/hidden，不重建 DOM、保滚动
+
+%% ---------- A4.3 诊断中心：重跑 + 复制 ----------
+sequenceDiagram
+    actor U as 玩家
+    participant P as diagHTML()
+    participant D as DiagCenter
+    participant S as NGSfx
+    participant M as NGMotion
+    participant T as NGTrace(可选)
+
+    U->>P: 设置 › 系统 › 诊断中心 / 报告底部「查看全部自检项」/ 灰色占位牌
+    P->>D: run()
+    D->>D: 8 项自检（不依赖 debug.js）
+    D->>S: diag() / probeBgm(urls)（仅素材项）
+    D->>M: version / gsap / reduce
+    D->>T: digest()（可选；缺席跳过）
+    D-->>P: { at, overall, checks[8], issues[] }
+    P-->>U: 总状态灯 + 8 行结论 + 问题列表（失败默认展开）+ 折叠细节
+    U->>P: 点「重新自检」
+    P->>D: run()
+    D-->>P: 新结果（只换列表节点，≤800ms，不刷新页面）
+    U->>P: 点「复制全部」
+    P->>P: 纯文本模板（§B6.4）
+    alt navigator.clipboard 不可用
+        P-->>U: 只读 textarea（自动全选）+「长按复制」
+    end
+
+%% ---------- A4.4 BGM 起播与缺失回退 ----------
+sequenceDiagram
+    participant E as render()
+    participant F as storyBgm(scene)
+    participant S as NGSfx.bgm()
+    participant A as Audio 元素
+    participant D as DiagCenter
+
+    E->>F: view==='game' → storyBgm('game')
+    F->>S: NGSfx.bgm('game')
+    S->>S: bgmItem('game') → { url, volume, loop, fade }
+    alt 未解锁（移动端首手势前）
+        S->>S: BGM.pending = 'game'
+    else 已解锁
+        S->>A: new Audio(url); loop; play(); fadeTo(target, fade)
+        alt 文件 404 / 解码失败
+            A-->>S: el.error.code = 4
+            S->>S: BGM.lastError = { url, code, at }
+            Note over S: 该场景静音，不借用其他场景曲
+            D->>S: 诊断第 5 项读 lastError / probeBgm → 警告，指名文件与故事
+        end
+    end
+    E->>F: 进入结局 → storyBgm('ending')
+    F->>S: NGSfx.bgm('ending')（同 url / 更高 volume / 更长 fade / loop:false）
+    S->>A: stopBgm() 再起（不叠加两首）

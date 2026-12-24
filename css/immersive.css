@@ -1,0 +1,140 @@
+/* =========================================================
+   《夜莺》· 沉浸阅读 / 提灯
+   css/immersive.css  v2.0
+   ---------------------------------------------------------
+   两件事，一套开关（设置在「画面」里，快捷键 H）：
+
+   1) 沉浸阅读 —— 把界面让给文字
+        · HUD / 数值 / 时钟 / 选项底栏一起淡出
+        · 正文视窗加高、行距略松、四周压暗（只留一束光）
+        · 右上角留一枚极淡的「退出」，鼠标移到顶部也会浮出来
+
+   2) 提灯 —— 把开屏那一幕带进正文
+        · 一盏暖光跟着指针走（触摸设备自动巡游）
+        · 只做 transform / opacity，一个合成层，不吃帧
+        · 光落在背景与字之间，字仍然是最高层
+
+   设计约束：
+     · 所有状态都由 .game-screen.is-immersive 一个类驱动，
+       关掉时不留任何内联样式（不会污染下一屏）
+     · reduced-motion / 关闭动效：提灯不跟手，改为静止的一团光
+   ========================================================= */
+
+/* ---------- 0 · 提灯 ---------- */
+#ngLamp{
+  position:fixed;left:0;top:0;z-index:3;
+  width:min(760px,120vmin);height:min(760px,120vmin);
+  margin-left:calc(min(760px,120vmin) / -2);
+  margin-top:calc(min(760px,120vmin) / -2);
+  border-radius:50%;
+  pointer-events:none;
+  opacity:0;
+  background:
+    radial-gradient(circle at 50% 50%,
+      rgba(255,232,190,.26) 0%,
+      rgba(255,210,148,.15) 18%,
+      rgba(255,198,132,.085) 34%,
+      rgba(238,176,108,.035) 52%,
+      rgba(220,160,90,0) 72%);
+  mix-blend-mode:screen;
+  will-change:transform,opacity;
+  transition:opacity .8s ease;
+  transform:translate3d(-50vw,-50vh,0);
+}
+#ngLamp.on{opacity:1}
+
+/* 沉浸：背景再压暗一档，让光更「像一盏灯」
+   —— 单独一层，挂在 #app 之下（z-index:3），只压暗背景，不压文字 */
+#ngImmVeil{
+  position:fixed;inset:0;z-index:3;pointer-events:none;
+  opacity:0;
+  /* v4.9.9 · 默认移出合成树，沉浸开启时才占一层 */
+  visibility:hidden;
+  transition:opacity .7s ease,visibility 0s .7s;
+  background:radial-gradient(ellipse at 50% 46%,transparent 26%,rgba(2,2,6,.42) 74%,rgba(2,2,6,.72) 100%);
+}
+#ngImmVeil.on{opacity:1;visibility:visible;transition:opacity .7s ease,visibility 0s 0s}
+
+/* ---------- 1 · 界面让位 ---------- */
+.game-screen.is-immersive .hud{
+  opacity:0;pointer-events:none;transform:translateY(-10px);
+  transition:opacity .55s ease,transform .55s ease;
+}
+.game-screen.is-immersive .stats{opacity:0!important;pointer-events:none}
+/* 时钟挂件挂在 body 上，不在 .game-screen 里 —— 用 body 级标记关掉 */
+body.ng-immersive .clock-widget{opacity:0!important;pointer-events:none;transition:opacity .5s ease}
+.game-screen.is-immersive .text-box{
+  /* 多出的高度全给正文：沉浸时一屏能多读两行 */
+  min-height:calc(var(--read-h,62vh) + 6vh);
+  transition:min-height .6s cubic-bezier(.2,.9,.3,1);
+}
+.game-screen.is-immersive .choices.dock{
+  opacity:0;pointer-events:none;transform:translateY(10px);
+  transition:opacity .4s ease,transform .4s ease;
+}
+/* 选项一出现就得让玩家点得到 —— 沉浸态下不藏选项 */
+.game-screen.is-immersive .choices.dock:not(:empty){
+  opacity:1;pointer-events:auto;transform:none;
+}
+
+/* 正文四周多留一点呼吸 */
+.game-screen.is-immersive .text-flow{
+  padding-left:2px;padding-right:2px;
+  transition:padding .5s ease;
+}
+
+/* ---------- 2 · 退出 ---------- */
+.ng-imm-exit{
+  position:fixed;z-index:120;
+  top:calc(12px + env(safe-area-inset-top));
+  right:calc(12px + env(safe-area-inset-right));
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 13px 8px 11px;
+  border:1px solid var(--accent-a22);
+  border-radius:999px;
+  background:rgba(4,4,10,.55);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  color:var(--ink-dim);
+  font-family:inherit;font-size:10px;letter-spacing:.22em;text-indent:.22em;
+  cursor:pointer;
+  opacity:0;pointer-events:none;transform:translateY(-6px);
+  transition:opacity .35s ease,transform .35s ease,color .3s ease,border-color .3s ease;
+}
+html[data-render="mobile"] .ng-imm-exit,
+html.ng-stable .ng-imm-exit,
+html.ngat-fps-lite .ng-imm-exit{
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  background:rgba(6,10,16,.88);
+}
+.ng-imm-exit.on{opacity:.58;pointer-events:auto;transform:none}
+.ng-imm-exit.on:hover,.ng-imm-exit.on:focus-visible{
+  opacity:1;color:var(--gold);border-color:var(--accent-a35);outline:none;
+}
+/* 沉浸时鼠标移到屏幕顶部：重新浮出来（不打断阅读，也不逼玩家记快捷键） */
+body.ng-imm-peek .ng-imm-exit.on{opacity:.95;transform:none}
+
+/* 进沉浸的一瞬间，HUD 位置给一句提示（1.8s 后自己淡掉） */
+.ng-imm-toast{
+  position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  z-index:121;pointer-events:none;
+  padding:9px 18px;border:1px solid var(--accent-a14);border-radius:999px;
+  background:rgba(4,4,10,.62);
+  color:var(--ink-dim);font-size:10.5px;letter-spacing:.24em;text-indent:.24em;
+  opacity:0;transition:opacity .4s ease;
+}
+.ng-imm-toast.on{opacity:.9}
+
+/* ---------- 3 · 触摸 / 减弱动态 ---------- */
+@media (hover:none){
+  /* 触摸设备没有「指针」，提灯交给 JS 自动巡游；这里只调小一点，省 GPU */
+  #ngLamp{width:min(560px,100vmin);height:min(560px,100vmin);
+    margin-left:calc(min(560px,100vmin) / -2);margin-top:calc(min(560px,100vmin) / -2)}
+}
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) #ngLamp{transition:none}
+  :where(html:not(.soft-motion):not(.full-motion)) .game-screen.is-immersive .hud,
+  :where(html:not(.soft-motion):not(.full-motion)) .game-screen.is-immersive .text-box,
+  :where(html:not(.soft-motion):not(.full-motion)) .game-screen.is-immersive .choices.dock{transition:none}
+}
+html.soft-motion #ngLamp{transition:none}

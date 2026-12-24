@@ -1,0 +1,57 @@
+/* =========================================================
+   夜莺 · WebGL 背景层  css/webgl.css
+   ---------------------------------------------------------
+   高版本内核（WebGL2 可用）走这一条：
+     #ngGl 一张画布画完 底色 / 氛围光 / 流光 / 雾 / 极光 /
+     辉光 / 噪点 / 暗角；DOM 里原来那六个全屏层全部收起。
+   低版本内核不命中任何 .ng-gl 规则，画面与 v5.0 完全一致。
+
+   为什么只在手机路线开：
+     电脑端 cinema 的完整分层（blur / mix-blend-mode / backdrop-filter）
+     是刻意保留的桌面观感；这一层只解决手机 WebView 的合成压力与闪屏。
+   ========================================================= */
+
+#ngGl{
+  position:fixed;inset:0;z-index:0;pointer-events:none;display:none;
+  width:100%;height:100%;
+  transform:translateZ(0);
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+
+/* 只有 WebGL 真的画出第一帧之后才点亮（JS 加类），避免白屏/黑屏 */
+html.ng-gl #ngGl{display:block}
+
+/* 六个全屏氛围层收起：它们的内容已经由 #ngGl 一次画完 */
+html.ng-gl .app-atmo,
+html.ng-gl .fog,
+html.ng-gl .aurora,
+html.ng-gl .glow,
+html.ng-gl .grain,
+html.ng-gl .vignette{display:none!important}
+
+/* 标题屏的底色 / 流光由 #ngGl 承担；纹理（雨脚 / 纸纤维）与底部压暗
+   留在 DOM 里，它们是一次性栅格化的静态层，不参与逐帧合成。 */
+html.ng-gl .title-sky{background:none!important}
+html.ng-gl .atmo-flow{display:none!important}
+
+/* body 交给 #ngGl 画，避免两套底色叠在一起产生色差 */
+html.ng-gl body{background:transparent!important}
+html.ng-gl{background:var(--bg,#101a24)}
+
+/* 面板 / 存档 / 设置仍是实心或半透明卡片，不受影响；
+   面板打开时 #ngGl 暂停绘制（见 js/core/11-webgl.js），
+   这里只保证它不会因为暂停而露出黑底。 */
+html.ng-gl.ng-cover #ngGl,
+html.ng-gl.ng-deck #ngGl{opacity:1}
+
+/* 开屏期间不画（开屏层不透明）；开屏一撤立刻恢复 */
+html.ng-gl.splash-hold #ngGl{visibility:hidden}
+
+/* 不支持 WebGL2 时由 JS 写 ng-gl-off：
+   兜底把 #ngGl 藏掉，CSS 氛围层照常显示。 */
+html.ng-gl-off #ngGl{display:none!important}
+
+@media (prefers-reduced-motion:reduce){
+  html.ng-gl #ngGl{transition:none}
+}

@@ -1,0 +1,263 @@
+/* =========================================================
+   夜莺 · 03-motion.css
+   动效层后置覆盖（GSAP / 柔和 / 关闭档）
+   来源：原 index.html 内联 <style> 第 605–758 行（逐字搬迁）
+   ========================================================= */
+  /* =========================================================
+     动效层（js/motion.js）· 后置覆盖区
+     ---------------------------------------------------------
+     原则：上面所有老规则原样保留（无 GSAP 时的兜底），
+           本区只做三件事：
+             ① 有 GSAP 时，把老 keyframes 让位给时间线（animation:none）
+             ② 入场延时统一改成 var(--i)，不再依赖逐条内联样式
+             ③ 声明新层（#fx 粒子画布 / .veil 过场幕布）与合成层提示
+     ========================================================= */
+
+  /* ① 有 GSAP：老入场动画全部让位（改由 motion.js 的时间线负责）
+     v1.9b 新增 .title-moon / .title-mist / .title-corner / .title-archive；
+     v2.0 · OBS-01 新增 .title-dock —— 它的 fadeUp 由 GSAP 时间线负责
+     （motion.js 第 6.5 步 dock 的 fromTo opacity），不杀掉就是 CSS 与 GSAP 双跑；
+     【豁免名单 · 不要加进来】：
+       .title-mote —— 浮尘是纯 CSS 循环动画（不进 GSAP），杀了就不飘了
+       .door-seam  —— 无 GSAP 路线的入场画开也走 CSS（见 css/title.css） */
+  html.has-gsap .title span,
+  html.has-gsap .title-halo,
+  html.has-gsap .title-moon,
+  html.has-gsap .title-mist,
+  html.has-gsap .title-corner,
+  html.has-gsap .title-archive,
+  html.has-gsap .title-dock,
+  html.has-gsap .subtitle,
+  html.has-gsap .menu,
+  html.has-gsap .hint,
+  html.has-gsap .credits,
+  html.has-gsap .choice,
+  html.has-gsap .panel,
+  html.has-gsap .clue,
+  html.has-gsap .end-item,
+  html.has-gsap .ach-item,
+  html.has-gsap .night-item,
+  html.has-gsap .tarot-card,
+  html.has-gsap .ending-symbol,
+  html.has-gsap .ending-end-tag,
+  html.has-gsap .ending-name,
+  html.has-gsap .ending-rule,
+  html.has-gsap .ending-epilogue,
+  html.has-gsap .ending-progress,
+  html.has-gsap .ending-actions,
+  html.has-gsap .notice-poem,
+  html.has-gsap .hotspot,
+  html.has-gsap .fog,
+  html.has-gsap .aurora,
+  html.has-gsap .clock-widget.pulse,
+  html.has-gsap .clock-widget.shake,
+  html.has-gsap .stat.bump b,
+  html.has-gsap .loading-screen{animation:none!important}
+
+  /* =========================================================
+     v4.9.11 · mobile 档：把常驻氛围动效从 JS 每帧写入迁回 CSS 合成线程
+     ---------------------------------------------------------
+     背景：上面那条 has-gsap 的 animation:none!important 曾压掉 fog / aurora /
+     halo / moon / mist 的 CSS 动画，这几层一直靠 motion.js 每帧写 transform /
+     opacity 才在动（实测主页静置每秒 135 次 style 写入 → 整屏闪）。
+     v4.9.11 删掉了 JS 每帧写入，这里用更高权重把动画恢复回来 ——
+     轨迹逐帧等价于原 JS 版（关键帧见下），但跑在合成线程、主线程零写入。
+
+     两个刻意的设计：
+     ① 用长手属性（animation-name/-duration/...）而非 animation 简写，
+        是为了不重置 animation-play-state —— 下面 ng-panel-open 的暂停
+        开关必须继续有效（简写会把 play-state 一起重置成 running）。
+     ② fog / aurora 用 :not(.soft-motion):not(.no-motion) 门禁；halo / moon /
+        mist 由 motion.js 在入场完成后挂 .ng-breathing 类控制（柔和档 /
+        reduce 档的 onComplete 不会挂类）。
+     电脑端 cinema 不吃这一组（无 [data-render="mobile"]），仍走原 GSAP。 */
+  @keyframes ngFogDrift{
+    0%  {transform:translate3d(0,0,0) scale(1)}
+    50% {transform:translate3d(-2.6%,1.8%,0) scale(1.12)}
+    100%{transform:translate3d(1.6%,-1.2%,0) scale(1.05)}
+  }
+  @keyframes ngAuroraDrift{
+    from{transform:translate3d(-4%,-2%,0) scale(1.06) rotate(-1deg)}
+    to  {transform:translate3d(4%,3%,0) scale(1.16) rotate(1deg)}
+  }
+  @keyframes ngHaloBreathe{
+    from{opacity:.9;transform:translate(-50%,-50%) scale(1)}
+    to  {opacity:.55;transform:translate(-50%,-50%) scale(1.09)}
+  }
+  html[data-render="mobile"].has-gsap:not(.soft-motion):not(.no-motion) .fog{
+    animation-name:ngFogDrift!important;animation-duration:95s!important;
+    animation-timing-function:ease-in-out!important;animation-direction:alternate!important;
+    animation-iteration-count:infinite!important}
+  html[data-render="mobile"].has-gsap:not(.soft-motion):not(.no-motion) .aurora{
+    animation-name:ngAuroraDrift!important;animation-duration:61.5s!important;
+    animation-timing-function:ease-in-out!important;animation-direction:alternate!important;
+    animation-iteration-count:infinite!important}
+  html[data-render="mobile"].has-gsap .title-halo.ng-breathing{
+    animation-name:ngHaloBreathe!important;animation-duration:6.5s!important;
+    animation-timing-function:ease-in-out!important;animation-direction:alternate!important;
+    animation-iteration-count:infinite!important}
+  html[data-render="mobile"].has-gsap .title-moon.ng-breathing{
+    animation-name:ngMoonBreathe!important;animation-duration:7s!important;
+    animation-timing-function:ease-in-out!important;animation-direction:alternate!important;
+    animation-iteration-count:infinite!important}
+  html[data-render="mobile"].has-gsap .title-mist.ng-breathing{
+    animation-name:ngMistBreathe!important;animation-duration:9s!important;
+    animation-timing-function:ease-in-out!important;animation-direction:alternate!important;
+    animation-iteration-count:infinite!important}
+
+  /* 有 GSAP：凡是被 GSAP 逐帧写内联样式的元素，关掉 CSS 过渡 ——
+     否则「逐帧内联值」会被 CSS transition 再插值一遍 → 拖影、变慢、手感发飘 */
+  html.has-gsap .fog,
+  html.has-gsap .aurora,
+  html.has-gsap .glow,
+  html.has-gsap .grain,
+  html.has-gsap .scene-tint,
+  html.has-gsap .decor-layer,
+  html.has-gsap .panel,
+  html.has-gsap .hotspot,
+  html.has-gsap .hotspot-text,
+  html.has-gsap .loading-screen,
+  html.has-gsap .screen{transition:none}
+  html.has-gsap .clock-widget{transition:opacity .4s ease}   /* 只留悬停淡入 */
+  html.has-gsap .stat b{display:inline-block}                /* 行内元素吃不了 transform */
+
+  /* ② 入场延时统一由 --i 决定（渲染层只写 style="--i:N"） */
+  html:not(.has-gsap) .title span{animation-delay:calc(.15s + var(--i,0) * .3s)}
+  html:not(.has-gsap) .choice{animation-delay:calc(var(--i,0) * .08s)}
+  html:not(.has-gsap) .clue{animation-delay:calc(var(--i,0) * .07s)}
+  html:not(.has-gsap) .end-item,
+  html:not(.has-gsap) .ach-item,
+  html:not(.has-gsap) .night-item{animation:fadeUp .5s ease both;animation-delay:calc(var(--i,0) * .06s)}
+  html:not(.has-gsap) .tarot-card{animation:cardIn .62s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i,0) * .07s)}
+  /* 选项内壁呼吸：伪元素的延时从父级 --i 取，保持错峰 */
+  .choice::before{animation-delay:calc(var(--i,0) * .08s)}
+
+  /* ③ 新层 */
+  #fx{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;will-change:opacity}
+  #fx canvas{display:block}
+  .veil{position:fixed;inset:0;z-index:180;background:var(--bg);opacity:0;pointer-events:none}
+
+  /* 热点：改用 margin 居中，把 transform 完整让给 GSAP 的呼吸 / 放大 */
+  html .hotspot{margin:-10px 0 0 -10px}
+  html .hotspot:hover{transform:scale(1.42)}
+
+  /* 环境层：只动 transform / opacity（合成层），并把过扫范围收窄，省 GPU 显存 */
+  html .fog{inset:-15%;will-change:transform,opacity}
+  html .aurora{inset:-20%;filter:blur(34px) saturate(1.12);will-change:transform,opacity}
+  html .glow{will-change:opacity}
+  html .title-halo{will-change:transform,opacity}
+
+  /* v4.9.4 · 不再「整屏隐藏背景层」
+     ---------------------------------------------------------
+     v3.4 在这里写过一条：
+         html.ng-cover .title-screen,
+         html.ng-cover #bg, .fog, .aurora, .glow, .scene-tint,
+         html.ng-cover .vignette, .decor-layer, #fx{visibility:hidden}
+
+     出发点是省合成，但它引入了一个更糟的问题 —— **面板打开的那一帧
+     整屏换色**：
+
+       .title-sky 的底色是**完全不透明**的三段渐变（--atmo-top/mid/bot），
+       它一被 hidden，露出的是 body 的 --bg（更深、更蓝）。
+       面板本身是 rgba(18,26,36,.90)，透 10% —— 这 10% 的底从
+       「青绿的 #183136」换成了「深蓝的 #0b1119」。
+       暗部里 10% 的差，肉眼就是「整屏忽然变棕，又变回来」，
+       正好是录屏里 14.402s 那 50 毫秒。
+
+     现在改成：**只暂停时间轴，不动可见性**。
+     层还在，颜色连续，面板半透明透出来的就是真实背景（玻璃更真）。
+     性能上不吃亏：动画一停，这些层就是静态纹理，合成器只采样、
+     不重绘；v3.4 担心的「Mali 上 20ms」是它们在**动**的时候。
+     --------------------------------------------------------- */
+  /* 面板打开时，把背景层的时间轴按停（保留这一条，它是纯收益） */
+
+  /* v3.2 · 面板盖住屏幕时，背景层一律按停
+     ---------------------------------------------------------
+     面板是不透明的全屏色块，底下的雾 / 极光 / 光晕 / 月亮 / 浮尘一点都看不见，
+     但它们每帧仍在合成：极光是一整屏 34px 高斯模糊，雾是两条 50s 长循环，
+     光晕和月亮各占一个 will-change 图层。华为 Mali 这类 GPU 显存紧张时，
+     面板层抢不过它们，输掉的那一帧整块面板被丢掉 —— 屏幕闪出来的正是
+     这些背景所在的标题页（录屏里「切界面强闪一下」就是这一帧）。
+     这里只停时间轴（animation-play-state），不改可见性、不触发重绘；
+     面板一关就接着跑，玩家看不出断点。类名由 MO.syncPanelMotion 维护。
+     v3.4：上面那条已经把它们藏了，这条留着当兜底 —— 万一某些内核
+     对 visibility 的合成层回收不彻底，至少时间轴是停的。 */
+  html.ng-panel-open .fog,
+  html.ng-panel-open .aurora,
+  html.ng-panel-open .glow,
+  html.ng-panel-open .title-halo,
+  html.ng-panel-open .title-moon,
+  html.ng-panel-open .title-mist,
+  html.ng-panel-open .title-mote,
+  html.ng-panel-open .title-corner,
+  html.ng-panel-open .decor-layer,
+  html.ng-panel-open .scene-tint,
+  /* v4.9.5 · 流光层补进来。之前漏了它：雾 / 极光 / 光晕走 GSAP，
+     面板一开就 pause()；流光走的是 CSS 动画，没人管 —— 面板开开关关
+     几次之后，流光的相位就和其它层错开了，看起来「背景各动各的」。
+     同一个开关必须管住同一批层，相位才锁得住。 */
+  html.ng-panel-open .atmo-flow,
+  html.ng-panel-open .atmo-flow b,
+  html.ng-panel-open .atmo-flow em{animation-play-state:paused!important}
+
+  /* v2.0 · 柔和档（设置里的「动效 · 柔和」）：
+     一次性入场照常播，只把「无限循环」的环境层停住 ——
+     雾不漂、极光不游、光晕不呼吸、浮尘静止。
+     用 animation-iteration-count:1 而不是 animation:none，
+     是为了保留它们第一遍的入场（否则元素会「啪」地出现）。 */
+  html.soft-motion .fog,
+  html.soft-motion .aurora,
+  html.soft-motion .title-halo,
+  html.soft-motion .hotspot,
+  html.soft-motion .choice::before,
+  html.soft-motion .ending-symbol,
+  html.soft-motion .spl-hint-pulse{animation-iteration-count:1!important}
+  html.soft-motion .title-mote{animation:none!important;opacity:.18!important}
+
+  /* v2.0 · BUG-MOT-01：off 档的规则组（与下面 reduce 媒体块同款）。
+     原来只有 html.soft-motion 和系统 reduce 两套门禁，玩家在设置里手动选「关闭」时
+     .title-mote 的 15 条 moteRise（14s 无限）继续上浮 —— off 档本该等同 reduce。
+     清单与 reduce 块逐条对齐（环境层 / 天光层 / 浮尘 / 过渡一把按停），
+     !important 的原因也同 reduce 块：css/title.css 在本表之后加载，
+     其 .title-mote{opacity:0} 会盖掉同权重规则。 */
+  html.no-motion .fog,
+  html.no-motion .aurora,
+  html.no-motion .glow,
+  html.no-motion .hotspot,
+  html.no-motion .title-halo,
+  html.no-motion .clock-widget,
+  html.no-motion .loading-ring,
+  html.no-motion .choice::before,
+  html.no-motion .ending-symbol,
+  html.no-motion .spl-hint-pulse{animation:none!important}
+  html.no-motion .title-moon,
+  html.no-motion .title-mist,
+  html.no-motion .title-corner{animation:none!important}
+  html.no-motion .title-mote{animation:none!important;opacity:.16!important}
+  html.no-motion *{transition-duration:.001ms!important}
+  html:not(.has-gsap).no-motion *{animation-duration:.001ms!important;animation-delay:0s!important}
+
+  /* 减弱动态效果：入场直接落终态，环境层全部静止（无障碍 + 省电）
+     v2.0 · BUG-MOT-03：整组加 :where(html:not(.soft-motion):not(.full-motion)) 门禁 ——
+     系统开着减少动态、但玩家在设置里显式选了「完整 / 柔和」时，这组降级不再生效
+     （否则 JS 那边已经决定播全部动画，CSS 这边还按系统偏好把它掐了）。
+     :where() 特异性为 0，原选择器的优先级一点不变；动效层缺失（无类名）时行为与旧版一致。 */
+  @media (prefers-reduced-motion:reduce){
+    html:not(.has-gsap):not(.soft-motion):not(.full-motion) *{animation-duration:.001ms!important;animation-delay:0s!important}
+    :where(html:not(.soft-motion):not(.full-motion)) .fog,
+    :where(html:not(.soft-motion):not(.full-motion)) .aurora,
+    :where(html:not(.soft-motion):not(.full-motion)) .glow,
+    :where(html:not(.soft-motion):not(.full-motion)) .hotspot,
+    :where(html:not(.soft-motion):not(.full-motion)) .title-halo,
+    :where(html:not(.soft-motion):not(.full-motion)) .clock-widget,
+    :where(html:not(.soft-motion):not(.full-motion)) .loading-ring,
+    :where(html:not(.soft-motion):not(.full-motion)) .choice::before{animation:none!important}
+    /* v1.9b：天光层直落终态 —— 月/雾静止显示、饰线完整、浮尘静止不飘 */
+    :where(html:not(.soft-motion):not(.full-motion)) .title-moon,
+    :where(html:not(.soft-motion):not(.full-motion)) .title-mist,
+    :where(html:not(.soft-motion):not(.full-motion)) .title-corner{animation:none!important}
+    /* !important：css/title.css 在本表之后加载，其 .title-mote{opacity:0} 会盖掉同权重规则 */
+    :where(html:not(.soft-motion):not(.full-motion)) .title-mote{animation:none!important;opacity:.16!important}
+    :where(html:not(.soft-motion):not(.full-motion)) *{transition-duration:.001ms!important}
+  }
+

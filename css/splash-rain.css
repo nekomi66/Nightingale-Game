@@ -1,0 +1,349 @@
+/* =========================================================
+   《夜莺》启动页 · 变体 B「雨夜 · 窗」
+   css/splash-rain.css
+   ---------------------------------------------------------
+   一块起雾的玻璃，标题压在雾下面，抹到门的位置入口才浮出来。
+
+   ★ 分层（z-index 从低到高）
+     0  #splrScene   雨夜城市（不透明 canvas）
+     1  #splrCopy    标题 / 副标题 / 标语 —— 在雾下面
+     2  #splrFog     雾 + 水珠（可擦 canvas，接管全部指针）
+     3  #splrDoor    门：一圈极淡的暖光 → 抹到后浮出按钮
+     4  sheen / vignette / grain   玻璃反光与暗角
+     5  hint / corner / sound      提示与角落
+
+   ★ 为什么标题在雾下、按钮在雾上
+     标题要「擦开才看清」，所以必须在雾下面 —— 这是这一屏的核心。
+     按钮要能点，放在雾下面就得靠坐标转发，白白多一层故障面；
+     而且「抹到门，门才浮出来」本来就该是浮在雾上的东西。
+
+   ★ 与 A 版共用
+     #splash 的底色 / #splLight 白光 / .leaving / .dimming 全在
+     css/splash.css 里，这里不重复定义，只补 B 版自己的东西。
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   0 · 世界
+   --------------------------------------------------------- */
+.splr{
+  position:absolute;inset:0;overflow:hidden;
+  transform-origin:50% 52%;
+  transition:transform 1.5s cubic-bezier(.2,.85,.25,1), opacity 1.8s ease;
+  will-change:transform,opacity;
+}
+#splash.leaving .splr{transform:scale(1.05)}
+
+.splr-scene{
+  position:absolute;inset:0;z-index:0;
+  display:block;width:100%;height:100%;
+  pointer-events:none;
+  animation:splrSceneIn 1.5s ease both;
+}
+@keyframes splrSceneIn{from{opacity:0}to{opacity:1}}
+
+/* ---------------------------------------------------------
+   1 · 雾下面的东西
+   --------------------------------------------------------- */
+.splr-copy{
+  position:absolute;inset:0;z-index:1;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:0 26px 20vh;text-align:center;
+  pointer-events:none;
+}
+
+.splr-title{
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;
+  position:relative;max-width:100%;margin:0;
+  font-weight:400;line-height:1.06;
+  font-size:clamp(66px,15.4vmin,172px);
+  color:#f2dfb8;
+  opacity:0;
+  animation:splrTitleIn 1.9s cubic-bezier(.16,.84,.3,1) .5s both;
+}
+.splr-title span{
+  display:block;
+  background:linear-gradient(180deg,#fdf7e8 0%,#f3e5c6 34%,#ddc39a 70%,#c6a878 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  /* 静态外发光：只栅格化一次。雾在上面，光会被雾糊开，正好 */
+  text-shadow:0 0 52px rgba(226,196,146,.30);
+}
+.splr-title span:first-child{margin-right:.1em}
+@keyframes splrTitleIn{
+  0%{opacity:0;transform:translateY(22px) scale(1.06);letter-spacing:.06em}
+  60%{opacity:1}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+
+.splr-en{
+  margin-top:clamp(18px,3.2vmin,30px);
+  font-family:"Helvetica Neue","PingFang SC",Arial,sans-serif;
+  font-size:clamp(9px,1.05vmin,11px);
+  letter-spacing:.62em;text-indent:.62em;
+  color:rgba(230,204,158,.78);
+  opacity:0;
+  animation:splrFadeUp 1.3s ease 1.15s both;
+}
+
+.splr-tagline{
+  margin:clamp(14px,2.4vmin,22px) 0 0;
+  font-size:clamp(12px,1.6vmin,14px);
+  line-height:2.2;letter-spacing:.16em;
+  color:rgba(232,226,212,.56);
+  opacity:0;
+  animation:splrFadeUp 1.4s ease 1.5s both;
+}
+@keyframes splrFadeUp{
+  from{opacity:0;transform:translateY(9px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ---------------------------------------------------------
+   2 · 雾（可擦）
+   --------------------------------------------------------- */
+.splr-fog{
+  position:absolute;inset:0;z-index:2;
+  display:block;width:100%;height:100%;
+  touch-action:none;cursor:crosshair;
+  -webkit-tap-highlight-color:transparent;
+  animation:splrFogIn 2.1s cubic-bezier(.25,.6,.3,1) .12s both;
+}
+@keyframes splrFogIn{from{opacity:0}to{opacity:1}}
+
+/* 玻璃表面的水珠：在雾之上、门之下，每帧清空重画 */
+.splr-beads{
+  position:absolute;inset:0;z-index:2;
+  display:block;width:100%;height:100%;
+  pointer-events:none;
+}
+
+/* ---------------------------------------------------------
+   3 · 门
+   --------------------------------------------------------- */
+.splr-door{
+  position:absolute;left:50%;top:68%;z-index:3;
+  transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.splr-door-glow{
+  position:absolute;left:50%;top:50%;
+  width:min(74vw,430px);height:min(74vw,430px);
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:radial-gradient(circle at center,
+    rgba(232,196,138,.20) 0%, rgba(232,196,138,.08) 38%, transparent 68%);
+  opacity:.9;
+  transition:opacity 1.1s ease;
+  animation:splrGlow 6.5s ease-in-out infinite;
+}
+@keyframes splrGlow{0%,100%{opacity:.55}50%{opacity:1}}
+#splash.door-open .splr-door-glow{opacity:0;animation:none}
+
+#splash .splr-enter{
+  pointer-events:none;position:relative;
+  min-width:min(228px,64vw);padding:16px 28px 17px;
+  border:1px solid rgba(238,214,170,.62);
+  font-size:clamp(11px,1.32vmin,12.6px);
+  letter-spacing:.44em;text-indent:.44em;
+  color:#fdf6e6;
+  background:rgba(10,14,21,.34);
+  -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  box-shadow:
+    0 0 46px rgba(232,196,138,.13),
+    inset 0 0 30px rgba(232,196,138,.05);
+  overflow:hidden;
+  opacity:0;transform:translateY(14px) scale(.97);
+  transition:opacity .9s ease, transform .9s cubic-bezier(.2,.8,.3,1),
+             border-color .5s ease, color .5s ease, background .5s ease, box-shadow .5s ease;
+}
+#splash.door-open .splr-enter{
+  pointer-events:auto;
+  opacity:1;transform:translateY(0) scale(1);
+  /* 浮出来之后再慢慢吸一口气，告诉玩家「可以按了」 */
+  animation:splrEnterBreath 3.6s ease-in-out 1s infinite;
+}
+#splash .splr-enter:hover,#splash .splr-enter:focus-visible{
+  border-color:rgba(232,196,138,.72);
+  color:#fff8e8;
+  background:rgba(232,196,138,.10);
+  box-shadow:0 0 44px rgba(232,196,138,.16);
+  outline:none;
+}
+#splash .splr-enter:active{transform:translateY(1px) scale(1)}
+@keyframes splrEnterBreath{
+  0%,100%{box-shadow:0 0 0 rgba(232,196,138,0)}
+  50%{box-shadow:0 0 34px rgba(232,196,138,.13)}
+}
+.splr-enter-tick{
+  position:absolute;width:9px;height:9px;
+  border-color:rgba(232,196,138,.45);border-style:solid;border-width:0;
+  transition:border-color .5s ease;
+}
+.splr-enter-tick.tl{top:4px;left:4px;border-top-width:1px;border-left-width:1px}
+.splr-enter-tick.br{bottom:4px;right:4px;border-bottom-width:1px;border-right-width:1px}
+#splash .splr-enter:hover .splr-enter-tick{border-color:rgba(232,196,138,.95)}
+
+/* ---------------------------------------------------------
+   4 · 玻璃表面：反光 / 暗角 / 颗粒
+   --------------------------------------------------------- */
+.splr-sheen{
+  position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:linear-gradient(126deg,
+    rgba(206,226,255,.055) 0%,
+    rgba(206,226,255,.014) 24%,
+    rgba(206,226,255,0) 46%,
+    rgba(255,224,186,.020) 100%);
+}
+.splr-vignette{
+  position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 46%,
+    rgba(0,0,0,0) 0%,
+    rgba(3,6,12,.22) 50%,
+    rgba(2,4,9,.82) 100%);
+}
+.splr-grain{
+  position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'>\
+<filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter>\
+<rect width='120' height='120' filter='url(%23n)' opacity='.55'/></svg>");
+}
+
+/* 上下各一条极淡的压暗衬底 —— 城市楼群的窗灯很碎，
+   文字直接压上去会读不出来，但不该给文字加框 */
+.splr::before{
+  content:'';position:absolute;inset:0;z-index:4;pointer-events:none;
+  background:
+    linear-gradient(180deg, rgba(3,6,12,.42) 0%, rgba(3,6,12,0) 16%),
+    linear-gradient(0deg, rgba(2,4,9,.52) 0%, rgba(2,4,9,0) 17%);
+}
+
+/* ---------------------------------------------------------
+   5 · 提示 / 角落 / 声音
+   --------------------------------------------------------- */
+.splr-hint{
+  position:absolute;left:50%;bottom:15%;z-index:5;
+  transform:translateX(-50%);
+  font-family:"Helvetica Neue","PingFang SC",Arial,sans-serif;
+  font-size:9.5px;letter-spacing:.32em;text-indent:.32em;
+  color:rgba(244,238,226,.80);
+  text-shadow:0 1px 3px rgba(0,0,0,.85), 0 0 16px rgba(0,0,0,.6);
+  white-space:nowrap;pointer-events:none;
+  opacity:0;
+  animation:splrFade 1.4s ease 1.9s both;
+  transition:opacity .9s ease;
+}
+.splr-hint-txt{display:inline-block;animation:splrHintPulse 3.4s ease-in-out 2.6s infinite}
+@keyframes splrHintPulse{0%,100%{opacity:.5}50%{opacity:1}}
+#splash.door-open .splr-hint{opacity:0;animation:none}
+@keyframes splrFade{from{opacity:0}to{opacity:1}}
+
+.splr-corner{
+  position:absolute;z-index:5;pointer-events:none;
+  display:flex;align-items:center;gap:.9em;
+  font-family:"Helvetica Neue","PingFang SC",Arial,sans-serif;
+  font-size:8.5px;letter-spacing:.30em;
+  color:rgba(236,230,214,.40);
+  text-shadow:0 1px 8px rgba(0,0,0,.65);
+  opacity:0;
+  animation:splrFade 1.6s ease 2.1s both;
+}
+.splr-corner.bl{left:clamp(18px,3.2vw,44px);bottom:clamp(18px,3.4vh,38px)}
+.splr-corner.tr{right:clamp(18px,3.2vw,44px);top:clamp(18px,3.4vh,38px)}
+.splr-sep{opacity:.4}
+
+.splr-sound{
+  position:absolute;z-index:6;
+  left:clamp(18px,3.2vw,44px);top:clamp(18px,3.4vh,38px);
+  display:flex;align-items:center;gap:.7em;
+  padding:6px 2px;
+  font-family:"Helvetica Neue","PingFang SC",Arial,sans-serif;
+  font-size:8.5px;letter-spacing:.28em;
+  color:rgba(236,230,214,.52);
+  text-shadow:0 1px 8px rgba(0,0,0,.6);
+  pointer-events:auto;
+  opacity:0;
+  animation:splrFade 1.6s ease 1.8s both;
+  transition:color .4s ease;
+}
+.splr-sound:hover{color:rgba(236,230,214,.72)}
+.splr-dot{
+  width:5px;height:5px;border-radius:50%;
+  background:rgba(232,196,138,.85);
+  box-shadow:0 0 8px rgba(232,196,138,.55);
+  transition:background .3s ease, box-shadow .3s ease;
+}
+.splr-sound[aria-pressed="false"] .splr-dot{
+  background:rgba(236,230,214,.24);
+  box-shadow:none;
+}
+
+/* ---------------------------------------------------------
+   6 · 退场
+   --------------------------------------------------------- */
+#splash.blooming .splr-copy{transition:opacity .5s ease, transform .8s ease}
+#splash.leaving .splr-copy{opacity:0;transform:translateY(-10px)}
+#splash.leaving .splr-fog{opacity:0;transition:opacity .45s ease}
+
+/* ---------------------------------------------------------
+   7 · 宽屏 / 窄屏 / 横屏
+   --------------------------------------------------------- */
+/* 英文标题字母多（Nightingale 十一个），照中文那档字号会顶到两侧 */
+html[lang^="en"] .splr-title{
+  font-size:clamp(50px,14vmin,104px);
+  letter-spacing:.005em;
+}
+/* 桌面：标题别顶满宽 —— "Nightingale" 十一个字母，15.4vmin 会撑到 850px */
+@media (min-width:900px){
+  .splr-title{font-size:clamp(58px,11.4vmin,120px)}
+  html[lang^="en"] .splr-title{font-size:clamp(54px,10.6vmin,104px)}
+  .splr-copy{padding-bottom:16vh}
+  #splash .splr-enter{
+    min-width:min(272px,28vw);padding:18px 34px 19px;
+    font-size:clamp(12px,1.1vmin,13.4px);
+  }
+  .splr-door-glow{width:min(40vw,470px);height:min(40vw,470px)}
+  .splr-corner,.splr-sound{font-size:10.5px}
+  .splr-hint{font-size:12px;bottom:13%}
+}
+@media (max-height:560px){
+  .splr-copy{padding-bottom:8vh}
+  .splr-title{font-size:clamp(44px,12vmin,96px)}
+  .splr-tagline{display:none}
+  .splr-door{top:70%}
+  .splr-door-glow{width:min(52vw,320px);height:min(52vw,320px)}
+  .splr-hint{bottom:5%}
+}
+@media (max-width:380px){
+  .splr-copy{padding-left:18px;padding-right:18px}
+  .splr-corner.tr{display:none}
+}
+
+/* ---------------------------------------------------------
+   8 · 减少动态：这一屏本来就不播（js 里直接放行），
+       这里只兜一层 CSS —— 万一被强开，至少不要有动画在跑
+   --------------------------------------------------------- */
+/* 与 A 版同一条规矩：只有「系统 reduce 且玩家没显式选 soft/full」时才熄火。
+   玩家在设置里选「完整」而系统开着减少动态时，开屏该照常播完。 */
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .splr,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-scene,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-fog,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-title,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-en,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-tagline,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-hint,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-corner,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-sound,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-door-glow,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-enter{
+    animation:none !important;transition:none !important;
+  }
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-title,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-en,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-tagline,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-hint,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-corner,
+  :where(html:not(.soft-motion):not(.full-motion)) .splr-sound{opacity:1}
+}

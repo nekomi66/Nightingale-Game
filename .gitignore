@@ -1,0 +1,11 @@
+# 构建依赖（只在改完源码、要重新生成 js/legacy 时才需要）
+node_modules/
+package-lock.json
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
+
+# QA 本地输出缓存
+tools/qa/out/
+tools/qa/shots/

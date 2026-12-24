@@ -1,0 +1,156 @@
+%% =========================================================
+%% 《夜莺》· 类图 v1.8（从 docs/design-v1.8.md §A3 抽取）
+%% 说明：v1.7 的类图保留在 docs/class-diagram.mermaid（服务于 design-v1.7.md §A3）
+%% =========================================================
+classDiagram
+    class StoryList {
+        +string version = "1.8"
+        +string generatedAt
+        +string generator
+        +boolean strict
+        +object groups
+        +object dirs
+    }
+    class ListDir {
+        +string prefix
+        +ListEntry[] files
+    }
+    class ListEntry {
+        +string name
+        +string file
+        +string path
+        +number order
+        +string group
+        +string theme
+        +string bgm
+    }
+    class StorySlot {
+        +string id
+        +string name
+        +string desc
+        +string storyFile
+        +string group
+        +number order
+        +string source
+        +string status
+        +string issueCode
+    }
+    class ListIssue {
+        +string code
+        +string level
+        +string group
+        +string path
+        +string title
+        +string reason
+        +string fix
+        +object detail
+    }
+    class ListLoader {
+        +boolean ok
+        +object raw
+        +loadStatic()
+        +loadDynamic()
+        +normalize()
+        +itemsOf(group)
+    }
+    class SlotResolver {
+        +StorySlot[] memory
+        +StorySlot[] story
+        +ListIssue[] issues
+        +resolve()
+        +probeDir(dirCfg)
+        +probeOne(dirCfg, n)
+        +loadPool(paths, limit)
+        +dedupe(slots)
+    }
+    class SlotMigrator {
+        +string key = "nightingale.migrate.v18"
+        +migrate(slots)
+        +legacyIdsOf(slot)
+        +remapCurrentSlot(map)
+    }
+    class AchView {
+        +string filter
+        +string sort
+        +string openId
+        +apply()
+        +achViewOf(a)
+        +achHow(a)
+    }
+    class DiagCenter {
+        +object last
+        +object checks
+        +run()
+        +render()
+        +copyOne(code)
+        +copyAll()
+        +levelOf(issues)
+    }
+    class DiagCheck {
+        +string id
+        +string name
+        +run(env) DiagItem
+    }
+    class NGSfx {
+        +string version = "1.8.0"
+        +diag()
+        +probeBgm(urls)
+        +info()
+        +load(storyFile)
+        +bgm(scene)
+        +musicFileOf(storyFile)
+    }
+    class NGMotion {
+        +string version = "1.2.0"
+        +pointer()
+        +crossFadeFog(layers, animate)
+        +sceneShift(opts)
+        +achFlip(card, done)
+        +ringFill(el, pct)
+        +popIn(el, done)
+        +popOut(el, done)
+        +mapPulse(el)
+        +setBackground(bg, opts)
+        +foldSection(body, open, done)
+    }
+    class NightGraph {
+        +object pos
+        +object cols
+        +object adj
+        +build(night, ns)
+        +svg()
+    }
+    class ReadingStats {
+        +object stats
+        +tick(kind, n, nightId)
+        +timeTick()
+        +aggregate(scope)
+    }
+    class EngineInline {
+        +resolveStorySlots()
+        +boot()
+        +achievementsHTML()
+        +diagHTML()
+        +mapHTML()
+        +statsHTML()
+        +PANEL_BUILDERS
+        +onAct()
+    }
+
+    StoryList --> ListDir
+    ListDir --> ListEntry
+    ListLoader ..> StoryList : normalize/itemsOf
+    SlotResolver --> ListLoader : 读清单
+    SlotResolver --> StorySlot : 产出
+    SlotResolver --> ListIssue : 产出
+    SlotMigrator --> StorySlot : 迁移 id
+    EngineInline --> SlotResolver : boot 调用
+    EngineInline --> SlotMigrator : boot 调用
+    EngineInline --> NGSfx : sfx() 门面
+    EngineInline --> NGMotion : MO.* 门面
+    EngineInline --> AchView : 筛选/排序
+    EngineInline --> DiagCenter : 三个入口
+    DiagCenter --> DiagCheck : 8 项
+    DiagCenter ..> NGSfx : diag()/probeBgm()
+    EngineInline --> NightGraph
+    EngineInline --> ReadingStats

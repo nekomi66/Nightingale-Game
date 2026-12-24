@@ -1,0 +1,1095 @@
+/* =========================================================
+   v1.8 · 视觉令牌与工具类（七页统一）
+   —— 本文件最后加载（index.html 里 css/title.css 之后），
+      所以这里的 :root 会压住内联 <style> 与 title.css 的同名变量。
+   ========================================================= */
+:root{
+  /* 间距：8pt 栅格（4/8/12/16/24/32）+ 区块 28 */
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-7:28px; --sp-8:32px;
+  --ng-gap-block:28px; --ng-gap-item:12px;
+
+  /* 卡片 */
+  --ng-card-bg:var(--accent-a04); --ng-card-line:var(--line);
+  --ng-card-radius:var(--radius); --ng-card-pad:16px 20px;
+  --ng-card-hover:120ms;
+
+  /* 标题 / 副标题 */
+  --ng-title-track:.4em;
+  --ng-tip-size:11px; --ng-tip-lh:1.8; --ng-tip-ink:var(--ink-dim);
+
+  /* 空态 */
+  --ng-empty-size:12.5px; --ng-empty-ink:var(--ink-dim);
+
+  /* 焦点 */
+  --ng-focus:2px solid var(--gold); --ng-focus-offset:2px;
+
+  /* 滚动 */
+  --ng-scroll-mask:linear-gradient(to bottom, transparent 0, #000 4%, #000 96%, transparent 100%);
+
+  /* 动效 */
+  --ng-stagger:60ms; --ng-enter:550ms;
+}
+
+/* —— 卡片 —— */
+.ng-card{background:var(--ng-card-bg);border:1px solid var(--ng-card-line);
+  border-radius:var(--ng-card-radius);padding:var(--ng-card-pad);
+  transition:border-color var(--ng-card-hover) ease,background var(--ng-card-hover) ease}
+.ng-card:hover{border-color:var(--accent-a35);background:var(--accent-a06)}
+.ng-card:active{transform:scale(.985)}          /* 纯 CSS，短促；GSAP press 不接管此三属性 */
+
+/* —— 空态（必须两行：为什么空 + 怎么做）—— */
+.ng-empty{display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:64px 20px;text-align:center;letter-spacing:.16em;color:var(--ng-empty-ink)}
+.ng-empty b{font-size:var(--ng-empty-size);font-weight:400;opacity:.85}
+.ng-empty span{font-size:10.5px;line-height:1.9;opacity:.55}
+
+/* —— 面板滚动：上下渐隐 + 不带动页面 + 隐藏滚动条 —— */
+/* v3.2 · 滚动渐隐不再用 mask-image
+   ---------------------------------------------------------
+   mask 会把整张面板（390×844，DPR 3 就是 1170×2532）拎成一张离屏
+   蒙版纹理，每帧单独分配 / 合成一次。华为 Mali 这类 GPU 在显存吃紧时
+   会整层丢掉 —— 丢的那一帧面板完全消失，底下标题页（雾 + 极光 + 粒子，
+   亮度是面板的 4 倍）就露出来，正是「切界面强闪一下」的画面。
+   换成两条贴在视口上下沿的渐变伪元素：同样把滚到边上的内容压进底色，
+   但只是两条 4% 高的普通图层，不申请蒙版纹理。
+   顺带修掉一个老问题：mask 让面板四周本身变半透明，标题页的月亮会从
+   面板顶部透出来（就是把「霞」主题下右上角那团光）。 */
+.panel{overscroll-behavior:contain;scrollbar-width:none}
+.panel::before,.panel::after{
+  content:'';position:fixed;left:0;right:0;height:4%;max-height:40px;z-index:6;pointer-events:none;
+}
+.panel::before{top:0;background:linear-gradient(to bottom,var(--panel-bg) 34%,transparent)}
+.panel::after{bottom:0;background:linear-gradient(to top,var(--panel-bg) 34%,transparent)}
+/* 快捷键总览是半透明卡片（rgba .72 + backdrop-filter），底色本来就要透出
+   下面那层 —— 给它画不透明的边条等于在卡片上下贴两条黑边，直接不做。 */
+.panel.keys-panel::before,.panel.keys-panel::after{display:none}
+.panel::-webkit-scrollbar{width:0;height:0}
+
+/* —— 焦点态 —— */
+.panel :focus-visible,.dock-btn:focus-visible,.btn:focus-visible,.chip:focus-visible{
+  outline:var(--ng-focus);outline-offset:var(--ng-focus-offset)}
+
+/* —— 小工具 —— */
+.ng-divider{height:1px;background:var(--line);margin:var(--ng-gap-block) 0;border:0}
+.ng-meta{display:block;font-size:9.5px;letter-spacing:.24em;color:var(--ink-dim);opacity:.6}
+.ng-list-item{border-bottom:1px solid rgba(255,255,255,.04);
+  animation:fadeUp var(--ng-enter) ease both;
+  animation-delay:calc(var(--i, 0) * var(--ng-stagger))}
+/* 入场动画结束后会锁住 transform（fill-mode: both）→ 按下时先摘掉动画，
+   让 .ng-card:active 的 scale 能生效（一次性，无逐帧成本） */
+.ng-list-item:active{animation:none}
+
+/* =========================================================
+   面板增强 · 回看 / 回忆展开 / 结局小结 / 自动前进标识
+   css/panels.css
+   ---------------------------------------------------------
+   加载位置：css/title.css 之后（同为覆盖层，不参与引擎内联样式）
+   约定：
+     · 颜色全部取自主题变量（--gold / --accent-aXX / --line / --ec）
+     · 不重定义 .panel / .end-item 本体，只补状态与新增块
+   ========================================================= */
+
+/* —— 游戏内 HUD 右侧：沉浸 + 回看 + 菜单 —— */
+.hud-right{display:flex;align-items:center;gap:14px}
+/* BUG-MOB-01：三钮原为 19×31px（padding 8px 2px + 15px 图标），
+   宽度低于 WCAG 2.5.8 的 24×24 最小触达 —— 横向 padding 2px→6px（宽 27px），
+   再以 min-width/min-height 26px 兜底（图标缺失/字号回落时不塌陷），
+   justify-content:center 让放大后的盒子保持图标居中 */
+.hud-right .icon-btn{padding:8px 6px;min-width:26px;min-height:26px;justify-content:center}
+
+/* —— 面板顶部通用进度条（回忆 / 其它收集类）—— */
+.panel-progress{
+  display:flex;align-items:center;gap:12px;
+  margin:2px 0 20px;
+  font-size:10px;letter-spacing:.26em;color:var(--ink-dim);
+}
+.panel-progress b{color:var(--gold);font-weight:400}
+.panel-progress .bar{
+  flex:1;height:2px;border-radius:2px;overflow:hidden;
+  background:rgba(255,255,255,.07);
+}
+.panel-progress .bar i{
+  display:block;height:100%;border-radius:2px;
+  background:var(--gold);opacity:.8;
+  transition:width .9s cubic-bezier(.2,.9,.3,1);
+}
+.panel-tip{
+  margin:18px 0 0;
+  font-size:10px;line-height:1.9;letter-spacing:.18em;
+  color:var(--ink-dim);opacity:.62;text-align:center;
+}
+.panel-tip b{color:var(--gold);font-weight:400;opacity:1}
+
+/* =========================================================
+   回忆：已点亮的条目可点开（尾声 + 首次点亮时间）
+   ========================================================= */
+.end-item[data-act]{cursor:pointer}
+.end-item:not(.lock):hover .end-name{color:var(--gold)}
+.end-item.open{align-items:flex-start}
+.end-detail{display:none}
+.end-item.open .end-detail{display:block;margin-top:12px;animation:fadeUp .45s ease both}
+.ed-epi{
+  display:block;padding-left:14px;
+  border-left:1px solid var(--line);
+  font-size:12.5px;line-height:2;letter-spacing:.06em;color:var(--ink-dim);
+}
+.ed-epi::before{content:'「 ';color:var(--gold-deep);opacity:.7}
+.ed-epi::after{content:' 」';color:var(--gold-deep);opacity:.7}
+.ed-time{
+  display:block;margin-top:10px;
+  font-size:9.5px;letter-spacing:.24em;
+  color:var(--ink-dim);opacity:.6;
+}
+
+/* =========================================================
+   回看：读过的段落（新的在上）
+   ========================================================= */
+.log-item{
+  padding:20px 0;border-bottom:1px solid rgba(255,255,255,.04);
+  animation:fadeUp .5s ease both;
+  animation-delay:calc(var(--i,0) * .03s);
+}
+.log-meta{
+  margin-bottom:12px;
+  font-size:9.5px;letter-spacing:.3em;
+  color:var(--ink-dim);opacity:.55;
+}
+.log-p{
+  margin-bottom:.9em;
+  font-size:13.5px;line-height:2;letter-spacing:.04em;color:var(--ink);
+}
+.log-p:last-child{margin-bottom:0}
+.log-p.echo{
+  padding-left:14px;border-left:1px solid var(--line);
+  font-style:italic;font-size:12.5px;color:var(--gold-deep);
+}
+.log-p.whisper{font-size:12.5px;letter-spacing:.12em;color:var(--ink-dim)}
+.log-p .hl{color:var(--gold)}
+
+/* =========================================================
+   结局小结：本夜线索 / 节点 / 数值 + 新收获
+   ========================================================= */
+.ending-stats{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;
+  margin:0 0 16px;
+  font-size:10px;letter-spacing:.24em;color:var(--ink-dim);
+  animation:fadeUp 1s ease 2.2s both;
+}
+.ending-stats b{color:var(--ec);font-weight:400;margin:0 3px}
+.ending-new{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px;
+  margin-bottom:24px;
+  animation:fadeUp 1s ease 2.3s both;
+}
+/* v4.9：原来是一枚「描边胶囊」，和下面三个按钮同一个形状语言 ——
+   看起来像第四个可以点的按钮。改成标签：无边框、浅底、前面一颗发光小点。 */
+.ending-new span{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 12px;
+  border:0;border-radius:7px;
+  background:rgba(255,255,255,.055);
+  font-size:9.5px;letter-spacing:.26em;
+  color:var(--ec);opacity:.92;
+}
+.ending-new span::before{
+  content:'';flex:none;width:5px;height:5px;border-radius:50%;
+  background:var(--ec);box-shadow:0 0 8px var(--ec);
+}
+
+/* —— 唯一去处时的「自动前进」标识 —— */
+.choice-auto{
+  float:right;margin-left:12px;
+  font-size:9.5px;letter-spacing:.22em;
+  color:var(--gold);opacity:.55;
+}
+
+/* =========================================================
+   设置面板 · 折叠分栏（v1.7）
+   ---------------------------------------------------------
+   折叠头整行可点（≥44px 触控）；GSAP 只动 .set-fold-body 的
+   height/opacity（js/motion.js foldSection），本文件绝不给
+   .set-fold-body 写 transition（motion-spec §3 规则 1）；
+   箭头旋转是另一个元素，走纯 CSS，两者互不打架。
+   ========================================================= */
+.set-summary,.set-fold{
+  display:flex;align-items:center;gap:12px;width:100%;
+  min-height:44px;                              /* 触控目标 ≥44px */
+  padding:12px 2px;margin:0;
+  background:none;border:0;border-bottom:1px solid var(--line);
+  color:var(--ink-dim);font-family:inherit;font-size:12.5px;
+  letter-spacing:.2em;text-align:left;cursor:pointer;
+  -webkit-appearance:none;appearance:none;
+  transition:color .3s ease,border-color .3s ease;   /* 不含 transform：press 归 GSAP */
+}
+.set-summary:hover,.set-fold:hover{color:var(--ink)}
+.set-summary{
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--accent-a04);padding:14px 16px;margin:0 0 10px;
+}
+.set-sum-ico,.set-fold-ico{flex:none;color:var(--gold);opacity:.85;font-size:15px}
+.set-sum-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.set-sum-title{color:var(--ink);font-weight:400;letter-spacing:.3em}
+.set-sum-vals{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:10px;letter-spacing:.14em;opacity:.85}
+.set-sum-vals b{color:var(--gold);font-weight:400;margin-left:5px}
+.set-fold-name{flex:1;min-width:0}
+.set-fold-val{max-width:46%;color:var(--gold);font-weight:400;font-size:10.5px;
+  letter-spacing:.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-fold-arrow{flex:none;color:var(--gold);opacity:.7;font-size:13px;
+  transition:transform .3s cubic-bezier(.2,.9,.3,1)}        /* 纯 CSS，GSAP 不碰箭头 */
+.set-summary[aria-expanded="true"] .set-fold-arrow,
+.set-fold[aria-expanded="true"] .set-fold-arrow{transform:rotate(90deg)}
+
+/* 折叠体：高度动画由 GSAP 逐帧写；这里只负责裁剪，绝不写 transition */
+.set-fold-body{overflow:hidden}
+.set-fold-body[hidden]{display:none}            /* 兜底（老浏览器 / 无 GSAP 直落） */
+
+/* 触控热区放大（R3「更容易点击」） */
+.chip{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.sfx-mini{min-height:34px}
+.btn.small{min-height:38px}
+.archive-tab{min-height:44px}
+
+/* 统一按下反馈的降级样式（无 GSAP / reduced-motion 时与 press 视觉等价） */
+.is-press{transform:scale(.97);filter:brightness(1.12)}
+html.has-gsap .is-press{transform:none;filter:none}   /* GSAP 在跑时以内联动画为准 */
+
+/* A5 结局星尘宿主（v1.7）：短生命周期容器，2s 后自行 destroy */
+#ngDust{position:fixed;inset:0;pointer-events:none;z-index:60}
+
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .set-fold-arrow{transition-duration:.001ms}
+}
+
+/* =========================================================
+   v1.8 · 成就页（R2）
+   ========================================================= */
+.ach-hero{display:flex;align-items:center;gap:18px;margin:0 0 var(--sp-5,20px);padding:18px 20px;
+  border:1px solid var(--line);border-radius:var(--radius);background:var(--accent-a04)}
+.ach-ring{flex:none;width:84px;height:84px}
+.ach-ring__bg{fill:none;stroke:rgba(255,255,255,.07);stroke-width:3}
+.ach-ring__fg{fill:none;stroke:var(--gold);stroke-width:3;stroke-linecap:round;
+  transform:rotate(-90deg);transform-origin:50% 50%;
+  stroke-dasharray:226.19;stroke-dashoffset:calc(226.19 - 226.19 * var(--p, 0) / 100)}
+.ach-hero__txt{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ach-hero__num{font-size:20px;font-weight:400;letter-spacing:.14em;color:var(--gold)}
+.ach-hero__tip{font-size:11px;letter-spacing:.18em;color:var(--ink-dim);opacity:.8}
+
+.ach-tools{display:flex;flex-direction:column;gap:8px;margin:0 0 var(--sp-6)}
+.ach-chips{display:flex;flex-wrap:wrap;gap:8px}
+/* 内联样式里 .chip 是「两枚一行」的 min-width:50% —— 成就页要三枚一行，这里收回来 */
+.ach-chips .chip{flex:0 0 auto;min-width:0;min-height:34px;font-size:10.5px;letter-spacing:.16em;padding:6px 12px}
+.set-chips .chip{flex:1 1 0;min-width:0;min-height:34px;font-size:11px}
+.ach-chips .chip.is-on{border-color:var(--accent-a35);color:var(--gold);background:var(--accent-a06)}
+
+.ach-recent{display:flex;flex-direction:column;gap:2px;margin:0 0 var(--sp-6);
+  padding:10px 0 10px 14px;border-left:1px solid var(--line)}
+.ach-recent__item{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;color:var(--ink-dim)}
+.ach-recent__item i{width:5px;height:5px;border-radius:50%;background:var(--gold);opacity:.7;flex:none}
+.ach-recent__item .sym{color:var(--gold);opacity:.85}
+.ach-recent__item b{font-weight:400;color:var(--ink)}
+.ach-recent__item em{margin-left:auto;font-style:normal;opacity:.55}
+
+.ach-alltip{text-align:center;color:var(--gold);opacity:.8}
+
+.ach-group{margin:0 0 var(--sp-7)}
+.ach-group__head{display:flex;align-items:baseline;justify-content:space-between;
+  margin:0 0 var(--sp-3);font-size:10.5px;font-weight:400;letter-spacing:.28em;color:var(--ink-dim)}
+.ach-group__head b{color:var(--gold);font-weight:400;letter-spacing:.14em}
+
+.ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-3)}
+@media (max-width:420px){.ach-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:360px){.ach-grid{grid-template-columns:repeat(2,1fr);gap:8px}}
+
+.ach-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:16px 10px 14px;border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--accent-a04);color:inherit;text-align:center;cursor:pointer;
+  transition:border-color 120ms ease,background 120ms ease,transform 120ms ease}
+.ach-card:hover{border-color:var(--accent-a35);background:var(--accent-a06);transform:translateY(-1px)}
+.ach-card.is-hide{display:none}
+.ach-card__name{font-size:12px;letter-spacing:.14em;color:var(--ink)}
+.ach-card__desc{font-size:10.5px;line-height:1.7;letter-spacing:.08em;color:var(--ink-dim);
+  opacity:.7;min-height:1.7em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ach-card__pips{display:flex;gap:3px;margin-top:2px}
+.ach-card__pips i{width:5px;height:5px;background:var(--gold);opacity:.8;
+  transform:rotate(45deg);border-radius:1px}
+.ach-card.lock .ach-medal{background:rgba(255,255,255,.04);border:1px dashed var(--line);
+  color:var(--ink-dim);text-shadow:none;box-shadow:none;opacity:.9}
+.ach-card.lock .ach-card__name,.ach-card.lock .ach-card__desc{color:var(--ink-dim);opacity:.55}
+.ach-card.is-new{border-color:var(--accent-a35)}
+.ach-card__new{position:absolute;top:8px;right:8px;font-size:9px;letter-spacing:.1em;
+  color:var(--gold);border:1px solid var(--accent-a35);border-radius:999px;padding:1px 6px;
+  animation:achNewBlink 1.1s ease-in-out 3}
+@keyframes achNewBlink{0%,100%{opacity:.35}50%{opacity:1}}
+
+.ach-medal{position:relative;display:grid;place-items:center;width:72px;height:72px;margin:0 auto 4px;
+  border-radius:50%;font-size:28px;line-height:1;
+  background:radial-gradient(circle at 34% 30%, var(--accent-a22), var(--accent-a04) 62%, transparent);
+  border:1px solid var(--line);color:var(--gold);text-shadow:0 0 20px var(--c, var(--gold));
+  box-shadow:inset 0 0 22px rgba(255,255,255,.05);overflow:hidden}
+.ach-medal--lg{width:96px;height:96px;font-size:38px;margin:0 auto 14px}
+.ach-medal__glow{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 50% 120%, var(--accent-a22), transparent 62%)}
+.ach-medal__sweep{position:absolute;inset:-40%;pointer-events:none;opacity:0;
+  background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.5) 50%,transparent 58%)}
+@media (max-width:360px){.ach-medal{width:56px;height:56px;font-size:22px}
+  .ach-card{padding:12px 8px}.ach-card__name{font-size:11px}}
+
+.ach-none{margin:var(--sp-6) 0;text-align:center;font-size:11px;letter-spacing:.18em;color:var(--ink-dim);opacity:.7}
+
+/* 详情浮层：内部滚动，不带动外层 */
+.ach-detail{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center}
+.ach-detail[hidden]{display:none}
+.ach-detail__mask{position:absolute;inset:0;background:rgba(4,5,10,.62);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.ach-detail__card{position:relative;width:min(84vw,340px);max-height:76vh;overflow:auto;
+  padding:24px 22px 20px;text-align:center;
+  border:1px solid var(--line);border-radius:calc(var(--radius) + 2px);
+  background:color-mix(in srgb, var(--bg) 92%, #fff 8%);
+  box-shadow:0 24px 60px rgba(0,0,0,.55);scrollbar-width:none}
+.ach-detail__card::-webkit-scrollbar{display:none}
+.ach-detail__card h3{margin:0 0 8px;font-size:15px;font-weight:400;letter-spacing:.18em;color:var(--gold)}
+.ach-detail__desc{margin:0 0 16px;font-size:11.5px;line-height:1.9;letter-spacing:.1em;color:var(--ink-dim)}
+.ach-detail__meta{display:flex;flex-direction:column;gap:10px;margin:0 0 18px;text-align:left}
+.ach-detail__meta div{display:flex;gap:12px;align-items:baseline}
+.ach-detail__meta dt{flex:none;width:76px;font-size:9.5px;letter-spacing:.22em;color:var(--ink-dim);opacity:.6}
+.ach-detail__meta dd{margin:0;font-size:11px;line-height:1.7;letter-spacing:.1em;color:var(--ink)}
+
+/* =========================================================
+   v1.8 · 七页统一覆盖（只补差异，不改结构）
+   ========================================================= */
+/* 线索：卡片化 + 长文折叠 */
+.panel .clue.ng-card{border-bottom:1px solid var(--line);margin:0 0 var(--ng-gap-item);
+  padding:var(--ng-card-pad)}
+.panel .clue.ng-card:last-child{margin-bottom:0}
+.clue-desc.is-clamp{max-height:4.6em;overflow:hidden}
+.clue.is-open .clue-desc.is-clamp{max-height:none}
+.clue-more-btn{margin-top:8px;align-self:flex-start;min-height:32px;font-size:9.5px;letter-spacing:.2em}
+.clue .ng-meta{margin:2px 0 6px}
+
+/* 回忆 / 夜晚：卡片化后去掉旧分隔线 */
+.panel .end-item.ng-card,.panel .night-item.ng-card{border-bottom:1px solid var(--line);
+  margin:0 0 var(--ng-gap-item);padding:var(--ng-card-pad)}
+.night-flag{margin-left:auto;display:inline-flex;color:var(--gold);opacity:.55}
+.night-item.lock .night-flag{opacity:.32;color:var(--ink-dim)}
+.night-item.lock{cursor:default}
+
+/* 回看：1px 竖线时间轴 + 当前条高亮 */
+.log-item{position:relative;padding-left:16px}
+.log-item::before{content:'';position:absolute;left:3px;top:14px;bottom:14px;width:1px;
+  background:var(--line);opacity:.55}
+.log-item::after{content:'';position:absolute;left:0;top:18px;width:7px;height:7px;border-radius:50%;
+  background:var(--line);opacity:.7}
+.log-item.is-now::after{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.log-item.is-now .log-meta{color:var(--gold);opacity:.9}
+
+/* 菜单：磁贴右上角编号感 + 底注固定 */
+.menu-panel .menu-tile.ng-card{position:relative;align-items:flex-start}
+.menu-panel .panel-note{position:sticky;bottom:0;margin:0;padding:10px 0 4px;
+  background:linear-gradient(to top, var(--bg) 62%, transparent);
+  font-size:9.5px;letter-spacing:.22em;color:var(--ink-dim);opacity:.6}
+
+/* 设置：折叠头与内容左基线对齐 */
+.set-fold-head{padding-left:2px}
+
+/* 存档：tab 选中态下划线（≤200ms） */
+.archive-tab{position:relative}
+.archive-tab::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:1px;
+  background:var(--gold);transform:scaleX(0);transform-origin:left center;
+  transition:transform 200ms ease;opacity:.8}
+.archive-tab.active::after{transform:scaleX(1)}
+
+/* =========================================================
+   v1.8 · 动效降级（reduced-motion / 无 GSAP）
+   ========================================================= */
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .ng-list-item{animation:none}
+  :where(html:not(.soft-motion):not(.full-motion)) .ng-card:active{transform:none}
+  :where(html:not(.soft-motion):not(.full-motion)) .ach-card__new{animation:none;opacity:.8}
+  :where(html:not(.soft-motion):not(.full-motion)) .ach-medal__sweep{display:none}
+  :where(html:not(.soft-motion):not(.full-motion)) .ach-card,
+  :where(html:not(.soft-motion):not(.full-motion)) .ng-card,
+  :where(html:not(.soft-motion):not(.full-motion)) .archive-tab::after{transition-duration:.001ms}
+  :where(html:not(.soft-motion):not(.full-motion)) .ach-ring__fg{transition:none}
+}
+html:not(.has-gsap) .ng-list-item{animation:fadeUp var(--ng-enter) ease both}
+
+/* =========================================================
+   v1.8 · 诊断中心（R5）
+   ========================================================= */
+.diag-hero{display:flex;align-items:center;gap:12px;margin:0 0 var(--sp-6);padding:14px 16px;
+  border:1px solid var(--line);border-radius:var(--radius);background:var(--accent-a04)}
+.diag-hero--block{border-color:rgba(200,90,90,.42);background:rgba(200,90,90,.06)}
+.diag-hero--warn{border-color:rgba(210,170,90,.34);background:rgba(210,170,90,.05)}
+.diag-hero__txt{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.diag-hero__txt b{font-size:13px;font-weight:400;letter-spacing:.12em;color:var(--ink);line-height:1.6}
+@media (max-width:520px){
+  .diag-hero{flex-wrap:wrap}
+  .diag-hero__txt{flex:1 1 100%}
+  .diag-hero .chip{width:100%;margin-top:4px}
+}
+.diag-lamp{flex:none;width:9px;height:9px;border-radius:50%;background:var(--gold);
+  box-shadow:0 0 10px currentColor;color:var(--gold)}
+.diag-hero--block .diag-lamp{background:#c85a5a;color:#c85a5a}
+.diag-hero--warn .diag-lamp{background:#d2aa5a;color:#d2aa5a}
+.diag-hero--ok .diag-lamp{background:#7fb88f;color:#7fb88f}
+
+.diag-sec{margin:var(--sp-6) 0 var(--sp-2);font-size:10px;font-weight:400;
+  letter-spacing:.3em;color:var(--ink-dim);opacity:.75;
+  display:flex;align-items:baseline;gap:8px}
+/* v4.6：检查项从 9 涨到 18，标题后面挂个计数，玩家一眼知道这次查了多少 */
+.diag-sec .diag-cnt{font-family:ui-monospace,monospace;letter-spacing:0;
+  font-size:9.5px;color:var(--gold);opacity:.65;
+  border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+
+.diag-list{display:flex;flex-direction:column;gap:6px}
+.diag-item{border:1px solid var(--line);border-radius:var(--radius);background:var(--accent-a04)}
+.diag-item>summary{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;
+  list-style:none;font-size:12px;letter-spacing:.1em}
+.diag-item>summary::-webkit-details-marker{display:none}
+.diag-item>summary b{font-weight:400;color:var(--ink);flex:none}
+/* 一句读完，别截断（原先是 nowrap + 省略号，把「迁移已完成」这类关键信息吃掉了） */
+.diag-item>summary em{font-style:normal;color:var(--ink-dim);font-size:11px;opacity:.8;
+  line-height:1.6;white-space:normal;overflow:visible;text-overflow:clip}
+.diag-item--block .diag-lamp{background:#c85a5a;color:#c85a5a}
+/* v1.8 直达：从灰牌 / 问题卡跳进来时，目标项 1.2s 高亮淡出 */
+.diag-item--hit{animation:diagHit 1.2s ease-out both}
+@keyframes diagHit{
+  0%{box-shadow:0 0 0 2px var(--gold)}
+  100%{box-shadow:0 0 0 2px transparent}
+}
+.diag-item--warn  .diag-lamp{background:#d2aa5a;color:#d2aa5a}
+.diag-item--info  .diag-lamp{background:#8fa8c8;color:#8fa8c8}
+.diag-item--ok    .diag-lamp{background:#7fb88f;color:#7fb88f}
+.diag-detail{margin:0;padding:0 14px 12px 33px;font-family:inherit;font-size:10px;line-height:1.95;
+  color:var(--ink-dim);opacity:.75;white-space:pre-wrap;word-break:break-all}
+
+.diag-issues{display:flex;flex-direction:column;gap:10px}
+.diag-issue{padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);
+  background:var(--accent-a04)}
+.diag-issue--block{border-color:rgba(200,90,90,.4)}
+.diag-issue--warn{border-color:rgba(210,170,90,.32)}
+.diag-issue h4{margin:0 0 6px;font-size:12.5px;font-weight:400;letter-spacing:.12em;color:var(--ink)}
+.diag-issue p{margin:0 0 6px;font-size:11px;line-height:1.9;letter-spacing:.06em;color:var(--ink-dim)}
+.diag-issue .diag-todo{color:var(--gold);opacity:.85}
+.diag-issue details{margin:6px 0 8px}
+.diag-issue details summary{font-size:10px;letter-spacing:.2em;color:var(--ink-dim);cursor:pointer;opacity:.7}
+.diag-issue pre{margin:6px 0 0;font-family:inherit;font-size:10px;line-height:1.9;
+  white-space:pre-wrap;word-break:break-all;color:var(--ink-dim);opacity:.72}
+.diag-none{margin:var(--sp-6) 0;text-align:center;font-size:11px;letter-spacing:.16em;
+  color:var(--ink-dim);opacity:.7}
+
+.diag-foot{display:flex;gap:10px;margin:var(--sp-6) 0 0;flex-wrap:wrap}
+.diag-env{margin-top:12px}
+.diag-env pre{margin:0;font-family:inherit;font-size:10px;line-height:1.9;white-space:pre-wrap;
+  color:var(--ink-dim);opacity:.72;word-break:break-all}
+
+.diag-copybox{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:rgba(4,5,10,.7)}
+.diag-copybox__in{width:min(88vw,420px);padding:18px;border:1px solid var(--line);
+  border-radius:calc(var(--radius) + 2px);background:var(--bg)}
+.diag-copybox__in p{margin:0 0 10px;font-size:10.5px;letter-spacing:.16em;color:var(--ink-dim)}
+.diag-copybox textarea{width:100%;height:180px;padding:10px;font-family:inherit;font-size:11px;
+  line-height:1.8;color:var(--ink);background:rgba(255,255,255,.03);
+  border:1px solid var(--line);border-radius:var(--radius);resize:none}
+.diag-copybox button{width:100%;margin-top:10px}
+
+.report-more{margin:10px 0 14px}
+.report-more summary{font-size:10px;letter-spacing:.2em;color:var(--ink-dim);cursor:pointer;opacity:.7}
+.report-foot{display:flex;gap:10px;flex-wrap:wrap}
+
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .diag-lamp{box-shadow:none}
+  /* 减弱动态时不放淡出动画，改成 1.2s 的静态描边（定位提示不能丢） */
+  :where(html:not(.soft-motion):not(.full-motion)) .diag-item--hit{animation:none;box-shadow:0 0 0 2px var(--gold)}
+}
+
+/* =========================================================
+   v1.8 · N1 夜地图（手写 SVG，无 Canvas、无图库）
+   ========================================================= */
+.map-panel .panel-tip{margin:0 0 var(--sp-3)}
+.map-scroll{overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);
+  border-radius:var(--radius);background:rgba(255,255,255,.015);
+  max-height:52vh;scrollbar-width:none}
+.map-scroll::-webkit-scrollbar{width:0;height:0}
+.map-svg{display:block}
+
+.map-edge{fill:none;stroke:var(--line);stroke-width:1;opacity:.5;stroke-dasharray:3 5}
+.map-edge.is-walked{stroke:var(--gold);opacity:.42;stroke-dasharray:none}
+
+.map-node{cursor:pointer;outline:none}
+.map-node circle{fill:var(--bg);stroke:var(--ink-dim);stroke-width:1.4;opacity:.55}
+.map-node text{fill:var(--bg);font-size:8px;text-anchor:middle;
+  font-family:var(--font-family);pointer-events:none}
+.map-node.is-visited circle{fill:var(--gold);stroke:var(--gold);opacity:.85}
+.map-node.is-ending circle{stroke-dasharray:2 2}
+.map-node.is-unvisited{opacity:.75}
+.map-node__ring{fill:none;stroke:var(--gold);stroke-width:1.6;opacity:.9}
+.map-node:focus-visible circle{stroke:var(--gold);stroke-width:2.2;opacity:1}
+
+.map-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:var(--sp-3);
+  font-size:9.5px;letter-spacing:.18em;color:var(--ink-dim);opacity:.75}
+.map-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;
+  background:var(--gold);opacity:.85;vertical-align:middle}
+.map-legend i.is-unvisited{background:transparent;border:1px solid var(--ink-dim);opacity:.6}
+.map-legend i.is-ending{background:transparent;border:1px dashed var(--gold);opacity:.8}
+.map-legend i.is-current{background:transparent;border:1.6px solid var(--gold);opacity:1}
+
+.map-tip[hidden]{display:none}
+.map-tip{margin-top:var(--sp-3);padding:12px 14px;border:1px solid var(--line);
+  border-radius:var(--radius);background:var(--accent-a04);
+  display:flex;flex-direction:column;gap:5px;
+  font-size:11px;letter-spacing:.12em;color:var(--ink-dim)}
+.map-tip b{font-weight:400;color:var(--ink)}
+.map-tip .is-end{color:var(--gold);opacity:.9}
+.map-tip .is-now{color:var(--gold)}
+
+/* =========================================================
+   v1.8 · N2 阅读统计（手记）
+   ========================================================= */
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--sp-3);margin-bottom:var(--sp-6)}
+.stat-card{display:flex;flex-direction:column;gap:6px;align-items:flex-start;padding:16px 18px}
+.stat-card b{font-size:19px;font-weight:400;letter-spacing:.06em;color:var(--gold)}
+.stat-card span{font-size:10px;letter-spacing:.2em;color:var(--ink-dim);opacity:.7}
+
+.stat-sec{margin:var(--sp-6) 0 var(--sp-3);font-size:10px;font-weight:400;
+  letter-spacing:.3em;color:var(--ink-dim);opacity:.75}
+.stat-bars{display:flex;align-items:flex-end;gap:5px;height:96px;
+  padding:0 0 18px;border-bottom:1px solid var(--line)}
+.stat-bar{position:relative;flex:1;display:flex;align-items:flex-end;height:100%}
+.stat-bar i{display:block;width:100%;height:calc(var(--v,0) * 100%);
+  min-height:2px;border-radius:1px 1px 0 0;background:var(--gold);opacity:.55;
+  transition:height 200ms ease}
+.stat-bar span{position:absolute;bottom:-16px;left:0;right:0;text-align:center;
+  font-size:8.5px;color:var(--ink-dim);opacity:.5}
+
+@media (max-width:360px){
+  .stat-card b{font-size:16px}
+  .stat-grid{gap:var(--sp-2)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  :where(html:not(.soft-motion):not(.full-motion)) .stat-bar i{transition:none}
+}
+
+/* =========================================================
+   v2.1 · 存档码面板
+   ---------------------------------------------------------
+   一个面板放两件事：我的存档生成、别人的存档导入。
+   视觉延续「纸 + 金线」：textarea 是深色纸面，码用等宽字，
+   一眼能看出「这是一串可以抄下来的东西」。
+   ========================================================= */
+.savecode-panel .panel-inner{max-width:560px}
+.sc-sec{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.sc-sec:first-of-type{border-top:none;padding-top:0}
+.sc-sec-title{
+  display:flex;align-items:center;gap:9px;
+  font-size:11px;letter-spacing:.3em;color:var(--gold);opacity:.9;
+}
+.sc-sec-title i{
+  font-style:normal;font-size:9px;letter-spacing:.1em;
+  width:17px;height:17px;border:1px solid var(--accent-a35);border-radius:50%;
+  display:inline-flex;align-items:center;justify-content:center;opacity:.85;
+}
+.sc-meta{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+  margin:12px 0 14px;font-size:10px;letter-spacing:.16em;color:var(--ink-dim);
+}
+.sc-meta b{color:var(--gold);font-weight:400}
+.sc-meta .sep{width:1px;height:9px;background:var(--line)}
+
+.sc-text{
+  width:100%;margin-top:12px;padding:12px 14px;
+  background:rgba(0,0,0,.32);
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,monospace;
+  font-size:11px;line-height:1.95;letter-spacing:.02em;
+  word-break:break-all;resize:vertical;
+  transition:border-color .35s ease,background .35s ease;
+}
+.sc-text:focus{outline:none;border-color:var(--accent-a35);background:rgba(0,0,0,.42)}
+.sc-text::placeholder{color:var(--ink-dim);opacity:.55;letter-spacing:.08em;font-family:inherit}
+
+.sc-row{display:flex;gap:9px;margin-top:10px}
+.sc-row .btn{flex:1}
+
+.sc-note{
+  margin-top:10px;font-size:10.5px;line-height:1.95;
+  letter-spacing:.03em;color:var(--ink-dim);opacity:.78;
+}
+.sc-note b{color:var(--gold);font-weight:400}
+.sc-warn{opacity:.9;color:#c8a07a}
+.sc-err{
+  margin-top:12px;padding:10px 12px;
+  font-size:11px;letter-spacing:.06em;line-height:1.9;
+  color:#d79a9a;background:rgba(200,90,90,.07);
+  border-left:2px solid rgba(200,90,90,.45);border-radius:var(--radius-sm);
+}
+
+.sc-pv{
+  margin-top:14px;padding:14px 16px;
+  border:1px solid var(--accent-a14);border-radius:var(--radius-sm);
+  background:var(--accent-a04);
+}
+.sc-pv-row{display:flex;justify-content:space-between;gap:14px;padding:4px 0;font-size:10.5px;letter-spacing:.12em}
+.sc-pv-row span{color:var(--ink-dim);opacity:.7}
+.sc-pv-row b{color:var(--ink);font-weight:400}
+.sc-apply{width:100%;margin-top:14px}
+.sc-apply.is-armed{border-color:rgba(200,90,90,.5);color:#e0a0a0;background:rgba(200,90,90,.08)}
+
+/* 存档面板底部的入口卡 */
+.sc-entry{
+  display:flex;align-items:center;gap:12px;width:100%;
+  margin-top:18px;padding:14px 16px;text-align:left;cursor:pointer;
+  background:var(--accent-a04);border:1px solid var(--line);
+  border-radius:var(--radius-sm);color:var(--ink);font-family:inherit;
+  transition:border-color .4s ease,background .4s ease,transform .4s cubic-bezier(.2,.9,.3,1);
+}
+.sc-entry:hover,.sc-entry:active{
+  border-color:var(--gold-deep);background:var(--accent-a10);transform:translateY(-1px);
+}
+.sc-entry-ico{display:inline-flex;color:var(--gold);opacity:.85}
+.sc-entry-main{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
+.sc-entry-main b{font-size:12px;font-weight:400;letter-spacing:.22em;color:var(--gold)}
+.sc-entry-main em{font-style:normal;font-size:9.5px;letter-spacing:.06em;color:var(--ink-dim);opacity:.75;line-height:1.7}
+.sc-entry-arrow{display:inline-flex;color:var(--ink-dim);opacity:.5}
+
+/* =========================================================
+   v3.2 · 诊断中心：问题条目的操作区
+   ---------------------------------------------------------
+   原来每条只有一个「复制这条」；现在可处理的问题（孤儿存档）
+   会多一枚带警示色的按钮。二次确认时按钮自己变成红色，
+   不给「一滑手就删了」的机会。
+   ========================================================= */
+.diag-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip-warn{border-color:rgba(200,150,90,.34);color:#d9b483}
+.chip-warn:hover{border-color:rgba(200,150,90,.62);color:#f0cfa0;background:rgba(200,150,90,.08)}
+.chip-warn.is-armed{
+  border-color:rgba(200,90,90,.55);color:#e6a8a8;background:rgba(200,90,90,.10);
+  animation:armPulse 1.4s ease-in-out infinite;
+}
+@keyframes armPulse{0%,100%{opacity:1}50%{opacity:.72}}
+/* =========================================================
+   v4.9 · 公告：从标题屏淡进来
+   ---------------------------------------------------------
+   公告是 body 级的全屏面板，底色实心。以前它是在标题屏（亮度约 48）上
+   一帧切到深色（原来 RGB 4,4,10），肉眼就是「黑屏闪一下」。
+   面板表面提亮之后落差已经小了一半，这里再补 260ms 的淡入 ——
+   只作用于 .notice-panel（它底下没有别的面板，不存在露底），
+   常规面板的硬切规则保持不变。
+   ========================================================= */
+.notice-panel{animation:ngNoticeIn .3s cubic-bezier(.2,.7,.3,1) both}
+@keyframes ngNoticeIn{
+  from{opacity:0;transform:translateY(6px) scale(.995)}
+  to{opacity:1;transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .notice-panel{animation:none}
+}
+
+/* =========================================================
+   v4.9 · 面板「抬升层」视觉刷新
+   ---------------------------------------------------------
+   只改外观，不动任何交互/动画钩子：
+     · 折叠行从「一条下划线」变成一张独立的卡片 —— 圆角 10px、
+       极淡的白色填充、1px 高光边，行与行之间留 8px；
+     · 图标放进 28px 的圆角方块里（accent 6% 底），视线有落点；
+     · 行高从 44 抬到 52，主标签 13px、字距收到 .1em（原来 .2em
+       在 390px 上把「设 置」拆得像逐字念，读起来很慢）；
+     · 右侧值仍是金色，但只做「次要信息」，不再抢标题。
+   ========================================================= */
+.panel-head{gap:12px;align-items:center}
+.panel-head h2{font-size:13.5px;letter-spacing:.14em;text-indent:.14em;font-weight:500}
+.panel-head .icon-btn{font-size:10.5px;letter-spacing:.1em;opacity:.88}
+.panel-head .icon-btn:hover{opacity:1}
+
+.set-summary,.set-fold{
+  min-height:52px;padding:13px 14px;margin:0 0 8px;
+  border:1px solid rgba(255,255,255,.055);
+  border-radius:10px;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.022));
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 6px 18px rgba(0,0,0,.16);
+  font-size:13px;letter-spacing:.1em;
+}
+.set-summary{background:linear-gradient(180deg,var(--accent-a06),var(--accent-a04))}
+.set-summary:hover,.set-fold:hover{
+  color:var(--ink);border-color:var(--accent-a22);
+  background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.03));
+}
+.set-sum-ico,.set-fold-ico{
+  width:28px;height:28px;flex:none;display:grid;place-items:center;
+  border-radius:8px;background:var(--accent-a06);
+  color:var(--gold);opacity:1;font-size:14px;
+}
+.set-fold-name{font-size:13px;letter-spacing:.1em}
+.set-fold-val{font-size:11px;letter-spacing:.06em;opacity:.92;max-width:45%}
+.set-fold-arrow{font-size:12px;opacity:.5}
+.set-fold[aria-expanded="true"]{border-color:var(--accent-a22)}
+.set-fold[aria-expanded="true"] .set-fold-ico{background:var(--accent-a14)}
+
+/* 折叠体内部：留出与卡片对齐的缩进，内容不再贴着屏幕边 */
+.set-fold-body{padding:2px 2px 4px}
+.set-fold-body .setting-row{padding:14px 2px;border-bottom:1px solid rgba(255,255,255,.045)}
+.set-fold-body .setting-row:last-child{border-bottom:0}
+.setting-label span{font-size:12px;letter-spacing:.08em}
+.setting-label b{font-size:11px;letter-spacing:.04em}
+.setting-note{font-size:10.5px;line-height:1.85;letter-spacing:.02em;opacity:.62}
+
+/* 设置里的分组：让「常用设置」浮起来，和下面的列表分开一点 */
+.set-summary{margin-bottom:14px}
+
+/* 摘要卡：四项做成 2×2 的对齐网格（原来四个 span 自动换行，
+   第二行只剩「速度」一项，值还长短不一，看着像没排完） */
+.set-sum-vals{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;font-size:10px}
+.set-sum-vals>span{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.set-sum-vals b{margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
+
+/* 成就筛选：六枚芯片改成三列等宽网格（原来 flex 自适应，
+   第一行三枚撑满、第二行三枚只剩一半宽，两行左右都对不齐） */
+.ach-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ach-chips .chip{width:100%;justify-content:center;min-height:36px;padding:6px 4px}
+
+/* =========================================================
+   v4.9 · 列表卡片化（回忆 / 成就 / 夜）
+   ---------------------------------------------------------
+   这三张面板原来都是「通栏 + 1px 下划线」，在深色底上几乎看不出边界，
+   未点亮项又统一压到 35% 不透明度 —— 远看就是一片空盒子。
+   现在统一成和设置面板同一套卡片语言：
+     · 独立圆角卡 + 极淡的白色渐变 + 1px 描边；
+     · 左侧符号收进 34px 的圆角方块（未点亮是一个锁图标，不再是「·」）；
+     · 未点亮整卡 55%（原 35%），文字仍是 dim 色，但边界清楚。
+   ========================================================= */
+.mem-list{display:flex;flex-direction:column;gap:8px}
+.end-item,.night-item{
+  padding:14px;border:1px solid rgba(255,255,255,.055);border-radius:10px;margin:0;
+  background:linear-gradient(180deg,rgba(255,255,255,.042),rgba(255,255,255,.018));
+  transition:border-color .3s ease,background .3s ease,transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.end-item:not(.lock):hover,.night-item:not(.lock):hover{
+  border-color:var(--accent-a22);transform:translateY(-1px);
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.028));
+}
+.end-sym{
+  width:38px;height:38px;min-width:38px;display:grid;place-items:center;
+  border-radius:10px;background:var(--accent-a06);font-size:19px;
+}
+.end-item.lock{opacity:.58}
+.end-item.lock .end-sym{background:rgba(255,255,255,.035);color:var(--ink-dim)}
+.end-item.lock .end-sym .i{opacity:.7}
+.end-item:not(.lock) .end-sym{background:var(--accent-a10)}
+.end-no{font-size:9px;letter-spacing:.22em;opacity:.75;margin-bottom:4px}
+.end-name{font-size:14px;letter-spacing:.1em}
+.night-item{padding:15px 14px}
+.night-item.lock{opacity:.6}
+.night-no{min-width:44px;letter-spacing:.12em}
+.night-name{font-size:14.5px;letter-spacing:.1em}
+.night-desc{font-size:11px;opacity:.85}
+
+/* =========================================================
+   v4.9 · 面板打开时，把「不属于背景」的浮层收起来
+   ---------------------------------------------------------
+   面板现在是半透明的磨砂层，底下的星空与氛围透上来是对的；
+   但时钟挂件、场景热点是**界面元素**，透过来就成了「面板上叠着一个钟」。
+   这里只关可见性，不动布局。
+   ========================================================= */
+html.ng-panel-open .clock-widget,
+html.ng-panel-open .hotspot,
+html.ng-panel-open .hotspot-text{opacity:0!important;pointer-events:none!important}
+
+/* 结局屏同理：时钟在右侧垂直居中（距边 22px、宽 64px），会压在后记那一行上。
+   结局是收束，这一屏不该有常驻挂件。 */
+html.ng-ending .clock-widget{opacity:0!important;pointer-events:none!important}
+
+/* 游戏内菜单：在 844 高的屏上原来是「刚好差一屏」，
+   「离开」那一组被切在屏幕下沿。这里按屏高收一档节奏。 */
+@media (max-height:900px){
+  .menu-panel .panel-menu{gap:8px}
+  .menu-panel .panel-menu .btn{padding:13px 18px}
+  .menu-panel .menu-group{margin-top:18px}
+  .menu-panel .menu-group-title{margin-bottom:8px;padding-bottom:8px}
+  .menu-panel .menu-grid{gap:8px}
+  .menu-panel .menu-tile{padding:12px 13px;gap:5px}
+  .menu-panel .ng-divider{margin:14px 0}
+  .menu-panel .panel-note{margin-top:14px}
+}
+
+/* 面板标题：去掉 22px 的金色外发光（那是 2019 年的「霓虹」审美，
+   在现在的抬升面板上只会让字发糊），字距收到 .08em */
+.panel-head h2{
+  font-size:14px;letter-spacing:.08em;text-indent:.08em;
+  color:var(--gold);text-shadow:none;font-weight:500;
+}
+.panel-head{padding-bottom:16px;margin-bottom:22px;border-bottom:1px solid rgba(255,255,255,.07)}
+
+/* 菜单脚注的 sticky 底：原来用 --bg（不透明）在当前半透明面板上
+   会压出一条深色横带；改成面板自己的底色 */
+.menu-panel .panel-note{background:linear-gradient(to top,var(--panel-bg) 62%,transparent)}
+
+/* 面板头：标题吃掉左侧空间，右侧按钮靠右成一排
+   （「夜」面板有「走过的路 + 关闭」两枚，space-between 会把它们摊到中间，
+   看起来像第二个标题） */
+.panel-head{justify-content:flex-start;gap:10px}
+.panel-head h2{margin-right:auto}
+.panel-head .icon-btn{flex:none}
+
+/* 夜列表：name / desc 各占一行（它们是 span，默认 inline，
+   结果「第七夜 · 雨 分手的第七个夜晚。」挤成一行） */
+.night-meta{display:flex;flex-direction:column;gap:3px;min-width:0}
+.night-name,.night-desc{display:block}
+.night-flag{flex:none;display:inline-flex;align-items:center;color:var(--gold);opacity:.55}
+.night-item.lock .night-flag{color:var(--ink-dim);opacity:.5}
+.night-item:not(.lock):hover .night-flag{opacity:.9}
+
+/* =========================================================
+   v5.0 · 作品导览时间线（js/panels/15-gallery.js）
+   ---------------------------------------------------------
+   一条竖线 + 每篇一个圆点和卡片。颜色取自各篇主题（--gal-accent）。
+   移动端同样走普通文档流：没有全屏混合层、没有 backdrop-filter、
+   没有逐帧写 style —— 不碰之前修好的合成层，闪屏不会回来。
+   ========================================================= */
+.gallery-panel .gal-intro{margin:0 0 var(--sp-6)}
+.gal-group{margin-bottom:var(--sp-7)}
+.gal-group:last-child{margin-bottom:var(--sp-2)}
+.gal-group-head{display:flex;align-items:baseline;gap:12px;margin-bottom:var(--sp-4)}
+.gal-group-head h3{font-size:12px;font-weight:500;letter-spacing:.2em;text-indent:.2em;color:var(--gold);margin:0}
+.gal-group-head span{font-size:10px;letter-spacing:.14em;color:var(--ink-dim);opacity:.6}
+
+.gal-line{position:relative;padding-left:26px}
+.gal-line::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:1px;
+  background:linear-gradient(to bottom,var(--line),var(--accent-a22),var(--line))}
+
+.gal-node{position:relative;margin-bottom:var(--sp-3)}
+.gal-node:last-child{margin-bottom:0}
+.gal-dot{position:absolute;left:-24px;top:18px;width:9px;height:9px;border-radius:50%;
+  background:var(--panel-bg);border:1.5px solid var(--gal-accent);opacity:.85}
+.gal-node.is-seen .gal-dot{background:var(--gal-accent);box-shadow:0 0 12px var(--gal-accent)}
+
+.gal-card{display:block;padding:14px 16px;position:relative;overflow:hidden}
+.gal-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--gal-accent);opacity:.55}
+.gal-top{display:flex;align-items:center;gap:10px;min-width:0}
+.gal-no{font-size:10px;letter-spacing:.1em;color:var(--gal-accent);opacity:.8;flex:none;
+  font-variant-numeric:tabular-nums}
+.gal-name{font-size:13px;letter-spacing:.1em;color:var(--ink);flex:1;min-width:0}
+.gal-seen{font-size:9px;letter-spacing:.14em;color:var(--gold);opacity:.75;flex:none}
+.gal-tag{display:block;margin-top:6px;font-size:10px;letter-spacing:.12em;color:var(--gal-accent);opacity:.8}
+.gal-sub{display:block;margin:8px 0 0;font-size:11px;line-height:1.8;color:var(--ink-dim);opacity:.9}
+.gal-bgm{display:inline-flex;align-items:center;gap:5px;margin-top:10px;
+  font-size:9.5px;letter-spacing:.1em;color:var(--ink-dim);opacity:.65}
+.gal-bgm .i{width:12px;height:12px}
+.gal-foot{margin:var(--sp-6) 0 0}
+
+/* v5.0 · 手记里的解锁进度（04-clock-stats.js 的 unlockRows） */
+.unlock-wrap{display:flex;gap:var(--sp-5);align-items:center;margin-bottom:var(--sp-6);
+  padding:16px 18px;border:1px solid var(--ng-card-line);background:var(--ng-card-bg)}
+.unlock-total{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding-right:var(--sp-5);border-right:1px solid var(--line)}
+.unlock-total b{font-size:30px;font-weight:400;line-height:1;color:var(--gold);
+  font-variant-numeric:tabular-nums}
+.unlock-total b small{font-size:13px;opacity:.7;margin-left:2px}
+.unlock-total span{font-size:9px;letter-spacing:.16em;color:var(--ink-dim);opacity:.7}
+.unlock-list{flex:1;display:flex;flex-direction:column;gap:10px;min-width:0}
+.unlock-row{display:flex;align-items:center;gap:10px}
+.unlock-label{font-size:10px;letter-spacing:.14em;color:var(--ink-dim);width:28px;flex:none}
+.unlock-bar{flex:1;height:3px;background:var(--accent-a10);position:relative;overflow:hidden}
+.unlock-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--gold);opacity:.85}
+.unlock-num{font-size:9.5px;color:var(--ink-dim);font-variant-numeric:tabular-nums;
+  width:44px;text-align:right;flex:none;opacity:.8}
+
+/* =========================================================
+   v6.5 · 诊断中心口令框（隐藏入口：连点「性能监测」标题 10 下）
+   ---------------------------------------------------------
+   浮在全屏之上、独立于面板系统；键盘（回车/Esc）与触摸都能用。
+   视觉沿用金 + 夜色的克制质感，不喧哗、不提示，出现即是唯一反馈。
+   ========================================================= */
+.ng-diag-gate{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;
+  justify-content:center;padding:24px;background:rgba(4,6,10,.82);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  animation:ngGateIn .28s ease both}
+@keyframes ngGateIn{from{opacity:0}to{opacity:1}}
+.ng-diag-gate__in{width:min(360px,100%);padding:34px 30px 28px;text-align:center;
+  border:1px solid rgba(232,201,154,.28);border-radius:10px;
+  background:linear-gradient(180deg,#161b26,#0b0e15);
+  box-shadow:0 26px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.06)}
+.ng-diag-gate__mark{font-size:26px;line-height:1;color:var(--gold);opacity:.9;
+  margin-bottom:14px;text-shadow:0 0 20px rgba(232,201,154,.4)}
+.ng-diag-gate h3{margin:0 0 8px;font-size:17px;font-weight:500;letter-spacing:.24em;
+  color:var(--ink);}
+.ng-diag-gate p{margin:0 0 20px;font-size:11px;letter-spacing:.12em;
+  color:var(--ink-dim);opacity:.72}
+.ng-diag-gate__pw{display:block;width:100%;box-sizing:border-box;
+  padding:12px 14px;font-size:14px;letter-spacing:.2em;text-align:center;
+  color:var(--ink);background:rgba(0,0,0,.28);
+  border:1px solid rgba(232,201,154,.22);border-radius:6px;outline:none;
+  transition:border-color .25s ease,box-shadow .25s ease}
+.ng-diag-gate__pw::placeholder{color:var(--ink-dim);opacity:.5;letter-spacing:.3em}
+.ng-diag-gate__pw:focus{border-color:rgba(232,201,154,.6);
+  box-shadow:0 0 0 3px rgba(232,201,154,.10)}
+.ng-diag-gate__err{min-height:18px;margin:8px 0 0;font-size:11px;letter-spacing:.1em;
+  color:#e88a8a;opacity:0;transition:opacity .2s ease}
+.ng-diag-gate__err:not(:empty){opacity:1}
+.ng-diag-gate__acts{display:flex;gap:10px;margin-top:14px}
+.ng-diag-gate__acts .btn{flex:1}
+.ng-diag-gate.is-shake{animation:ngGateShake .36s ease}
+@keyframes ngGateShake{
+  0%,100%{transform:translateX(0)}
+  20%{transform:translateX(-9px)}40%{transform:translateX(8px)}
+  60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@media (prefers-reduced-motion:reduce){
+  .ng-diag-gate,.ng-diag-gate.is-shake{animation:none}
+}
+
+/* =========================================================
+   v7.1 · 夜莺信箱（letter）
+   ---------------------------------------------------------
+   沿用设置面板同一套玻璃卡片令牌：独立圆角卡、极淡白填充、
+   1px 描边、金色仅作次要强调。默认离线 / 可选本地模型，
+   状态行让「当前是谁在回信」一眼可见，不制造困惑。
+   ========================================================= */
+.letter-panel-inner .panel-head{margin-bottom:18px}
+.letter-lock,.letter-live{display:block}
+.letter-locked{
+  text-align:center;padding:26px 18px 22px;
+  border:1px solid rgba(255,255,255,.055);border-radius:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 6px 18px rgba(0,0,0,.16);
+}
+.letter-mark{font-size:30px;color:var(--gold);opacity:.85;margin-bottom:12px;text-shadow:0 0 18px var(--accent-a22)}
+.letter-locked p{font-size:12px;line-height:2;letter-spacing:.06em;opacity:.9;margin:0 0 10px}
+.letter-locked .letter-small{font-size:10.5px;opacity:.55;line-height:1.9;margin-bottom:18px}
+
+.letter-live{
+  border:1px solid rgba(255,255,255,.055);border-radius:12px;
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 6px 18px rgba(0,0,0,.16);
+  padding:16px 15px;
+}
+.letter-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11px;letter-spacing:.04em;opacity:.9}
+.letter-status b{color:var(--gold);font-weight:500}
+.letter-dot{width:7px;height:7px;border-radius:50%;background:var(--gold);opacity:.7;flex:none;box-shadow:0 0 8px var(--accent-a22)}
+.letter-dot.is-model{background:#8fd6b4;box-shadow:0 0 8px rgba(143,214,180,.55)}
+.letter-upgrade{
+  margin-left:auto;font-family:inherit;font-size:10px;letter-spacing:.08em;
+  color:var(--gold);background:var(--accent-a06);border:1px solid var(--accent-a22);
+  border-radius:7px;padding:5px 10px;cursor:pointer;transition:all .25s;
+}
+.letter-upgrade:hover:not(:disabled){background:var(--accent-a14);opacity:1}
+.letter-upgrade:disabled{opacity:.5;cursor:default}
+.letter-tip{font-size:10px;line-height:1.8;opacity:.55;margin:8px 0 14px}
+
+.letter-input{
+  display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:76px;
+  font-family:inherit;font-size:12px;line-height:1.9;letter-spacing:.04em;color:var(--ink);
+  background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.075);border-radius:10px;
+  padding:11px 12px;outline:none;transition:border-color .25s,box-shadow .25s;
+}
+.letter-input::placeholder{color:var(--ink-dim);opacity:.5}
+.letter-input:focus{border-color:var(--accent-a22);box-shadow:0 0 0 3px var(--accent-a06)}
+.letter-actions{display:flex;align-items:center;gap:12px;margin-top:12px}
+.letter-actions .chip{min-width:96px;justify-content:center}
+.letter-count{font-size:10px;opacity:.5;letter-spacing:.06em}
+.letter-reply{
+  margin-top:16px;min-height:44px;padding:13px 14px;
+  border-left:2px solid var(--accent-a22);border-radius:0 8px 8px 0;
+  background:linear-gradient(90deg,var(--accent-a06),transparent);
+  font-size:12.5px;line-height:2;letter-spacing:.06em;color:var(--ink);
+  opacity:0;transform:translateY(4px);transition:opacity .4s,transform .4s;
+}
+.letter-reply:not(:empty){opacity:1;transform:none}
+.letter-reply.is-thinking{opacity:.6;font-style:italic}
+.letter-foot{text-align:center;font-size:9.5px;letter-spacing:.05em;opacity:.4;margin-top:18px;line-height:1.8}
+@media (max-width:420px){
+  .letter-upgrade{margin-left:0;flex-basis:100%;text-align:center}
+  .letter-status{gap:6px}
+}
+
+/* =========================================================
+   v7.4 · 模型状态块（设置 › 实验功能）
+   ---------------------------------------------------------
+   v7.3 把「下载并启用」塞进了信箱面板，而且只有一个「加载中…」。
+   现在这里是一条真进度：灰底细线 → 金色填充，下面一行字说清
+   「在做什么 / 到哪了 / 失败了怎么办」。宽度由 JS 直接写，
+   不重建节点，所以进度不会跳回 0。
+   ========================================================= */
+.llm-box{margin-top:12px}
+.llm-bar{
+  position:relative;height:2px;border-radius:2px;overflow:hidden;
+  background:rgba(255,255,255,.07);margin-bottom:10px;
+}
+.llm-bar i{
+  position:absolute;left:0;top:0;bottom:0;width:0;
+  background:linear-gradient(90deg,var(--accent-a35,var(--accent-a22)),var(--gold));
+  border-radius:2px;
+  transition:width .28s cubic-bezier(.2,.9,.3,1);
+}
+.llm-bar.is-live i::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  animation:llmSheen 1.6s linear infinite;
+}
+@keyframes llmSheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.llm-box.is-ready .llm-bar i{background:var(--gold);opacity:.85}
+.llm-box.is-fail .llm-bar i{background:#b96a5a;opacity:.9}
+.llm-line{
+  font-size:10px;line-height:1.85;letter-spacing:.05em;
+  color:var(--ink-dim);opacity:.72;margin:0 0 12px;
+  font-variant-numeric:tabular-nums;
+}
+.llm-box.is-ready .llm-line{color:var(--gold);opacity:.8}
+.llm-box.is-fail .llm-line{color:#d09284;opacity:.85}
+.llm-acts{flex-wrap:wrap;gap:8px}
+.llm-acts .chip{font-size:10.5px;padding:7px 12px}
+.llm-acts .chip[disabled]{opacity:.5;cursor:default}
+
+/* 信箱里那行「这一封写给《…》」 */
+.letter-story{
+  font-size:9.5px;letter-spacing:.16em;color:var(--gold);opacity:.62;
+  margin:10px 0 0;
+}
+
+/* 主操作（下载 / 重试）比另外两枚亮一档：它才是这一块的正事，
+   其余两个是「关掉 / 删掉」的退路 */
+.llm-acts .chip[data-llm-go]{
+  color:var(--gold);
+  border-color:var(--accent-a35,var(--accent-a22));
+  background:var(--accent-a10,var(--accent-a06));
+}
+.llm-acts .chip[data-llm-go]:hover:not([disabled]){background:var(--accent-a14,var(--accent-a10))}
+
+/* =========================================================
+   v7.5 · 摘句（回忆面板底部那一块）
+   ---------------------------------------------------------
+   它是玩家自己的句子，不是系统奖励：用细边框和很小的字，
+   让它看起来像夹在书页里的一张纸条，而不是一张新卡片。
+   没有摘句时整块不渲染（见 20-quotes.js 的 panelHTML）。
+   ========================================================= */
+.quote-block{
+  margin-top:18px;padding-top:16px;
+  border-top:1px solid var(--line);
+}
+.quote-head{
+  display:flex;align-items:center;gap:7px;
+  margin-bottom:12px;font-size:10px;letter-spacing:.2em;
+  color:var(--gold);opacity:.82;
+}
+.quote-head b{font-weight:400;opacity:.7;font-variant-numeric:tabular-nums}
+.quote-list{display:flex;flex-direction:column;gap:9px}
+.quote-item{
+  padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+  background:var(--accent-a06,rgba(255,255,255,.025));
+}
+.quote-text{
+  margin:0;font-size:12px;line-height:1.85;letter-spacing:.03em;
+  color:var(--ink);
+}
+.quote-meta{
+  display:flex;align-items:center;gap:8px;margin-top:8px;
+  font-size:9px;letter-spacing:.09em;color:var(--ink-dim);opacity:.55;
+}
+.quote-del{
+  margin-left:auto;padding:2px 4px;border:0;background:none;
+  color:var(--ink-dim);font-size:14px;line-height:1;cursor:pointer;opacity:.55;
+}
+.quote-del:hover,.quote-del:focus-visible{color:var(--gold);opacity:1}
+.quote-more{
+  margin:10px 0 0;font-size:9px;letter-spacing:.08em;
+  color:var(--ink-dim);opacity:.5;
+}

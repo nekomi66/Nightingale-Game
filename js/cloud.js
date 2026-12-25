@@ -34,6 +34,7 @@
     user: null,
     cloudMeta: null,
     tab: 'login',       // 'login' | 'register'
+    draftUser: '',
     showPwChange: false,
     msg: '',
     msgKind: '',        // 'ok' | 'err'
@@ -103,9 +104,23 @@
   function toast(msg, ico) {
     try { if (typeof global.showToast === 'function') global.showToast(msg, ico || '✦'); } catch (e) {}
   }
+  function activePanelName() {
+    try { if (typeof panel !== 'undefined' && panel) return panel; } catch (e) {}
+    if (document.querySelector('.cloud-panel')) return 'cloud';
+    if (document.querySelector('.saves-panel')) return 'saves';
+    if (document.querySelector('.ngset-panel')) return 'settings';
+    return null;
+  }
+
+  function hasPanelBack() {
+    try { return !!(typeof panelBack !== 'undefined' && panelBack); } catch (e) {}
+    return false;
+  }
+
   function repaint() {
     try {
-      if (typeof global.rebuildPanel === 'function' && (global.panel === 'cloud' || global.panel === 'saves' || global.panel === 'settings')) {
+      var cur = activePanelName();
+      if (typeof global.rebuildPanel === 'function' && (cur === 'cloud' || cur === 'saves' || cur === 'settings')) {
         global.rebuildPanel({ animate: false });
       }
     } catch (e) {}
@@ -133,7 +148,11 @@
 
   /* 收集全部需要云同步的本地存档、书签与摘句 */
   function collectLocalPayload() {
-    try { if (typeof global.save === 'function' && global.S && global.currentSlotId) global.save(); } catch (e) {}
+    try {
+      if (typeof global.save === 'function' && typeof S !== 'undefined' && S && typeof currentSlotId !== 'undefined' && currentSlotId) {
+        global.save();
+      }
+    } catch (e) {}
     var saves = {};
     var extras = {};
     var slotCount = 0;
@@ -235,6 +254,7 @@
     var p2El = document.getElementById('ngCloudPass2');
     var username = uEl ? uEl.value.trim() : '';
     var password = pEl ? pEl.value : '';
+    state.draftUser = username;
 
     if (!username || !password) {
       state.msg = T('请输入用户名和密码', 'Please enter username and password');
@@ -474,7 +494,7 @@
   function panelHTML() {
     if (!state.checked) checkSession(false);
     var ico = typeof global.ICON === 'function' ? global.ICON : function () { return ''; };
-    var backBtn = global.panelBack
+    var backBtn = hasPanelBack()
       ? ico('chevron-left') + T('返 回', 'Back')
       : T('关 闭', 'Close') + ico('x');
 
@@ -493,7 +513,7 @@
           '</div>' +
           '<div class="cloud-field">' +
             '<label for="ngCloudUser">' + T('用 户 名（3–24 位字母、数字、下划线）', 'Username (3-24 chars: letters, digits, _ -)') + '</label>' +
-            '<input id="ngCloudUser" class="cloud-input" type="text" autocomplete="username" maxlength="24" placeholder="' + T('例如：nekomi', 'e.g. nekomi') + '">' +
+            '<input id="ngCloudUser" class="cloud-input" type="text" autocomplete="username" maxlength="24" value="' + esc(state.draftUser || '') + '" placeholder="' + T('例如：nekomi', 'e.g. nekomi') + '">' +
           '</div>' +
           '<div class="cloud-field">' +
             '<label for="ngCloudPass">' + T('密 码（至少 6 位）', 'Password (min 6 chars)') + '</label>' +
@@ -617,6 +637,22 @@
     if (act === 'cloud-pw-save') { submitPasswordChange(); return true; }
     return false;
   }
+
+  /* 表单回车直接提交，且防止输入框内快捷键冒泡 */
+  document.addEventListener('keydown', function (e) {
+    if (!e.target || !e.target.classList || !e.target.classList.contains('cloud-input')) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (state.user && state.showPwChange) {
+        submitPasswordChange();
+      } else if (!state.user) {
+        submitAuth(state.tab === 'register' ? 'register' : 'login');
+      }
+      return;
+    }
+    if (e.key !== 'Escape') e.stopPropagation();
+  }, true);
 
   /* 启动后静默检测登录态 */
   setTimeout(function () {

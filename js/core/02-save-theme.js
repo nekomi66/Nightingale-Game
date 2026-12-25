@@ -12,6 +12,7 @@
 function slotKey(id){ return SAVE_PREFIX + id; }
 function slotSave(id, state){
   try { localStorage.setItem(slotKey(id), JSON.stringify(state)); } catch(e){}
+  try { if (window.NGCloud && NGCloud.notifyLocalChange) NGCloud.notifyLocalChange(); } catch(e){}
 }
 function slotLoad(id){
   try {

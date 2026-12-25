@@ -817,7 +817,7 @@ function titleHTML(){
       </div>
     </div>
 
-    <p class="credits">© <b>Nekomi</b> · 一切权利保留</p>
+    <p class="credits">© <b>Nekomi</b> · <a href="https://github.com/nekomi66/Nightingale-Game" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;border-bottom:1px dotted currentColor">GPL-3.0 开源仓库</a></p>
   </section>`;
 }
 

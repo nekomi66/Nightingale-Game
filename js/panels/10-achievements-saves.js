@@ -958,6 +958,14 @@ function savesHTML(){
         <button class="icon-btn" data-act="close-panel">关 闭${ICON('x')}</button>
       </div>
       ${tabs}
+      <button type="button" class="sc-entry sc-entry--cloud" data-act="open-cloud">
+        <span class="sc-entry-ico">${ICON('sparkles')}</span>
+        <span class="sc-entry-main">
+          <b>云 存 档 与 账 号</b>
+          <em>${(window.NGCloud && NGCloud.user && NGCloud.user()) ? ('已登录 @' + NGCloud.user().displayName + ' · 点击管理云端同步') : '登录或注册账号 · 通过 Cloudflare 同步全部存档与书签'}</em>
+        </span>
+        <span class="sc-entry-arrow">${ICON('chevron-right')}</span>
+      </button>
             <button type="button" class="sc-entry" data-act="open-savecode">
         <span class="sc-entry-ico">${ICON('layers')}</span>
         <span class="sc-entry-main">

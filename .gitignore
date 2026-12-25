@@ -9,3 +9,7 @@ Thumbs.db
 # QA 本地输出缓存
 tools/qa/out/
 tools/qa/shots/
+
+# Cloudflare 静态打包目录
+cloudflare/dist/
+.wrangler/

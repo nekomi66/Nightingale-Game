@@ -225,9 +225,13 @@ python3 tools/build-piano-data.py      # 把钢琴采样打成内嵌包
 
 ---
 
-## 许可
+## 许可与仓库声明
 
-剧情、文本、音频归作者。第三方依赖（transformers.js、ONNX Runtime、GSAP、字体）各走各的许可，细节在 `docs/`。
+- **创作者**：Nekomi（[@nekomi66](https://github.com/nekomi66)）
+- **公开仓库**：`https://github.com/nekomi66/Nightingale-Game`
+- **在线游玩与云存档**：`https://7319520.xyz`（基于 Cloudflare Workers + D1，可选登录同步全部存档、书签、摘句与注脚；不登录亦可完整离线游玩）
+- **开源协议**：本项目代码采用 **GNU General Public License v3.0 (GPL-3.0)** 开源，详见根目录 [LICENSE](./LICENSE)。任何修改、衍生或再分发须保留原作者署名与本协议声明，并以相同协议开源衍生代码。
+- **仓库声明**：本公开仓库仅保留最新发布版本快照，不包含任何个人隐私数据。第三方依赖（transformers.js、ONNX Runtime、GSAP、字体）各自遵循其原有许可，细节见 `docs/`。
 
 （铃铛响了一下）
 

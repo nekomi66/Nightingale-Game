@@ -276,6 +276,14 @@ const PANEL_BUILDERS = {
   diag: diagHTML, map: mapHTML, stats: statsHTML,
   /* v2.1：存档码 */
   savecode: saveCodeHTML,
+  /* 云存档与账号（js/cloud.js） */
+  cloud: function () {
+    return (window.NGCloud && typeof NGCloud.panelHTML === 'function')
+      ? NGCloud.panelHTML()
+      : '<div class="panel"><div class="panel-inner"><div class="panel-head"><h2>云 存 档</h2>' +
+        '<button class="icon-btn" data-act="close-panel">关 闭</button></div>' +
+        '<p class="panel-tip">云存档模块未加载（js/cloud.js）。</p></div></div>';
+  },
   /* v2.2：快捷键总览（?） */
   keys: keysHTML,
   /* v12：阅读舱（js/app/21-living.js） */

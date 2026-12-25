@@ -300,6 +300,24 @@ app.addEventListener('click', e => {
       togglePanel('savecode', back);
       break;
     }
+    /* 云存档与账号 */
+    case 'open-cloud': {
+      const back = (panel === 'saves' || panel === 'settings') ? panel : menuBack();
+      togglePanel('cloud', back);
+      break;
+    }
+    case 'cloud-tab':
+    case 'cloud-login':
+    case 'cloud-register':
+    case 'cloud-logout':
+    case 'cloud-push':
+    case 'cloud-pull':
+    case 'cloud-auto-toggle':
+    case 'cloud-pw-toggle':
+    case 'cloud-pw-save': {
+      if (window.NGCloud && NGCloud.handleAction) NGCloud.handleAction(act, el);
+      break;
+    }
     case 'sc-gen':   makeSaveCode(); break;
     case 'sc-copy':  if (scCode) scCopy(scCode); break;
     /* v6.5 · 全部存档码 */

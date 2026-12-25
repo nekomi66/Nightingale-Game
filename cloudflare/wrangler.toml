@@ -1,0 +1,17 @@
+name = "nightingale-game"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "nekomi"
+database_id = "bc537775-7363-48bb-b658-1f66eb4e01d6"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "b1b5498542b14dd8bc78d5bce2b5650a"

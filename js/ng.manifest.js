@@ -40,6 +40,7 @@ window.NG_MANIFEST = {
           "./js/sfx.js",
           "./js/sfx-ambient.js",
           "./js/savecode.js",
+          "./js/cloud.js",
           "./debug.js"
     ],
 

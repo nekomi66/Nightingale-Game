@@ -1429,12 +1429,27 @@ function settingsHTML(){
         <p class="setting-note">重新打开手机激活式 11 步新手引导，逐步调校语言、画质防闪、夜色、字迹、音效、夜莺工坊更新与实验功能。</p>
       </div>`;
 
+  const isEnAbout = !!(window.NGI18N && NGI18N.locale === 'en-US');
+  const cloudUserNow = (window.NGCloud && NGCloud.user) ? NGCloud.user() : null;
   const saveInner = `
       <div class="setting-row">
         <div class="setting-label">
           <span>${ICON('moon')}当 前 夜</span>
           <b>${currentNightCfg().name}</b>
         </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-label">
+          <span>${ICON('sparkles')}${isEnAbout ? 'Cloud Account & Sync' : '云 存 档 与 账 号'}</span>
+          <b>${cloudUserNow ? ('@' + cloudUserNow.displayName) : (isEnAbout ? 'Not signed in' : '未 登 录')}</b>
+        </div>
+        <button class="btn small" data-act="open-cloud" style="width:100%;opacity:.92">
+          ${cloudUserNow ? (isEnAbout ? 'Manage Cloud Save & Sync' : '打 开 云 存 档 同 步') : (isEnAbout ? 'Sign In / Register Cloud Save' : '登 录 / 注 册 云 存 档')}
+        </button>
+        <p class="setting-note">${isEnAbout
+          ? 'Sync all story slots, bookmarks, quotes, and notes across devices via Cloudflare D1. Offline play works without an account.'
+          : '通过 Cloudflare 数据库同步全部故事存档、书签、摘句与注脚；不登录也能完整离线游玩。'}</p>
       </div>
 
       <div class="setting-row">
@@ -1446,6 +1461,21 @@ function settingsHTML(){
           生 成 / 导 入 存 档 码
         </button>
         <p class="setting-note">把这一档压成一串码交给别人，或粘入别人的码同步进度。</p>
+      </div>
+
+      <div class="setting-row ng-about-card">
+        <div class="setting-label">
+          <span>${ICON('info')}${isEnAbout ? 'About Nightingale' : '关 于 夜 莺'}</span>
+          <b>GPL-3.0</b>
+        </div>
+        <div class="ng-about-meta">
+          <div class="ng-about-line"><span>${isEnAbout ? 'Creator' : '创 作 者'}</span><b>Nekomi (nekomi66)</b></div>
+          <div class="ng-about-line"><span>${isEnAbout ? 'Repository' : '开 源 仓 库'}</span><a class="ng-about-link" href="https://github.com/nekomi66/Nightingale-Game" target="_blank" rel="noopener noreferrer">github.com/nekomi66/Nightingale-Game ↗</a></div>
+          <div class="ng-about-line"><span>${isEnAbout ? 'License' : '开 源 协 议'}</span><b>GNU General Public License v3.0</b></div>
+        </div>
+        <p class="setting-note ng-about-notice">${isEnAbout
+          ? 'Repository Notice: Nightingale is released as free software under GPL-3.0. Any modified or redistributed version must retain original author attribution (Nekomi), include the GPL-3.0 license, and open-source its derivatives. This public repository contains only the latest public release snapshot and no personal private data.'
+          : '仓库声明：《夜莺》（Nightingale）由 Nekomi 原创并基于 GNU GPL-3.0 协议开源。任何转载、二次修改或再分发须保留原作者署名与本协议声明，并以相同协议开源衍生代码。本公开仓库仅保留最新发布版本快照，不包含任何个人隐私数据。'}</p>
       </div>
 
       <div class="setting-row ngset-danger-row">
@@ -1625,7 +1655,7 @@ function settingsHTML(){
           ${pane('sfx',    'Ⅴ', 'volume-2', isEnUI ? 'Audio & Ambience'    : '音效与环境', isEnUI ? 'Salamander piano, 9 synth packs, spatial audio & room tone' : '钢琴采样、九套复古音色、空间声场与房间白噪', sfxInner)}
           ${pane('feel',   'Ⅵ', 'vibrate',  isEnUI ? 'Haptics'             : '触感与震动', isEnUI ? 'Tactile feedback rhythms while typing' : '逐字微震与触感模式', feelInner)}
           ${pane('exp',    'Ⅶ', 'sparkles', isEnUI ? 'Experimental Labs'   : '实验功能',   isEnUI ? 'Offline semantic model, adaptive pace & ending echo' : '离线语义模型、读心节奏与结局回声', expInner)}
-          ${pane('sys',    'Ⅷ', 'bookmark', isEnUI ? 'System & Saves'      : '系统与存档', isEnUI ? 'Language, TTS, diagnostics, performance center & save codes' : '双语切换、朗读、性能监测、作品导览与存档码', sysInner + saveInner)}
+          ${pane('sys',    'Ⅷ', 'bookmark', isEnUI ? 'System, Cloud & About': '系统·云档·关于', isEnUI ? 'Language, cloud sync, save codes, diagnostics & open-source notice' : '双语切换、云存档账号、性能监测、关于夜莺与开源声明', sysInner + saveInner)}
 
           <div class="ngset-search-empty" hidden>
             <strong>${isEnUI ? 'No matching settings' : '没有找到匹配的设置项'}</strong>

@@ -557,6 +557,9 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
+      if (url.pathname === '/game') {
+        return Response.redirect(url.origin + '/game/', 301);
+      }
       if (url.pathname.startsWith('/api/')) {
         return await handleApi(request, env, url);
       }

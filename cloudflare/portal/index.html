@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#080d14">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="夜莺计划（Nightingale）—— Nekomi 的开源作品集：夜莺互动叙事游戏、夜莺多端音乐播放器。">
+<link rel="icon" type="image/png" href="/game/icons/icon-192.png">
+<title>夜莺 · Nightingale — Nekomi 开源作品门户</title>
+<style>
+  :root {
+    --bg: #070c12;
+    --bg-2: #0d1622;
+    --surface: rgba(16, 25, 38, 0.62);
+    --surface-hover: rgba(22, 34, 52, 0.78);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --ink: #f3ede2;
+    --ink-dim: rgba(235, 228, 215, 0.68);
+    --ink-faint: rgba(235, 228, 215, 0.44);
+    --gold: #e8c78b;
+    --gold-soft: rgba(232, 199, 139, 0.14);
+    --teal: #7dd3fc;
+    --violet: #a78bfa;
+    --teal-soft: rgba(125, 211, 252, 0.13);
+    --ok: #86efac;
+    --radius-xl: 24px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "Source Han Serif SC", Georgia, serif;
+    --sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* 大屏分层夜空背景 */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 55% at 18% 18%, rgba(232, 199, 139, 0.11), transparent 65%),
+      radial-gradient(55% 55% at 84% 22%, rgba(125, 211, 252, 0.12), transparent 65%),
+      radial-gradient(50% 60% at 62% 88%, rgba(167, 139, 250, 0.09), transparent 70%),
+      linear-gradient(180deg, #070c12 0%, #0a121c 55%, #070b11 100%);
+  }
+
+  .grid-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.22;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+  }
+
+  .shell {
+    position: relative;
+    z-index: 1;
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: clamp(20px, 2.8vw, 44px) clamp(20px, 4vw, 64px) clamp(32px, 4vw, 56px);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(28px, 3.6vw, 52px);
+  }
+
+  /* 顶部报头 */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+    color: var(--ink);
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(232, 199, 139, 0.22), rgba(125, 211, 252, 0.16));
+    border: 1px solid rgba(232, 199, 139, 0.32);
+    display: grid;
+    place-items: center;
+    color: var(--gold);
+    font-family: var(--serif);
+    font-size: 18px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .brand-text strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 16px;
+    letter-spacing: 0.16em;
+    font-weight: 600;
+  }
+
+  .brand-text span {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .topnav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .nav-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--ink-dim);
+    text-decoration: none;
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    transition: all 0.2s ease;
+  }
+
+  .nav-pill:hover {
+    color: var(--ink);
+    border-color: var(--border-strong);
+    background: rgba(255, 255, 255, 0.07);
+    transform: translateY(-1px);
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 13px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(134, 239, 172, 0.24);
+    background: rgba(134, 239, 172, 0.07);
+    color: #bbf7d0;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 10px rgba(134, 239, 172, 0.85);
+  }
+
+  /* 主视觉标题区（大屏左右分栏） */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+    gap: clamp(20px, 3vw, 48px);
+    align-items: end;
+  }
+
+  .hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .hero-kicker::before {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(34px, 4.4vw, 64px);
+    line-height: 1.14;
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    background: linear-gradient(115deg, #f8f3e9 0%, #e8c78b 52%, #bae6fd 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero-lead {
+    margin-top: 16px;
+    font-size: clamp(14px, 1.15vw, 17px);
+    line-height: 1.8;
+    color: var(--ink-dim);
+    max-width: 680px;
+  }
+
+  .hero-aside {
+    padding: 18px 20px;
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+
+  .metric span {
+    display: block;
+    font-size: 11px;
+    color: var(--ink-faint);
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+
+  .metric b {
+    font-size: 14px;
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  /* 大屏双旗舰入口卡片 */
+  .showcase {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(20px, 2.4vw, 32px);
+  }
+
+  .card {
+    position: relative;
+    border-radius: var(--radius-xl);
+    padding: clamp(24px, 2.8vw, 40px);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: clamp(340px, 34vw, 440px);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, background 0.28s ease, box-shadow 0.28s ease;
+  }
+
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.72;
+    transition: opacity 0.28s ease;
+  }
+
+  .card--game::before {
+    background:
+      radial-gradient(75% 65% at 92% 10%, rgba(232, 199, 139, 0.18), transparent 62%),
+      radial-gradient(60% 55% at 10% 95%, rgba(232, 199, 139, 0.08), transparent 60%);
+  }
+
+  .card--music::before {
+    background:
+      radial-gradient(75% 65% at 92% 10%, rgba(125, 211, 252, 0.18), transparent 62%),
+      radial-gradient(60% 55% at 10% 95%, rgba(167, 139, 250, 0.14), transparent 60%);
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    background: var(--surface-hover);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .card--game:hover { border-color: rgba(232, 199, 139, 0.42); }
+  .card--music:hover { border-color: rgba(125, 211, 252, 0.42); }
+
+  .card > * { position: relative; z-index: 1; }
+
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .card-index {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: inline-block;
+  }
+
+  .card--game .card-index { color: var(--gold); }
+  .card--music .card-index { color: var(--teal); }
+
+  .card h2 {
+    font-family: var(--serif);
+    font-size: clamp(24px, 2.3vw, 34px);
+    letter-spacing: 0.08em;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .card-sub {
+    font-size: 13px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+    margin-top: 6px;
+  }
+
+  .card-art {
+    width: 64px;
+    height: 64px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .card--game .card-art {
+    background: rgba(232, 199, 139, 0.11);
+    border: 1px solid rgba(232, 199, 139, 0.28);
+    color: var(--gold);
+  }
+
+  .card--music .card-art {
+    background: rgba(125, 211, 252, 0.11);
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    color: var(--teal);
+  }
+
+  .card-desc {
+    font-size: clamp(13.5px, 1.05vw, 15.5px);
+    line-height: 1.85;
+    color: var(--ink-dim);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .tag {
+    font-size: 12px;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--ink-dim);
+  }
+
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-top: 18px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 22px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    transition: all 0.2s ease;
+  }
+
+  .card--game .cta {
+    background: linear-gradient(135deg, #e8c78b, #cfa15a);
+    color: #12151c;
+    box-shadow: 0 10px 26px rgba(232, 199, 139, 0.22);
+  }
+
+  .card--game .cta:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  .card--music .cta {
+    background: linear-gradient(135deg, #7dd3fc, #818cf8);
+    color: #0b1120;
+    box-shadow: 0 10px 26px rgba(125, 211, 252, 0.22);
+  }
+
+  .card--music .cta:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  .card-links {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .ghost-link {
+    font-size: 12.5px;
+    color: var(--ink-dim);
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.28);
+    padding-bottom: 2px;
+    transition: color 0.18s ease, border-color 0.18s ease;
+  }
+
+  .ghost-link:hover {
+    color: var(--ink);
+    border-bottom-style: solid;
+    border-color: var(--ink);
+  }
+
+  /* 开发者与开源仓库展示带 */
+  .meta-band {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.9fr) minmax(0, 1.35fr) minmax(240px, 0.95fr);
+    gap: 18px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+  }
+
+  .meta-box {
+    padding: 18px 20px;
+    border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+  }
+
+  .meta-box h3 {
+    font-size: 11.5px;
+    font-family: var(--mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  .meta-box p {
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--ink-dim);
+  }
+
+  .meta-box a {
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px dotted rgba(255, 255, 255, 0.35);
+  }
+
+  .meta-box a:hover {
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .repo-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .repo-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--ink-dim);
+  }
+
+  .repo-list code {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink);
+  }
+
+  .repo-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(232, 199, 139, 0.3);
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 1024px) {
+    .hero { grid-template-columns: 1fr; }
+    .showcase { grid-template-columns: 1fr; }
+    .meta-band { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 600px) {
+    .topbar { flex-direction: column; align-items: flex-start; }
+    .topnav { justify-content: flex-start; }
+    .card { min-height: auto; }
+  }
+</style>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">夜</span>
+        <span class="brand-text">
+          <strong>夜莺 · NIGHTINGALE</strong>
+          <span>NEKOMI OPEN-SOURCE PORTAL · 7319520.XYZ</span>
+        </span>
+      </a>
+      <nav class="topnav" aria-label="主导航">
+        <a class="nav-pill" href="/game/">夜莺游戏</a>
+        <a class="nav-pill" href="https://music.7319520.xyz/">夜莺音乐</a>
+        <a class="nav-pill" href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">GitHub @nekomi66 ↗</a>
+        <span class="status-pill" id="cloudStatus"><i class="status-dot"></i><span>Cloudflare Edge 在线</span></span>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="hero-kicker">Nightingale Collection · By Nekomi</div>
+        <h1>雨夜里的故事，与耳畔的声景。</h1>
+        <p class="hero-lead">
+          欢迎来到 <strong>Nekomi (@nekomi66)</strong> 的夜莺开源门户。这里汇聚了互动叙事文字游戏《夜莺》与多端音乐播放器《夜莺音乐》的在线入口、云存档服务与全部公开代码仓库。
+        </p>
+      </div>
+      <div class="hero-aside" aria-label="站点概览">
+        <div class="metric"><span>开发者 / CREATOR</span><b>Nekomi (@nekomi66)</b></div>
+        <div class="metric"><span>开源协议 / LICENSE</span><b>GNU GPL-3.0</b></div>
+        <div class="metric"><span>托管架构 / EDGE</span><b>Cloudflare Workers</b></div>
+        <div class="metric"><span>云端数据库 / SYNC</span><b id="dbState">Cloudflare D1</b></div>
+      </div>
+    </section>
+
+    <main class="showcase" aria-label="作品入口">
+      <!-- 夜莺游戏 -->
+      <article class="card card--game">
+        <div>
+          <div class="card-head">
+            <div>
+              <span class="card-index">01 · INTERACTIVE FICTION</span>
+              <h2>夜莺游戏</h2>
+              <p class="card-sub">Nightingale Game · 互动叙事文字游戏</p>
+            </div>
+            <div class="card-art" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                <path d="M19 3v4"/><path d="M21 5h-4"/>
+              </svg>
+            </div>
+          </div>
+          <p class="card-desc" style="margin-top:18px">
+            十二篇双语故事、四十八套夜色氛围与逐句演出。支持纯本地离线游玩，也内置了基于 Cloudflare D1 的账号与云存档同步系统，跨设备随时接续你的存档、书签、摘句与手记。
+          </p>
+          <div class="tags">
+            <span class="tag">网页即玩 · 零安装</span>
+            <span class="tag">Cloudflare D1 云存档</span>
+            <span class="tag">双语故事与书签</span>
+            <span class="tag">Windows / Linux 桌面版</span>
+          </div>
+        </div>
+        <div class="card-foot">
+          <a class="cta" href="/game/">进入夜莺游戏 <span aria-hidden="true">→</span></a>
+          <div class="card-links">
+            <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Game" target="_blank" rel="noopener noreferrer">开源仓库 ↗</a>
+            <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Game/releases/latest" target="_blank" rel="noopener noreferrer">最新版本 v18.1 ↗</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- 夜莺音乐 -->
+      <article class="card card--music">
+        <div>
+          <div class="card-head">
+            <div>
+              <span class="card-index">02 · MULTI-PLATFORM AUDIO</span>
+              <h2>夜莺音乐</h2>
+              <p class="card-sub">Nightingale Music · 多端音乐播放器</p>
+            </div>
+            <div class="card-art" aria-hidden="true">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/>
+                <circle cx="6" cy="18" r="3"/>
+                <circle cx="18" cy="16" r="3"/>
+              </svg>
+            </div>
+          </div>
+          <p class="card-desc" style="margin-top:18px">
+            Nekomi 打造的多端开源音乐播放器：覆盖 Web、Android、Desktop 与 TV，集成多源检索、本地曲库、专业 DSP 音频链、AutoMix 与逐字歌词视觉体验。
+          </p>
+          <div class="tags">
+            <span class="tag">Web 播放器在线版</span>
+            <span class="tag">逐字歌词 · 流体界面</span>
+            <span class="tag">DSP 音效与 AutoMix</span>
+            <span class="tag">Android / TV / Desktop</span>
+          </div>
+        </div>
+        <div class="card-foot">
+          <a class="cta" href="https://music.7319520.xyz/">打开夜莺音乐 Web <span aria-hidden="true">→</span></a>
+          <div class="card-links">
+            <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Music" target="_blank" rel="noopener noreferrer">开源仓库 ↗</a>
+            <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Music/releases/latest" target="_blank" rel="noopener noreferrer">下载客户端 ↗</a>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <footer class="meta-band">
+      <div class="meta-box">
+        <h3>Developer · 开发者</h3>
+        <p>
+          <strong>Nekomi</strong>（<a href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">@nekomi66</a>）独立开发与维护。<br>
+          联系与反馈：<a href="mailto:support@7319520.xyz">support@7319520.xyz</a>
+        </p>
+      </div>
+
+      <div class="meta-box">
+        <h3>Open-Source Repositories · 开源仓库</h3>
+        <ul class="repo-list">
+          <li>
+            <a href="https://github.com/nekomi66/Nightingale-Game" target="_blank" rel="noopener noreferrer"><code>nekomi66/Nightingale-Game</code></a>
+            <span class="repo-badge">GPL-3.0</span>
+          </li>
+          <li>
+            <a href="https://github.com/nekomi66/Nightingale-Music" target="_blank" rel="noopener noreferrer"><code>nekomi66/Nightingale-Music</code></a>
+            <span class="repo-badge">GPL-3.0</span>
+          </li>
+          <li>
+            <a href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer"><code>nekomi66/nightingale-infinite-mail</code></a>
+            <span class="repo-badge">GPL-3.0</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="meta-box">
+        <h3>Notice · 协议与声明</h3>
+        <p>
+          本站展示与托管的公开作品均遵循 <strong>GNU GPL-3.0</strong> 开源协议，衍生修改请保留原作者署名并同等开源。全程强制 HTTPS (TLS 1.2+) 运行于 Cloudflare 边缘网络。
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      fetch('/api/health', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var el = document.getElementById('dbState');
+          if (el && d && d.ok) el.textContent = 'Cloudflare D1 · 正常';
+        })
+        .catch(function () {});
+    })();
+  </script>
+</body>
+</html>

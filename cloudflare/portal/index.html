@@ -3,37 +3,53 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#080d14">
+<meta name="theme-color" content="#05080d">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="夜莺计划（Nightingale）—— Nekomi 的开源作品集：夜莺互动叙事游戏、夜莺多端音乐播放器。">
+<meta property="og:title" content="夜莺 · Nightingale — Nekomi 开源作品门户">
+<meta property="og:description" content="雨夜里的故事，与耳畔的声景。互动叙事游戏《夜莺》与多端音乐播放器《夜莺音乐》。">
+<meta property="og:image" content="/assets/game-icon.png">
 <link rel="icon" type="image/png" href="/game/icons/icon-192.png">
+<link rel="preload" as="image" href="/assets/game-icon.png">
 <title>夜莺 · Nightingale — Nekomi 开源作品门户</title>
 <style>
+  @property --ang {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
   :root {
-    --bg: #070c12;
-    --bg-2: #0d1622;
-    --surface: rgba(16, 25, 38, 0.62);
-    --surface-hover: rgba(22, 34, 52, 0.78);
-    --border: rgba(255, 255, 255, 0.09);
-    --border-strong: rgba(255, 255, 255, 0.18);
-    --ink: #f3ede2;
-    --ink-dim: rgba(235, 228, 215, 0.68);
-    --ink-faint: rgba(235, 228, 215, 0.44);
+    --bg: #05080d;
+    --surface: rgba(14, 21, 33, 0.55);
+    --surface-2: rgba(20, 30, 46, 0.72);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --ink: #f5efe4;
+    --ink-dim: rgba(236, 229, 216, 0.7);
+    --ink-faint: rgba(236, 229, 216, 0.42);
     --gold: #e8c78b;
-    --gold-soft: rgba(232, 199, 139, 0.14);
+    --gold-2: #cfa15a;
     --teal: #7dd3fc;
     --violet: #a78bfa;
-    --teal-soft: rgba(125, 211, 252, 0.13);
+    --rose: #fb7185;
+    --amber: #fbbf24;
     --ok: #86efac;
-    --radius-xl: 24px;
-    --radius-lg: 16px;
+    --radius-xl: 28px;
+    --radius-lg: 18px;
     --radius-pill: 999px;
-    --serif: "Noto Serif SC", "Songti SC", "STSong", "Source Han Serif SC", Georgia, serif;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --intro: 1.55s;
+    --title-grad: linear-gradient(100deg, #fbf6ec 0%, #e8c78b 22%, #f6dcae 34%, #bae6fd 52%, #c4b5fd 66%, #e8c78b 82%, #fbf6ec 100%);
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
     --sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Consolas, monospace;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
 
   html, body {
     min-height: 100%;
@@ -41,58 +57,257 @@
     color: var(--ink);
     font-family: var(--sans);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
     overflow-x: hidden;
   }
 
-  /* 大屏分层夜空背景 */
+  ::selection { background: rgba(232, 199, 139, 0.35); color: #fff; }
+
+  a { color: inherit; }
+
+  /* ========== 开场幕布 ========== */
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(40% 40% at 50% 50%, rgba(232, 199, 139, 0.08), transparent 70%),
+      #04070b;
+    animation: loaderOut 1s var(--ease-in-out) 1.25s forwards;
+  }
+
+  .loader-inner { text-align: center; }
+
+  .loader-mark {
+    display: flex;
+    gap: 0.18em;
+    justify-content: center;
+    font-family: var(--serif);
+    font-size: clamp(54px, 8vw, 96px);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+
+  .loader-mark span {
+    display: inline-block;
+    background: var(--title-grad);
+    background-size: 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(18px) scale(0.94);
+    animation: loaderChar 0.9s var(--ease-out) forwards;
+  }
+
+  .loader-mark span:nth-child(2) { animation-delay: 0.16s; background-position: 60% 0; }
+
+  .loader-line {
+    width: 0;
+    height: 1px;
+    margin: 22px auto 16px;
+    background: linear-gradient(90deg, transparent, var(--gold), var(--teal), transparent);
+    animation: loaderLine 0.9s var(--ease-out) 0.3s forwards;
+  }
+
+  .loader-cap {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--ink-faint);
+    opacity: 0;
+    animation: loaderCap 1s var(--ease-out) 0.45s forwards;
+  }
+
+  @keyframes loaderChar { to { opacity: 1; filter: blur(0); transform: none; } }
+  @keyframes loaderLine { to { width: min(240px, 50vw); } }
+  @keyframes loaderCap { from { letter-spacing: 0.2em; } to { opacity: 1; letter-spacing: 0.6em; } }
+  @keyframes loaderOut {
+    0% { clip-path: inset(0 0 0 0); }
+    100% { clip-path: inset(0 0 100% 0); visibility: hidden; pointer-events: none; }
+  }
+
+  /* ========== 背景层 ========== */
+  #sky {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
   .backdrop {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     background:
-      radial-gradient(60% 55% at 18% 18%, rgba(232, 199, 139, 0.11), transparent 65%),
-      radial-gradient(55% 55% at 84% 22%, rgba(125, 211, 252, 0.12), transparent 65%),
-      radial-gradient(50% 60% at 62% 88%, rgba(167, 139, 250, 0.09), transparent 70%),
-      linear-gradient(180deg, #070c12 0%, #0a121c 55%, #070b11 100%);
+      radial-gradient(120% 80% at 50% -10%, rgba(30, 48, 78, 0.55), transparent 60%),
+      linear-gradient(180deg, #05080d 0%, #08101a 55%, #04070b 100%);
   }
+
+  .aurora {
+    position: fixed;
+    inset: -20vmax;
+    z-index: 0;
+    pointer-events: none;
+    filter: blur(80px) saturate(120%);
+    opacity: 0.75;
+  }
+
+  .aurora i {
+    position: absolute;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+    will-change: transform;
+  }
+
+  .aurora .a1 {
+    width: 46vmax; height: 46vmax;
+    left: 12%; top: 10%;
+    background: radial-gradient(circle, rgba(232, 199, 139, 0.22), transparent 65%);
+    animation: drift1 26s ease-in-out infinite alternate;
+  }
+
+  .aurora .a2 {
+    width: 52vmax; height: 52vmax;
+    right: 8%; top: 4%;
+    background: radial-gradient(circle, rgba(125, 211, 252, 0.2), transparent 65%);
+    animation: drift2 32s ease-in-out infinite alternate;
+  }
+
+  .aurora .a3 {
+    width: 48vmax; height: 48vmax;
+    left: 38%; bottom: 0;
+    background: radial-gradient(circle, rgba(167, 139, 250, 0.18), transparent 65%);
+    animation: drift3 38s ease-in-out infinite alternate;
+  }
+
+  @keyframes drift1 { to { transform: translate3d(14vmax, 8vmax, 0) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate3d(-16vmax, 10vmax, 0) scale(0.9); } }
+  @keyframes drift3 { to { transform: translate3d(-10vmax, -12vmax, 0) scale(1.2); } }
 
   .grid-overlay {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    opacity: 0.22;
+    opacity: 0.35;
     background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-    background-size: 72px 72px;
-    mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
-    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 35%, #000 35%, transparent 100%);
+      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 100%);
+    animation: gridPan 40s linear infinite;
   }
 
+  @keyframes gridPan { to { background-position: 80px 80px, 80px 80px; } }
+
+  .grain {
+    position: fixed;
+    inset: -50%;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain 1.2s steps(6) infinite;
+  }
+
+  @keyframes grain {
+    0% { transform: translate(0, 0); }
+    20% { transform: translate(-4%, 3%); }
+    40% { transform: translate(3%, -5%); }
+    60% { transform: translate(-6%, -2%); }
+    80% { transform: translate(5%, 4%); }
+    100% { transform: translate(0, 0); }
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(ellipse 90% 80% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+  }
+
+  .spotlight {
+    position: fixed;
+    left: 0; top: 0;
+    width: 620px; height: 620px;
+    margin: -310px 0 0 -310px;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232, 199, 139, 0.085), rgba(125, 211, 252, 0.04) 40%, transparent 68%);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    will-change: transform;
+  }
+
+  body.pointer-in .spotlight { opacity: 1; }
+
+  /* ========== 布局 ========== */
   .shell {
     position: relative;
-    z-index: 1;
+    z-index: 4;
     max-width: 1520px;
     margin: 0 auto;
-    padding: clamp(20px, 2.8vw, 44px) clamp(20px, 4vw, 64px) clamp(32px, 4vw, 56px);
+    padding: clamp(20px, 2.6vw, 40px) clamp(20px, 4vw, 64px) clamp(28px, 3vw, 44px);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: clamp(28px, 3.6vw, 52px);
+    gap: clamp(30px, 3.8vw, 56px);
   }
 
-  /* 顶部报头 */
+  /* ========== 入场动画基础 ========== */
+  .js [data-reveal] {
+    opacity: 0;
+    transform: translateY(34px);
+    filter: blur(8px);
+    transition:
+      opacity 1.1s var(--ease-out) var(--d, 0s),
+      transform 1.1s var(--ease-out) var(--d, 0s),
+      filter 1.1s var(--ease-out) var(--d, 0s);
+  }
+
+  .js [data-reveal].in {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  /* ========== 顶栏 ========== */
   .topbar {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 18px;
-    border-bottom: 1px solid var(--border);
+    padding: 12px 14px 12px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: rgba(10, 16, 26, 0.45);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
+
+  .topbar::after {
+    content: "";
+    position: absolute;
+    left: 10%; right: 10%; bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(232, 199, 139, 0.55), rgba(125, 211, 252, 0.55), transparent);
+    background-size: 200% 100%;
+    animation: lineFlow 6s linear infinite;
+  }
+
+  @keyframes lineFlow { to { background-position: -200% 0; } }
 
   .brand {
     display: flex;
@@ -103,80 +318,136 @@
   }
 
   .brand-mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(232, 199, 139, 0.22), rgba(125, 211, 252, 0.16));
-    border: 1px solid rgba(232, 199, 139, 0.32);
+    position: relative;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
     display: grid;
     place-items: center;
     color: var(--gold);
     font-family: var(--serif);
-    font-size: 18px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    font-size: 19px;
+    background: linear-gradient(135deg, rgba(232, 199, 139, 0.16), rgba(125, 211, 252, 0.1));
+    isolation: isolate;
   }
+
+  .brand-mark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(from var(--ang), rgba(232, 199, 139, 0.9), rgba(125, 211, 252, 0.2), rgba(167, 139, 250, 0.9), rgba(232, 199, 139, 0.2), rgba(232, 199, 139, 0.9));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: spinAng 5s linear infinite;
+  }
+
+  .brand-mark::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    z-index: -1;
+    border-radius: 18px;
+    background: radial-gradient(circle, rgba(232, 199, 139, 0.35), transparent 70%);
+    filter: blur(8px);
+    animation: breathe 4s ease-in-out infinite;
+  }
+
+  @keyframes spinAng { to { --ang: 360deg; } }
+  @keyframes breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.9; } }
 
   .brand-text strong {
     display: block;
     font-family: var(--serif);
     font-size: 16px;
-    letter-spacing: 0.16em;
+    letter-spacing: 0.18em;
     font-weight: 600;
   }
 
   .brand-text span {
     display: block;
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--ink-faint);
-    letter-spacing: 0.14em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
-    margin-top: 2px;
+    margin-top: 3px;
   }
 
   .topnav {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
     justify-content: flex-end;
   }
 
   .nav-pill {
+    --tx: 0px; --ty: 0px;
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    padding: 8px 14px;
+    padding: 9px 15px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.03);
     color: var(--ink-dim);
     text-decoration: none;
     font-size: 12.5px;
     letter-spacing: 0.06em;
-    transition: all 0.2s ease;
+    overflow: hidden;
+    transform: translate(var(--tx), var(--ty));
+    transition: color 0.25s ease, background 0.25s ease, transform 0.35s var(--ease-out);
   }
 
-  .nav-pill:hover {
-    color: var(--ink);
-    border-color: var(--border-strong);
-    background: rgba(255, 255, 255, 0.07);
-    transform: translateY(-1px);
+  .nav-pill::before {
+    content: "";
+    position: absolute;
+    left: 15px; right: 15px; bottom: 5px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold), var(--teal));
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.45s var(--ease-out);
+  }
+
+  .nav-pill:hover { color: var(--ink); background: rgba(255, 255, 255, 0.05); }
+  .nav-pill:hover::before { transform: scaleX(1); transform-origin: left; }
+
+  .beta-mini {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: #1a0b10;
+    background: linear-gradient(135deg, var(--rose), var(--amber));
+    box-shadow: 0 0 12px rgba(251, 113, 133, 0.45);
+    animation: betaPulse 2.4s ease-in-out infinite;
+  }
+
+  @keyframes betaPulse {
+    0%, 100% { box-shadow: 0 0 8px rgba(251, 113, 133, 0.35); }
+    50% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.7); }
   }
 
   .status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 7px 13px;
+    gap: 9px;
+    padding: 8px 14px;
+    margin-left: 4px;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(134, 239, 172, 0.24);
-    background: rgba(134, 239, 172, 0.07);
+    border: 1px solid rgba(134, 239, 172, 0.22);
+    background: rgba(134, 239, 172, 0.06);
     color: #bbf7d0;
     font-size: 12px;
     letter-spacing: 0.04em;
   }
 
   .status-dot {
+    position: relative;
     width: 7px;
     height: 7px;
     border-radius: 50%;
@@ -184,205 +455,743 @@
     box-shadow: 0 0 10px rgba(134, 239, 172, 0.85);
   }
 
-  /* 主视觉标题区（大屏左右分栏） */
+  .status-dot::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid var(--ok);
+    animation: ping 2s var(--ease-out) infinite;
+  }
+
+  @keyframes ping { from { transform: scale(1); opacity: 0.9; } to { transform: scale(3.2); opacity: 0; } }
+
+  /* ========== 主视觉 ========== */
   .hero {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
-    gap: clamp(20px, 3vw, 48px);
+    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.6fr);
+    gap: clamp(24px, 3.4vw, 56px);
     align-items: end;
+    padding-top: clamp(4px, 1.6vw, 24px);
   }
 
   .hero-kicker {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     font-family: var(--mono);
     font-size: 12px;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.24em;
     color: var(--gold);
     text-transform: uppercase;
-    margin-bottom: 14px;
+    margin-bottom: 20px;
   }
 
-  .hero-kicker::before {
-    content: "";
-    width: 28px;
+  .hero-kicker .kline {
+    width: 40px;
     height: 1px;
     background: linear-gradient(90deg, var(--gold), transparent);
+    transform-origin: left;
+  }
+
+  .js .hero-kicker .kline { transform: scaleX(0); animation: grow 1.2s var(--ease-out) calc(var(--intro) + 0.05s) forwards; }
+  @keyframes grow { to { transform: scaleX(1); } }
+
+  .hero-kicker .sparkle {
+    display: inline-block;
+    color: var(--teal);
+    animation: twinkle 2.8s ease-in-out infinite;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.4; transform: scale(0.8) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.15) rotate(90deg); }
   }
 
   .hero h1 {
+    position: relative;
     font-family: var(--serif);
-    font-size: clamp(34px, 4.4vw, 64px);
-    line-height: 1.14;
-    letter-spacing: 0.08em;
+    font-size: clamp(38px, 5.2vw, 82px);
+    line-height: 1.16;
+    letter-spacing: 0.06em;
     font-weight: 600;
-    background: linear-gradient(115deg, #f8f3e9 0%, #e8c78b 52%, #bae6fd 100%);
+    background: var(--title-grad);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
+  .hero h1 .line { display: block; perspective: 900px; }
+  .hero h1.split { background: none; }
+
+  .hero h1 .char {
+    display: inline-block;
+    background-image: var(--title-grad);
+    background-size: var(--W, 800px) 100%;
+    background-repeat: repeat-x;
+    background-position: calc(0px - var(--x, 0px)) 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transform-origin: 50% 100%;
+    opacity: 0;
+    animation:
+      charIn 1.15s var(--ease-out) calc(var(--intro) + var(--i) * 0.045s) forwards,
+      shimmer 9s linear calc(var(--intro) + 1.4s) infinite;
+  }
+
+  @keyframes charIn {
+    from { opacity: 0; transform: translateY(0.55em) rotateX(-70deg); filter: blur(10px); }
+    to { opacity: 1; transform: none; filter: blur(0); }
+  }
+
+  @keyframes shimmer {
+    from { background-position: calc(0px - var(--x, 0px)) 0; }
+    to { background-position: calc(var(--W, 800px) - var(--x, 0px)) 0; }
+  }
+
   .hero-lead {
-    margin-top: 16px;
-    font-size: clamp(14px, 1.15vw, 17px);
-    line-height: 1.8;
+    margin-top: 22px;
+    font-size: clamp(14.5px, 1.15vw, 17px);
+    line-height: 1.9;
     color: var(--ink-dim);
     max-width: 680px;
   }
 
+  .hero-lead strong { color: var(--ink); font-weight: 600; }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 30px;
+  }
+
+  /* ========== 按钮 ========== */
+  .btn {
+    --tx: 0px; --ty: 0px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 24px;
+    border-radius: 14px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    overflow: hidden;
+    isolation: isolate;
+    transform: translate(var(--tx), var(--ty));
+    transition: transform 0.4s var(--ease-out), box-shadow 0.3s ease, filter 0.3s ease;
+  }
+
+  .btn .arrow {
+    display: inline-block;
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  .btn:hover .arrow { transform: translateX(5px); }
+
+  .btn::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    left: -60%;
+    width: 40%;
+    z-index: -1;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+    transform: skewX(-20deg);
+    animation: sheen 4.5s var(--ease-in-out) infinite;
+  }
+
+  @keyframes sheen {
+    0%, 60% { left: -60%; }
+    100% { left: 130%; }
+  }
+
+  .btn--gold {
+    background: linear-gradient(135deg, #f3d9a6, #e8c78b 40%, #cfa15a);
+    color: #14120d;
+    box-shadow: 0 12px 30px rgba(232, 199, 139, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .btn--gold:hover { box-shadow: 0 18px 44px rgba(232, 199, 139, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+
+  .btn--ice {
+    background: linear-gradient(135deg, #a5e4ff, #7dd3fc 40%, #818cf8);
+    color: #0a1020;
+    box-shadow: 0 12px 30px rgba(125, 211, 252, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  }
+
+  .btn--ice:hover { box-shadow: 0 18px 44px rgba(125, 211, 252, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+
+  .btn--glass {
+    color: var(--ink);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .btn--glass::after { background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.12), transparent); }
+  .btn--glass:hover { background: rgba(255, 255, 255, 0.08); }
+
+  /* ========== 右侧数据面板 ========== */
   .hero-aside {
-    padding: 18px 20px;
-    border-radius: var(--radius-lg);
-    background: rgba(255, 255, 255, 0.03);
+    position: relative;
+    border-radius: var(--radius-xl);
+    padding: 22px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
     border: 1px solid var(--border);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+  }
+
+  .hero-aside::before {
+    content: "";
+    position: absolute;
+    top: -40%; right: -30%;
+    width: 70%; height: 80%;
+    background: radial-gradient(circle, rgba(232, 199, 139, 0.16), transparent 70%);
+    animation: breathe 6s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  .stats {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
+    gap: 10px;
   }
 
-  .metric span {
+  .stat {
+    position: relative;
+    padding: 14px 14px 12px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    transition: border-color 0.3s ease, transform 0.4s var(--ease-out), background 0.3s ease;
+  }
+
+  .stat:hover { transform: translateY(-3px); border-color: rgba(232, 199, 139, 0.3); background: rgba(0, 0, 0, 0.28); }
+
+  .stat b {
     display: block;
-    font-size: 11px;
-    color: var(--ink-faint);
-    letter-spacing: 0.1em;
-    margin-bottom: 4px;
-  }
-
-  .metric b {
-    font-size: 14px;
+    font-family: var(--serif);
+    font-size: clamp(26px, 2.2vw, 34px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.02em;
     color: var(--ink);
-    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* 大屏双旗舰入口卡片 */
+  .stat b small { font-size: 0.5em; margin-left: 3px; color: var(--ink-faint); font-family: var(--sans); }
+
+  .stat > span {
+    display: block;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+  }
+
+  .stat--bug { border-color: rgba(251, 113, 133, 0.22); background: rgba(251, 113, 133, 0.05); }
+  .stat--bug:hover { border-color: rgba(251, 113, 133, 0.5); background: rgba(251, 113, 133, 0.09); }
+  .stat--bug b { color: #fda4af; }
+  .stat--bug b small { color: rgba(253, 164, 175, 0.7); }
+
+  .metrics {
+    list-style: none;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.1);
+    display: grid;
+    gap: 9px;
+  }
+
+  .metrics li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+  }
+
+  .metrics li span {
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+    font-size: 11px;
+    font-family: var(--mono);
+  }
+
+  .metrics li b { font-weight: 500; color: var(--ink); text-align: right; }
+
+  .metrics li b.live { color: #bbf7d0; }
+
+  /* ========== 跑马灯 ========== */
+  .marquee {
+    position: relative;
+    overflow: hidden;
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 48s linear infinite;
+  }
+
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+
+  .marquee-group {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .marquee-group span {
+    display: inline-flex;
+    align-items: center;
+    gap: 26px;
+    padding-right: 26px;
+    font-family: var(--serif);
+    font-size: clamp(15px, 1.4vw, 20px);
+    letter-spacing: 0.16em;
+    color: var(--ink-faint);
+    white-space: nowrap;
+    transition: color 0.3s ease;
+  }
+
+  .marquee-group span:hover { color: var(--ink); }
+
+  .marquee-group span::after {
+    content: "✦";
+    font-size: 0.7em;
+    color: var(--gold);
+    opacity: 0.7;
+  }
+
+  .marquee-group span.hl { color: rgba(253, 164, 175, 0.85); }
+  .marquee-group span.en { font-family: var(--mono); font-size: clamp(12px, 1vw, 14px); letter-spacing: 0.24em; }
+
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  /* ========== 卡片 ========== */
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: clamp(18px, 2vw, 26px);
+  }
+
+  .section-head h2 {
+    font-family: var(--serif);
+    font-size: clamp(22px, 2vw, 30px);
+    letter-spacing: 0.12em;
+    font-weight: 600;
+  }
+
+  .section-head p {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.2em;
+    color: var(--ink-faint);
+    text-transform: uppercase;
+  }
+
   .showcase {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(20px, 2.4vw, 32px);
   }
 
+  .card-wrap { perspective: 1400px; }
+
   .card {
+    --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; --lift: 0px;
+    --accent: 232, 199, 139;
     position: relative;
+    height: 100%;
     border-radius: var(--radius-xl);
-    padding: clamp(24px, 2.8vw, 40px);
+    padding: clamp(18px, 2vw, 26px);
     background: var(--surface);
     border: 1px solid var(--border);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
-    overflow: hidden;
+    backdrop-filter: blur(24px) saturate(130%);
+    -webkit-backdrop-filter: blur(24px) saturate(130%);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 24px;
-    min-height: clamp(340px, 34vw, 440px);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, background 0.28s ease, box-shadow 0.28s ease;
+    gap: 22px;
+    transform: rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift));
+    transition: transform 0.6s var(--ease-out), background 0.4s ease, box-shadow 0.4s ease;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    isolation: isolate;
   }
 
+  .card.tilting { transition: transform 0.12s linear, background 0.4s ease, box-shadow 0.4s ease; }
+
+  .card--music { --accent: 125, 211, 252; }
+
+  .card:hover {
+    --lift: -6px;
+    background: var(--surface-2);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(var(--accent), 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  /* 流光描边 */
   .card::before {
     content: "";
     position: absolute;
     inset: -1px;
-    z-index: 0;
+    z-index: 2;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(from var(--ang), transparent 0deg, rgba(var(--accent), 0.95) 40deg, transparent 110deg, transparent 180deg, rgba(var(--accent), 0.6) 220deg, transparent 290deg);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.25;
+    animation: spinAng 7s linear infinite;
+    transition: opacity 0.5s ease;
     pointer-events: none;
-    opacity: 0.72;
-    transition: opacity 0.28s ease;
   }
 
-  .card--game::before {
-    background:
-      radial-gradient(75% 65% at 92% 10%, rgba(232, 199, 139, 0.18), transparent 62%),
-      radial-gradient(60% 55% at 10% 95%, rgba(232, 199, 139, 0.08), transparent 60%);
+  .card:hover::before { opacity: 1; }
+
+  /* 鼠标聚光 */
+  .card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: radial-gradient(520px circle at var(--mx) var(--my), rgba(var(--accent), 0.13), transparent 45%);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
   }
 
-  .card--music::before {
-    background:
-      radial-gradient(75% 65% at 92% 10%, rgba(125, 211, 252, 0.18), transparent 62%),
-      radial-gradient(60% 55% at 10% 95%, rgba(167, 139, 250, 0.14), transparent 60%);
-  }
-
-  .card:hover {
-    transform: translateY(-4px);
-    background: var(--surface-hover);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  }
-
-  .card--game:hover { border-color: rgba(232, 199, 139, 0.42); }
-  .card--music:hover { border-color: rgba(125, 211, 252, 0.42); }
+  .card:hover::after { opacity: 1; }
 
   .card > * { position: relative; z-index: 1; }
 
-  /* 大屏宣传视觉图横幅（16:9 影院比例） */
+  /* 横幅 */
   .card-banner {
     position: relative;
+    display: block;
     width: 100%;
-    aspect-ratio: 16 / 8.2;
-    border-radius: 16px;
+    aspect-ratio: 16 / 8.4;
+    border-radius: 20px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.1);
-    display: flex;
+    text-decoration: none;
+    color: var(--ink);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  }
+
+  .banner-copy {
+    position: absolute;
+    left: clamp(18px, 2.2vw, 30px);
+    bottom: clamp(16px, 2vw, 26px);
+    z-index: 4;
+    max-width: 62%;
+  }
+
+  .banner-copy .eyebrow {
+    display: inline-flex;
     align-items: center;
-    justify-content: space-between;
-    padding: clamp(18px, 2vw, 28px);
-    margin-bottom: 6px;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.22em;
+    color: rgba(var(--accent), 1);
+    margin-bottom: 10px;
   }
 
-  .card--game .card-banner {
-    background:
-      radial-gradient(65% 80% at 80% 25%, rgba(232, 199, 139, 0.28), transparent 62%),
-      radial-gradient(50% 60% at 15% 85%, rgba(56, 102, 145, 0.35), transparent 65%),
-      linear-gradient(135deg, #0b1420 0%, #132234 55%, #0d1624 100%);
-  }
-
-  .card--music .card-banner {
-    background:
-      radial-gradient(65% 80% at 80% 25%, rgba(125, 211, 252, 0.28), transparent 62%),
-      radial-gradient(55% 70% at 20% 85%, rgba(167, 139, 250, 0.32), transparent 65%),
-      linear-gradient(135deg, #0b1120 0%, #141b34 55%, #0d1a2c 100%);
-  }
-
-  .banner-visual {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    z-index: 1;
-  }
-
-  .banner-icon {
-    width: clamp(68px, 6vw, 92px);
-    height: clamp(68px, 6vw, 92px);
-    border-radius: 20px;
-    object-fit: cover;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    flex-shrink: 0;
+  .banner-copy .eyebrow::before {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 10px currentColor;
+    animation: breathe 2s ease-in-out infinite;
   }
 
   .banner-copy strong {
     display: block;
     font-family: var(--serif);
-    font-size: clamp(20px, 1.9vw, 28px);
+    font-size: clamp(22px, 2.2vw, 34px);
     letter-spacing: 0.1em;
-    color: var(--ink);
+    line-height: 1.2;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
   }
 
-  .banner-copy span {
+  .banner-copy span.sub {
     display: block;
-    margin-top: 6px;
-    font-size: 12.5px;
+    margin-top: 8px;
+    font-size: 12px;
     color: var(--ink-dim);
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
   }
 
-  .banner-deco {
+  /* 游戏横幅 */
+  .game-art {
     position: absolute;
-    right: 18px;
-    bottom: 12px;
-    opacity: 0.22;
+    inset: -4%;
+    background: url("/assets/game-icon.png") center 32% / cover no-repeat;
+    animation: kenburns 22s ease-in-out infinite alternate;
+    transition: filter 0.6s ease;
+    filter: saturate(0.9) brightness(0.85);
+  }
+
+  .card--game:hover .game-art { filter: saturate(1.1) brightness(1); }
+
+  @keyframes kenburns {
+    from { transform: scale(1.04) translate(0, 0); }
+    to { transform: scale(1.16) translate(-2%, -3%); }
+  }
+
+  .game-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(90deg, rgba(5, 8, 14, 0.92) 0%, rgba(5, 8, 14, 0.6) 38%, rgba(5, 8, 14, 0.05) 72%),
+      linear-gradient(0deg, rgba(5, 8, 14, 0.75) 0%, transparent 45%);
+  }
+
+  .rain {
+    position: absolute;
+    inset: -50% 0 0 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.4;
+    background-image:
+      repeating-linear-gradient(105deg, transparent 0 22px, rgba(200, 225, 255, 0.22) 22px 23px, transparent 23px 51px),
+      repeating-linear-gradient(100deg, transparent 0 37px, rgba(200, 225, 255, 0.14) 37px 38px, transparent 38px 83px);
+    background-size: 100% 140px, 100% 220px;
+    mask-image: linear-gradient(180deg, transparent, #000 30%, #000 80%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 80%, transparent);
+    animation: rainFall 0.9s linear infinite;
+  }
+
+  @keyframes rainFall { to { background-position: -20px 140px, -30px 220px; } }
+
+  .moon-glow {
+    position: absolute;
+    right: 12%; top: 6%;
+    z-index: 2;
+    width: 34%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(232, 214, 180, 0.32), transparent 65%);
+    mix-blend-mode: screen;
+    animation: breathe 5s ease-in-out infinite;
     pointer-events: none;
   }
+
+  .play-orb {
+    position: absolute;
+    right: clamp(18px, 2.4vw, 32px);
+    bottom: clamp(16px, 2vw, 26px);
+    z-index: 4;
+    width: 58px; height: 58px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #14120d;
+    background: linear-gradient(135deg, #f3d9a6, #cfa15a);
+    box-shadow: 0 10px 30px rgba(232, 199, 139, 0.45);
+    transition: transform 0.5s var(--ease-out);
+  }
+
+  .play-orb::before,
+  .play-orb::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(232, 199, 139, 0.7);
+    animation: ripple 2.6s var(--ease-out) infinite;
+  }
+
+  .play-orb::after { animation-delay: 1.3s; }
+
+  @keyframes ripple { from { transform: scale(1); opacity: 0.9; } to { transform: scale(2.1); opacity: 0; } }
+
+  .card-banner:hover .play-orb { transform: scale(1.1); }
+
+  /* 音乐横幅 */
+  .music-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(60% 80% at 82% 30%, rgba(125, 211, 252, 0.3), transparent 62%),
+      radial-gradient(55% 70% at 18% 90%, rgba(167, 139, 250, 0.35), transparent 65%),
+      linear-gradient(135deg, #090f1d 0%, #121a35 55%, #0b1628 100%);
+  }
+
+  .music-bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(from var(--ang) at 74% 48%, transparent, rgba(125, 211, 252, 0.12), transparent 30%, rgba(167, 139, 250, 0.14), transparent 60%);
+    animation: spinAng 14s linear infinite;
+  }
+
+  .turntable {
+    position: absolute;
+    right: 8%;
+    top: 50%;
+    z-index: 2;
+    width: clamp(130px, 15vw, 210px);
+    aspect-ratio: 1;
+    transform: translateY(-56%);
+  }
+
+  .vinyl {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, transparent 36%, rgba(0, 0, 0, 0) 36.5%),
+      repeating-radial-gradient(circle, #0c0d12 0 1.6px, #17181f 1.6px 3.2px);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 60px rgba(125, 211, 252, 0.15);
+    animation: spin 7s linear infinite;
+  }
+
+  .vinyl::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 20deg, transparent 0deg, rgba(255, 255, 255, 0.12) 30deg, transparent 70deg, transparent 180deg, rgba(167, 139, 250, 0.14) 210deg, transparent 250deg);
+  }
+
+  .vinyl img {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 38%;
+    height: 38%;
+    margin: -19% 0 0 -19%;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #0c0d12;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  .vinyl::after {
+    content: "";
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 6px; height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: #05080d;
+    z-index: 2;
+  }
+
+  .card--music:hover .vinyl { animation-duration: 2.4s; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tonearm {
+    position: absolute;
+    right: -14%;
+    top: -12%;
+    width: 60%;
+    z-index: 3;
+    transform-origin: 82% 14%;
+    transform: rotate(8deg);
+    transition: transform 0.8s var(--ease-out);
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5));
+  }
+
+  .card--music:hover .tonearm { transform: rotate(18deg); }
+
+  .eq {
+    position: absolute;
+    left: clamp(18px, 2.2vw, 30px);
+    top: clamp(16px, 2vw, 24px);
+    z-index: 3;
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 38px;
+  }
+
+  .eq i {
+    width: 4px;
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(180deg, var(--teal), var(--violet));
+    transform-origin: bottom;
+    animation: eq 1s ease-in-out infinite alternate;
+    box-shadow: 0 0 8px rgba(125, 211, 252, 0.4);
+  }
+
+  .eq i:nth-child(1) { animation-duration: 0.9s; }
+  .eq i:nth-child(2) { animation-duration: 0.6s; animation-delay: -0.2s; }
+  .eq i:nth-child(3) { animation-duration: 1.1s; animation-delay: -0.5s; }
+  .eq i:nth-child(4) { animation-duration: 0.7s; animation-delay: -0.1s; }
+  .eq i:nth-child(5) { animation-duration: 0.95s; animation-delay: -0.6s; }
+  .eq i:nth-child(6) { animation-duration: 0.55s; animation-delay: -0.3s; }
+  .eq i:nth-child(7) { animation-duration: 1.2s; animation-delay: -0.8s; }
+  .eq i:nth-child(8) { animation-duration: 0.8s; animation-delay: -0.4s; }
+  .eq i:nth-child(9) { animation-duration: 0.65s; animation-delay: -0.7s; }
+  .eq i:nth-child(10) { animation-duration: 1s; animation-delay: -0.15s; }
+
+  @keyframes eq {
+    0% { transform: scaleY(0.15); }
+    50% { transform: scaleY(0.75); }
+    100% { transform: scaleY(0.35); }
+  }
+
+  .wave {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    z-index: 2;
+    height: 46%;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .wave path { animation: waveMove 6s linear infinite; }
+  .wave path:nth-child(2) { animation-duration: 9s; animation-direction: reverse; }
+
+  @keyframes waveMove { to { transform: translateX(-50%); } }
+
+  .beta-ribbon {
+    position: absolute;
+    top: 18px;
+    right: -42px;
+    z-index: 5;
+    width: 170px;
+    padding: 6px 0;
+    text-align: center;
+    transform: rotate(38deg);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.3em;
+    color: #1a0b10;
+    background: repeating-linear-gradient(-45deg, var(--amber) 0 10px, #fcd34d 10px 20px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    background-size: 28px 28px;
+    animation: stripes 1.2s linear infinite;
+  }
+
+  @keyframes stripes { to { background-position: 28px 0; } }
+
+  /* 卡片正文 */
+  .card-body { padding: 0 clamp(4px, 0.6vw, 10px); }
 
   .card-head {
     display: flex;
@@ -392,56 +1201,56 @@
   }
 
   .card-index {
+    display: inline-block;
     font-family: var(--mono);
     font-size: 11px;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.22em;
     text-transform: uppercase;
     margin-bottom: 10px;
-    display: inline-block;
+    color: rgb(var(--accent));
   }
 
-  .card--game .card-index { color: var(--gold); }
-  .card--music .card-index { color: var(--teal); }
-
-  .card h2 {
+  .card h3 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     font-family: var(--serif);
-    font-size: clamp(24px, 2.3vw, 34px);
-    letter-spacing: 0.08em;
+    font-size: clamp(26px, 2.4vw, 36px);
+    letter-spacing: 0.1em;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.2;
   }
 
   .card-sub {
     font-size: 13px;
     color: var(--ink-faint);
     letter-spacing: 0.08em;
-    margin-top: 6px;
+    margin-top: 7px;
   }
 
   .card-art {
-    width: 64px;
-    height: 64px;
+    width: 60px;
+    height: 60px;
     border-radius: 18px;
     display: grid;
     place-items: center;
     flex-shrink: 0;
+    color: rgb(var(--accent));
+    background: rgba(var(--accent), 0.1);
+    border: 1px solid rgba(var(--accent), 0.26);
+    transition: transform 0.6s var(--ease-out), background 0.3s ease;
   }
 
-  .card--game .card-art {
-    background: rgba(232, 199, 139, 0.11);
-    border: 1px solid rgba(232, 199, 139, 0.28);
-    color: var(--gold);
-  }
+  .card:hover .card-art { transform: rotate(-8deg) scale(1.06); background: rgba(var(--accent), 0.18); }
 
-  .card--music .card-art {
-    background: rgba(125, 211, 252, 0.11);
-    border: 1px solid rgba(125, 211, 252, 0.28);
-    color: var(--teal);
-  }
+  .card-art svg { animation: floaty 4s ease-in-out infinite; }
+
+  @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 
   .card-desc {
+    margin-top: 16px;
     font-size: clamp(13.5px, 1.05vw, 15.5px);
-    line-height: 1.85;
+    line-height: 1.9;
     color: var(--ink-dim);
   }
 
@@ -454,108 +1263,286 @@
 
   .tag {
     font-size: 12px;
-    padding: 5px 11px;
+    padding: 6px 12px;
     border-radius: var(--radius-pill);
-    background: rgba(255, 255, 255, 0.045);
+    background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
     color: var(--ink-dim);
+    transition: all 0.3s var(--ease-out);
+  }
+
+  .tag:hover {
+    color: var(--ink);
+    border-color: rgba(var(--accent), 0.45);
+    background: rgba(var(--accent), 0.1);
+    transform: translateY(-2px);
   }
 
   .card-foot {
+    margin-top: auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
     flex-wrap: wrap;
-    padding-top: 18px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-  }
-
-  .cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 12px 22px;
-    border-radius: 12px;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-    transition: all 0.2s ease;
-  }
-
-  .card--game .cta {
-    background: linear-gradient(135deg, #e8c78b, #cfa15a);
-    color: #12151c;
-    box-shadow: 0 10px 26px rgba(232, 199, 139, 0.22);
-  }
-
-  .card--game .cta:hover {
-    filter: brightness(1.06);
-    transform: translateY(-1px);
-  }
-
-  .card--music .cta {
-    background: linear-gradient(135deg, #7dd3fc, #818cf8);
-    color: #0b1120;
-    box-shadow: 0 10px 26px rgba(125, 211, 252, 0.22);
-  }
-
-  .card--music .cta:hover {
-    filter: brightness(1.06);
-    transform: translateY(-1px);
+    padding: 18px clamp(4px, 0.6vw, 10px) 2px;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
   }
 
   .card-links {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 18px;
     flex-wrap: wrap;
   }
 
   .ghost-link {
+    position: relative;
     font-size: 12.5px;
     color: var(--ink-dim);
     text-decoration: none;
-    border-bottom: 1px dashed rgba(255, 255, 255, 0.28);
-    padding-bottom: 2px;
-    transition: color 0.18s ease, border-color 0.18s ease;
+    padding-bottom: 3px;
+    transition: color 0.25s ease;
   }
 
-  .ghost-link:hover {
-    color: var(--ink);
-    border-bottom-style: solid;
-    border-color: var(--ink);
+  .ghost-link::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.35;
+    transform-origin: right;
+    transition: transform 0.45s var(--ease-out), opacity 0.3s ease;
   }
 
-  /* 开发者与开源仓库展示带 */
+  .ghost-link:hover { color: var(--ink); }
+  .ghost-link:hover::after { opacity: 1; animation: underline 0.6s var(--ease-out); }
+
+  @keyframes underline {
+    0% { transform: scaleX(1); transform-origin: right; }
+    49% { transform: scaleX(0); transform-origin: right; }
+    50% { transform: scaleX(0); transform-origin: left; }
+    100% { transform: scaleX(1); transform-origin: left; }
+  }
+
+  /* ========== Beta · 100% Bug ========== */
+  .beta-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    padding: 4px 9px;
+    border-radius: 8px;
+    color: #1a0b10;
+    background: linear-gradient(135deg, var(--rose), var(--amber));
+    box-shadow: 0 0 16px rgba(251, 113, 133, 0.4);
+    animation: betaPulse 2.4s ease-in-out infinite, wobble 5s ease-in-out infinite;
+  }
+
+  @keyframes wobble {
+    0%, 86%, 100% { transform: rotate(0); }
+    89% { transform: rotate(-8deg); }
+    92% { transform: rotate(7deg); }
+    95% { transform: rotate(-4deg); }
+  }
+
+  .beta-note {
+    position: relative;
+    margin-top: 18px;
+    padding: 16px 18px 15px;
+    border-radius: 16px;
+    background:
+      linear-gradient(135deg, rgba(251, 113, 133, 0.08), rgba(251, 191, 36, 0.05)),
+      rgba(0, 0, 0, 0.2);
+    border: 1px dashed rgba(251, 113, 133, 0.35);
+  }
+
+  .beta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .beta-row .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    color: #fda4af;
+    text-transform: uppercase;
+  }
+
+  .beta-row .label svg { animation: floaty 1.6s ease-in-out infinite; }
+
+  .glitch {
+    position: relative;
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #fff1f2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .glitch::before,
+  .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    left: 0; top: 0;
+    width: 100%;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .glitch::before { color: #22d3ee; animation: glitchA 3.2s steps(1) infinite; clip-path: inset(0 0 60% 0); }
+  .glitch::after { color: #f43f5e; animation: glitchB 3.2s steps(1) infinite; clip-path: inset(55% 0 0 0); }
+
+  @keyframes glitchA {
+    0%, 88%, 100% { transform: none; opacity: 0; }
+    89% { transform: translate(-3px, -1px); opacity: 1; clip-path: inset(10% 0 55% 0); }
+    92% { transform: translate(2px, 1px); opacity: 1; clip-path: inset(40% 0 30% 0); }
+    95% { transform: translate(-2px, 0); opacity: 1; clip-path: inset(70% 0 5% 0); }
+  }
+
+  @keyframes glitchB {
+    0%, 88%, 100% { transform: none; opacity: 0; }
+    90% { transform: translate(3px, 1px); opacity: 1; clip-path: inset(60% 0 10% 0); }
+    93% { transform: translate(-3px, -1px); opacity: 1; clip-path: inset(20% 0 50% 0); }
+    96% { transform: translate(1px, 0); opacity: 1; clip-path: inset(5% 0 80% 0); }
+  }
+
+  .bug-meter {
+    position: relative;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  }
+
+  .bug-meter i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 0;
+    border-radius: inherit;
+    background:
+      repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.18) 0 6px, transparent 6px 12px),
+      linear-gradient(90deg, var(--amber), var(--rose));
+    background-size: 17px 17px, 100% 100%;
+    box-shadow: 0 0 16px rgba(251, 113, 133, 0.6);
+    animation: stripes2 0.8s linear infinite;
+    transition: width 2.4s var(--ease-out);
+  }
+
+  .bug-meter.full i { width: 100%; }
+
+  @keyframes stripes2 { to { background-position: 17px 0, 0 0; } }
+
+  .beta-note p {
+    margin-top: 11px;
+    font-size: 12.5px;
+    line-height: 1.8;
+    color: var(--ink-dim);
+  }
+
+  .beta-note p b { color: #fecdd3; font-weight: 600; }
+  .beta-note p em { font-style: normal; color: var(--ink-faint); }
+
+  .beta-note a { color: var(--ink); text-decoration: none; border-bottom: 1px dotted rgba(255, 255, 255, 0.4); }
+  .beta-note a:hover { color: #fda4af; border-color: #fda4af; }
+
+  .bug-catch {
+    display: inline-block;
+    margin-left: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+
+  /* 会爬的 bug */
+  .crawler {
+    position: absolute;
+    top: -11px;
+    left: 0;
+    width: 22px;
+    height: 22px;
+    z-index: 6;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: crosshair;
+    animation: crawl 16s linear infinite;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.6));
+  }
+
+  .crawler svg { width: 100%; height: 100%; display: block; animation: bugStep 0.18s steps(2) infinite; }
+
+  .crawler.squashed { animation-play-state: paused; pointer-events: none; }
+  .crawler.squashed svg { animation: squash 0.6s var(--ease-out) forwards; }
+
+  @keyframes bugStep { 50% { transform: rotate(4deg); } }
+  @keyframes squash {
+    0% { transform: scale(1); opacity: 1; }
+    30% { transform: scale(1.5, 0.3); opacity: 1; }
+    100% { transform: scale(1.8, 0.1); opacity: 0; }
+  }
+
+  @keyframes crawl {
+    0% { left: 2%; transform: rotate(90deg); }
+    44% { left: calc(98% - 22px); transform: rotate(90deg); }
+    50% { left: calc(98% - 22px); transform: rotate(270deg); }
+    94% { left: 2%; transform: rotate(270deg); }
+    100% { left: 2%; transform: rotate(450deg); }
+  }
+
+  /* ========== 页脚 ========== */
   .meta-band {
     display: grid;
-    grid-template-columns: minmax(220px, 0.9fr) minmax(0, 1.35fr) minmax(240px, 0.95fr);
+    grid-template-columns: minmax(220px, 0.9fr) minmax(0, 1.3fr) minmax(260px, 1fr);
     gap: 18px;
-    padding-top: 22px;
-    border-top: 1px solid var(--border);
   }
 
   .meta-box {
-    padding: 18px 20px;
+    position: relative;
+    padding: 20px 22px;
     border-radius: var(--radius-lg);
-    background: rgba(255, 255, 255, 0.025);
+    background: rgba(255, 255, 255, 0.022);
     border: 1px solid var(--border);
+    overflow: hidden;
+    transition: border-color 0.4s ease, background 0.4s ease, transform 0.5s var(--ease-out);
   }
 
-  .meta-box h3 {
-    font-size: 11.5px;
+  .meta-box::before {
+    content: "";
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    transition: left 0.9s var(--ease-out);
+  }
+
+  .meta-box:hover { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.04); transform: translateY(-3px); }
+  .meta-box:hover::before { left: 100%; }
+
+  .meta-box h4 {
+    font-size: 11px;
     font-family: var(--mono);
-    letter-spacing: 0.16em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--gold);
-    margin-bottom: 10px;
+    margin-bottom: 12px;
+    font-weight: 500;
   }
 
   .meta-box p {
     font-size: 13px;
-    line-height: 1.75;
+    line-height: 1.8;
     color: var(--ink-dim);
   }
 
@@ -563,18 +1550,16 @@
     color: var(--ink);
     text-decoration: none;
     border-bottom: 1px dotted rgba(255, 255, 255, 0.35);
+    transition: color 0.2s ease, border-color 0.2s ease;
   }
 
-  .meta-box a:hover {
-    color: var(--gold);
-    border-color: var(--gold);
-  }
+  .meta-box a:hover { color: var(--gold); border-color: var(--gold); }
 
   .repo-list {
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
 
   .repo-list li {
@@ -582,9 +1567,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    font-size: 13px;
-    color: var(--ink-dim);
+    padding: 6px 8px;
+    margin: 0 -8px;
+    border-radius: 10px;
+    transition: background 0.25s ease, padding 0.35s var(--ease-out);
   }
+
+  .repo-list li:hover { background: rgba(255, 255, 255, 0.04); padding-left: 14px; }
+
+  .repo-list a { border: 0 !important; display: inline-flex; align-items: center; gap: 8px; }
 
   .repo-list code {
     font-family: var(--mono);
@@ -602,211 +1593,759 @@
     flex-shrink: 0;
   }
 
-  @media (max-width: 1024px) {
+  .colophon {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+  }
+
+  .colophon .clock { font-family: var(--mono); color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+
+  .to-top {
+    color: var(--ink-dim);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.25s ease;
+  }
+
+  .to-top:hover { color: var(--gold); }
+  .to-top span { display: inline-block; transition: transform 0.4s var(--ease-out); }
+  .to-top:hover span { transform: translateY(-3px); }
+
+  /* ========== Toast ========== */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    z-index: 150;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border-radius: 14px;
+    font-size: 13px;
+    color: var(--ink);
+    background: rgba(18, 22, 34, 0.88);
+    border: 1px solid rgba(251, 113, 133, 0.35);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    transform: translate(-50%, 140%);
+    opacity: 0;
+    transition: transform 0.6s var(--ease-out), opacity 0.4s ease;
+    pointer-events: none;
+    max-width: calc(100vw - 32px);
+  }
+
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  /* ========== 响应式 ========== */
+  @media (max-width: 1100px) {
     .hero { grid-template-columns: 1fr; }
     .showcase { grid-template-columns: 1fr; }
     .meta-band { grid-template-columns: 1fr; }
   }
 
-  @media (max-width: 600px) {
+  @media (max-width: 680px) {
     .topbar { flex-direction: column; align-items: flex-start; }
     .topnav { justify-content: flex-start; }
-    .card { min-height: auto; }
+    .status-pill { margin-left: 0; }
+    .banner-copy { max-width: 70%; }
+    .turntable { right: 4%; width: 112px; }
+    .eq { display: none; }
+    .play-orb { width: 48px; height: 48px; }
+    .section-head { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .beta-row .label { letter-spacing: 0.04em; font-size: 10.5px; }
+    .glitch { font-size: 17px; }
+  }
+
+  @media (hover: none) {
+    .spotlight { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001s !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0s !important;
+      transition-duration: 0.001s !important;
+    }
+    .loader { display: none; }
+    .hero h1 .char { opacity: 1; }
   }
 </style>
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true"></div>
-  <div class="grid-overlay" aria-hidden="true"></div>
+  <script>document.documentElement.classList.add('js');</script>
 
-  <div class="shell">
-    <header class="topbar">
+  <!-- 开场幕布 -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <div class="loader-mark"><span>夜</span><span>莺</span></div>
+      <div class="loader-line"></div>
+      <div class="loader-cap">NIGHTINGALE</div>
+    </div>
+  </div>
+
+  <!-- 背景 -->
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="grid-overlay" aria-hidden="true"></div>
+  <div class="spotlight" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+
+  <div class="shell" id="top">
+    <header class="topbar" data-reveal>
       <a class="brand" href="/">
         <span class="brand-mark" aria-hidden="true">夜</span>
         <span class="brand-text">
           <strong>夜莺 · NIGHTINGALE</strong>
-          <span>NEKOMI OPEN-SOURCE PORTAL · 7319520.XYZ</span>
+          <span>Nekomi Open-Source Portal · 7319520.xyz</span>
         </span>
       </a>
       <nav class="topnav" aria-label="主导航">
-        <a class="nav-pill" href="/game/">夜莺游戏</a>
-        <a class="nav-pill" href="https://music.7319520.xyz/">夜莺音乐</a>
-        <a class="nav-pill" href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">GitHub @nekomi66 ↗</a>
+        <a class="nav-pill magnetic" href="/game/">夜莺游戏</a>
+        <a class="nav-pill magnetic" href="https://music.7319520.xyz/">夜莺音乐 <span class="beta-mini">BETA</span></a>
+        <a class="nav-pill magnetic" href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">GitHub @nekomi66 ↗</a>
         <span class="status-pill" id="cloudStatus"><i class="status-dot"></i><span>Cloudflare Edge 在线</span></span>
       </nav>
     </header>
 
     <section class="hero">
       <div>
-        <div class="hero-kicker">Nightingale Collection · By Nekomi</div>
-        <h1>雨夜里的故事，与耳畔的声景。</h1>
-        <p class="hero-lead">
+        <div class="hero-kicker" data-reveal style="--d:.05s">
+          <span class="kline"></span>
+          <span>Nightingale Collection · By Nekomi</span>
+          <span class="sparkle">✦</span>
+        </div>
+        <h1 data-split aria-label="雨夜里的故事，与耳畔的声景。">
+          <span class="line">雨夜里的故事，</span>
+          <span class="line">与耳畔的声景。</span>
+        </h1>
+        <p class="hero-lead" data-reveal style="--d:.55s">
           欢迎来到 <strong>Nekomi (@nekomi66)</strong> 的夜莺开源门户。这里汇聚了互动叙事文字游戏《夜莺》与多端音乐播放器《夜莺音乐》的在线入口、云存档服务与全部公开代码仓库。
         </p>
+        <div class="hero-actions" data-reveal style="--d:.7s">
+          <a class="btn btn--gold magnetic" href="/game/">进入夜莺游戏 <span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn--glass magnetic" href="https://music.7319520.xyz/">试听夜莺音乐 <span class="beta-mini">BETA</span> <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
       </div>
-      <div class="hero-aside" aria-label="站点概览">
-        <div class="metric"><span>开发者 / CREATOR</span><b>Nekomi (@nekomi66)</b></div>
-        <div class="metric"><span>开源协议 / LICENSE</span><b>GNU GPL-3.0</b></div>
-        <div class="metric"><span>托管架构 / EDGE</span><b>Cloudflare Workers</b></div>
-        <div class="metric"><span>云端数据库 / SYNC</span><b id="dbState">Cloudflare D1</b></div>
-      </div>
+
+      <aside class="hero-aside" aria-label="站点概览" data-reveal style="--d:.45s">
+        <div class="stats">
+          <div class="stat"><b><span data-count="12">12</span><small>篇</small></b><span>双语故事</span></div>
+          <div class="stat"><b><span data-count="48">48</span><small>套</small></b><span>夜色氛围</span></div>
+          <div class="stat"><b><span data-count="4">4</span><small>端</small></b><span>Web · Android · Desktop · TV</span></div>
+          <div class="stat stat--bug" title="夜莺音乐网页版 · 测试版"><b><span data-count="100">100</span><small>%</small></b><span>音乐网页版 Bug 含量</span></div>
+        </div>
+        <ul class="metrics">
+          <li><span>CREATOR</span><b>Nekomi (@nekomi66)</b></li>
+          <li><span>LICENSE</span><b>GNU GPL-3.0</b></li>
+          <li><span>EDGE</span><b>Cloudflare Workers</b></li>
+          <li><span>SYNC</span><b id="dbState">Cloudflare D1</b></li>
+        </ul>
+      </aside>
     </section>
 
-    <main class="showcase" aria-label="作品入口">
-      <!-- 夜莺游戏 -->
-      <article class="card card--game">
-        <div>
-          <a href="/game/" style="text-decoration:none;display:block">
-            <div class="card-banner">
-              <div class="banner-visual">
-                <img class="banner-icon" src="/assets/game-icon.png" alt="夜莺游戏图标">
-                <div class="banner-copy">
-                  <strong>《夜莺》第七夜 · 听雨</strong>
-                  <span>INTERACTIVE FICTION · 网页即玩 · 云端同步</span>
-                </div>
-              </div>
-              <svg class="banner-deco" width="150" height="90" viewBox="0 0 150 90" fill="none" aria-hidden="true">
-                <circle cx="112" cy="28" r="18" stroke="#e8c78b" stroke-width="1.5"/>
-                <path d="M18 72 C48 48, 86 58, 134 26" stroke="#e8c78b" stroke-width="1.4" stroke-dasharray="3 4"/>
-              </svg>
-            </div>
-          </a>
-          <div class="card-head" style="margin-top:14px">
-            <div>
-              <span class="card-index">01 · INTERACTIVE FICTION</span>
-              <h2>夜莺游戏</h2>
-              <p class="card-sub">Nightingale Game · 互动叙事文字游戏</p>
-            </div>
-            <div class="card-art" aria-hidden="true">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-                <path d="M19 3v4"/><path d="M21 5h-4"/>
-              </svg>
-            </div>
-          </div>
-          <p class="card-desc" style="margin-top:18px">
-            十二篇双语故事、四十八套夜色氛围与逐句演出。支持纯本地离线游玩，也内置了基于 Cloudflare D1 的账号与云存档同步系统，跨设备随时接续你的存档、书签、摘句与手记。
-          </p>
-          <div class="tags">
-            <span class="tag">网页即玩 · 零安装</span>
-            <span class="tag">Cloudflare D1 云存档</span>
-            <span class="tag">双语故事与书签</span>
-            <span class="tag">Windows / Linux 桌面版</span>
-          </div>
+    <div class="marquee" aria-hidden="true" data-reveal style="--d:.2s">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span>雨夜叙事</span><span class="en">INTERACTIVE FICTION</span><span>逐句演出</span><span class="en">HI-RES DSP</span><span>逐字歌词</span><span class="en">AUTOMIX</span><span>云端存档</span><span class="en">CLOUDFLARE D1</span><span>开源自由</span><span class="en">GPL-3.0</span><span class="hl">Bug 百分百 · 童叟无欺</span><span class="en">OPEN SOURCE</span>
         </div>
-        <div class="card-foot">
-          <a class="cta" href="/game/">进入夜莺游戏 <span aria-hidden="true">→</span></a>
-          <div class="card-links">
-            <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Game" target="_blank" rel="noopener noreferrer">开源仓库 ↗</a>
-            <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Game/releases/latest" target="_blank" rel="noopener noreferrer">最新版本 v18.1 ↗</a>
-          </div>
+        <div class="marquee-group">
+          <span>雨夜叙事</span><span class="en">INTERACTIVE FICTION</span><span>逐句演出</span><span class="en">HI-RES DSP</span><span>逐字歌词</span><span class="en">AUTOMIX</span><span>云端存档</span><span class="en">CLOUDFLARE D1</span><span>开源自由</span><span class="en">GPL-3.0</span><span class="hl">Bug 百分百 · 童叟无欺</span><span class="en">OPEN SOURCE</span>
         </div>
-      </article>
+      </div>
+    </div>
 
-      <!-- 夜莺音乐 -->
-      <article class="card card--music">
-        <div>
-          <a href="https://music.7319520.xyz/" style="text-decoration:none;display:block">
-            <div class="card-banner">
-              <div class="banner-visual">
-                <img class="banner-icon" src="/assets/music-logo.png" alt="夜莺音乐图标">
-                <div class="banner-copy">
-                  <strong>夜莺音乐 · Web Player</strong>
-                  <span>HI-RES DSP · 逐字歌词 · 多端开源播放器</span>
+    <main aria-label="作品入口">
+      <div class="section-head" data-reveal>
+        <h2>作品 · Works</h2>
+        <p>Two flagships · One rainy night</p>
+      </div>
+
+      <div class="showcase">
+        <!-- 夜莺游戏 -->
+        <div class="card-wrap" data-reveal style="--d:.05s">
+          <article class="card card--game" data-tilt>
+            <a class="card-banner" href="/game/" aria-label="进入《夜莺》第七夜 · 听雨">
+              <div class="game-art" role="img" aria-label="夜莺游戏主视觉"></div>
+              <div class="game-shade"></div>
+              <div class="moon-glow"></div>
+              <div class="rain"></div>
+              <div class="banner-copy">
+                <span class="eyebrow">NOW PLAYING · CHAPTER VII</span>
+                <strong>《夜莺》第七夜 · 听雨</strong>
+                <span class="sub">INTERACTIVE FICTION · 网页即玩 · 云端同步</span>
+              </div>
+              <span class="play-orb" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+              </span>
+            </a>
+
+            <div class="card-body">
+              <div class="card-head">
+                <div>
+                  <span class="card-index">01 · Interactive Fiction</span>
+                  <h3>夜莺游戏</h3>
+                  <p class="card-sub">Nightingale Game · 互动叙事文字游戏</p>
+                </div>
+                <div class="card-art" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    <path d="M19 3v4"/><path d="M21 5h-4"/>
+                  </svg>
                 </div>
               </div>
-              <svg class="banner-deco" width="150" height="90" viewBox="0 0 150 90" fill="none" aria-hidden="true">
-                <rect x="20" y="42" width="6" height="32" rx="3" fill="#7dd3fc"/>
-                <rect x="34" y="26" width="6" height="48" rx="3" fill="#7dd3fc"/>
-                <rect x="48" y="34" width="6" height="40" rx="3" fill="#a78bfa"/>
-                <rect x="62" y="16" width="6" height="58" rx="3" fill="#7dd3fc"/>
-                <rect x="76" y="28" width="6" height="46" rx="3" fill="#a78bfa"/>
-                <rect x="90" y="22" width="6" height="52" rx="3" fill="#7dd3fc"/>
-                <rect x="104" y="38" width="6" height="36" rx="3" fill="#a78bfa"/>
-                <rect x="118" y="30" width="6" height="44" rx="3" fill="#7dd3fc"/>
-              </svg>
+              <p class="card-desc">
+                十二篇双语故事、四十八套夜色氛围与逐句演出。支持纯本地离线游玩，也内置了基于 Cloudflare D1 的账号与云存档同步系统，跨设备随时接续你的存档、书签、摘句与手记。
+              </p>
+              <div class="tags">
+                <span class="tag">网页即玩 · 零安装</span>
+                <span class="tag">Cloudflare D1 云存档</span>
+                <span class="tag">双语故事与书签</span>
+                <span class="tag">Windows / Linux 桌面版</span>
+              </div>
             </div>
-          </a>
-          <div class="card-head" style="margin-top:14px">
-            <div>
-              <span class="card-index">02 · MULTI-PLATFORM AUDIO</span>
-              <h2>夜莺音乐</h2>
-              <p class="card-sub">Nightingale Music · 多端音乐播放器</p>
+
+            <div class="card-foot">
+              <a class="btn btn--gold magnetic" href="/game/">进入夜莺游戏 <span class="arrow" aria-hidden="true">→</span></a>
+              <div class="card-links">
+                <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Game" target="_blank" rel="noopener noreferrer">开源仓库 ↗</a>
+                <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Game/releases/latest" target="_blank" rel="noopener noreferrer">最新版本 v18.1 ↗</a>
+              </div>
             </div>
-            <div class="card-art" aria-hidden="true">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18V5l12-2v13"/>
-                <circle cx="6" cy="18" r="3"/>
-                <circle cx="18" cy="16" r="3"/>
-              </svg>
-            </div>
-          </div>
-          <p class="card-desc" style="margin-top:18px">
-            Nekomi 打造的多端开源音乐播放器：覆盖 Web、Android、Desktop 与 TV，集成多源检索、本地曲库、专业 DSP 音频链、AutoMix 与逐字歌词视觉体验。
-          </p>
-          <div class="tags">
-            <span class="tag">Web 播放器在线版</span>
-            <span class="tag">逐字歌词 · 流体界面</span>
-            <span class="tag">DSP 音效与 AutoMix</span>
-            <span class="tag">Android / TV / Desktop</span>
-          </div>
+          </article>
         </div>
-        <div class="card-foot">
-          <a class="cta" href="https://music.7319520.xyz/">打开夜莺音乐 Web <span aria-hidden="true">→</span></a>
-          <div class="card-links">
-            <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Music" target="_blank" rel="noopener noreferrer">开源仓库 ↗</a>
-            <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Music/releases/latest" target="_blank" rel="noopener noreferrer">下载客户端 ↗</a>
-          </div>
+
+        <!-- 夜莺音乐 -->
+        <div class="card-wrap" data-reveal style="--d:.18s">
+          <article class="card card--music" data-tilt>
+            <a class="card-banner" href="https://music.7319520.xyz/" aria-label="打开夜莺音乐 Web 播放器（测试版）">
+              <div class="music-bg"></div>
+              <div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <svg class="wave" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 70 Q 75 30 150 70 T 300 70 T 450 70 T 600 70 T 750 70 T 900 70 T 1050 70 T 1200 70 T 1350 70 T 1500 70 T 1650 70 T 1800 70 T 1950 70 T 2100 70 T 2250 70 T 2400 70 V 120 H 0 Z" fill="rgba(125,211,252,0.10)" stroke="rgba(125,211,252,0.5)" stroke-width="1.2"/>
+                <path d="M0 80 Q 100 50 200 80 T 400 80 T 600 80 T 800 80 T 1000 80 T 1200 80 T 1400 80 T 1600 80 T 1800 80 T 2000 80 T 2200 80 T 2400 80 V 120 H 0 Z" fill="rgba(167,139,250,0.10)" stroke="rgba(167,139,250,0.45)" stroke-width="1"/>
+              </svg>
+              <div class="turntable" aria-hidden="true">
+                <div class="vinyl"><img src="/assets/music-logo.png" alt=""></div>
+                <svg class="tonearm" viewBox="0 0 100 120" fill="none">
+                  <circle cx="82" cy="16" r="9" fill="#1f2433" stroke="rgba(255,255,255,0.25)"/>
+                  <circle cx="82" cy="16" r="3.5" fill="#cbd5e1"/>
+                  <path d="M82 16 L60 90 L44 104" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <rect x="34" y="98" width="16" height="10" rx="2" transform="rotate(-40 42 103)" fill="#e2e8f0"/>
+                </svg>
+              </div>
+              <div class="banner-copy">
+                <span class="eyebrow">ON AIR · WEB PLAYER</span>
+                <strong>夜莺音乐 · Web</strong>
+                <span class="sub">HI-RES DSP · 逐字歌词 · 多端开源播放器</span>
+              </div>
+              <span class="beta-ribbon">BETA</span>
+            </a>
+
+            <div class="card-body">
+              <div class="card-head">
+                <div>
+                  <span class="card-index">02 · Multi-Platform Audio</span>
+                  <h3>夜莺音乐 <span class="beta-tag">BETA</span></h3>
+                  <p class="card-sub">Nightingale Music · 多端音乐播放器</p>
+                </div>
+                <div class="card-art" aria-hidden="true">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13"/>
+                    <circle cx="6" cy="18" r="3"/>
+                    <circle cx="18" cy="16" r="3"/>
+                  </svg>
+                </div>
+              </div>
+              <p class="card-desc">
+                Nekomi 打造的多端开源音乐播放器：覆盖 Web、Android、Desktop 与 TV，集成多源检索、本地曲库、专业 DSP 音频链、AutoMix 与逐字歌词视觉体验。
+              </p>
+
+              <div class="beta-note" id="betaNote">
+                <button class="crawler" id="crawler" type="button" title="抓住这只 bug！" aria-label="抓 bug 小彩蛋">
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <g stroke="#fda4af" stroke-width="1.4" stroke-linecap="round">
+                      <path d="M8 9 L4 7"/><path d="M16 9 L20 7"/>
+                      <path d="M7.5 13 L3.5 13"/><path d="M16.5 13 L20.5 13"/>
+                      <path d="M8 17 L4.5 19.5"/><path d="M16 17 L19.5 19.5"/>
+                      <path d="M10 5 L8.5 2.5"/><path d="M14 5 L15.5 2.5"/>
+                    </g>
+                    <ellipse cx="12" cy="7" rx="3" ry="2.4" fill="#be123c"/>
+                    <ellipse cx="12" cy="14" rx="4.6" ry="6" fill="#f43f5e"/>
+                    <path d="M12 8.5 V19.5" stroke="#4c0519" stroke-width="1"/>
+                    <circle cx="10.2" cy="12" r="0.9" fill="#4c0519"/><circle cx="13.8" cy="15" r="0.9" fill="#4c0519"/><circle cx="10.4" cy="16.4" r="0.7" fill="#4c0519"/>
+                  </svg>
+                </button>
+                <div class="beta-row">
+                  <span class="label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                    网页版 · 测试版 · Bug 浓度
+                  </span>
+                  <span class="glitch" id="bugPct" data-text="100%">100%</span>
+                </div>
+                <div class="bug-meter" id="bugMeter"><i></i></div>
+                <p>
+                  夜莺音乐网页版目前为<b>测试版</b>，郑重承诺拥有<b>「百分之百」的 bug</b> —— 一个不少，童叟无欺。
+                  <em>想要稳定体验请下载客户端；发现 bug 欢迎反馈至 <a href="mailto:support@7319520.xyz">support@7319520.xyz</a>。</em>
+                  <span class="bug-catch" id="bugCatch"></span>
+                </p>
+              </div>
+
+              <div class="tags">
+                <span class="tag">Web 播放器 · 测试版</span>
+                <span class="tag">逐字歌词 · 流体界面</span>
+                <span class="tag">DSP 音效与 AutoMix</span>
+                <span class="tag">Android / TV / Desktop</span>
+              </div>
+            </div>
+
+            <div class="card-foot">
+              <a class="btn btn--ice magnetic" href="https://music.7319520.xyz/">打开夜莺音乐 Web <span class="arrow" aria-hidden="true">→</span></a>
+              <div class="card-links">
+                <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Music" target="_blank" rel="noopener noreferrer">开源仓库 ↗</a>
+                <a class="ghost-link" href="https://github.com/nekomi66/Nightingale-Music/releases/latest" target="_blank" rel="noopener noreferrer">下载稳定客户端 ↗</a>
+              </div>
+            </div>
+          </article>
         </div>
-      </article>
+      </div>
     </main>
 
-    <footer class="meta-band">
-      <div class="meta-box">
-        <h3>Developer · 开发者</h3>
-        <p>
-          <strong>Nekomi</strong>（<a href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">@nekomi66</a>）独立开发与维护。<br>
-          联系与反馈：<a href="mailto:support@7319520.xyz">support@7319520.xyz</a>
-        </p>
+    <footer>
+      <div class="meta-band">
+        <div class="meta-box" data-reveal style="--d:0s">
+          <h4>Developer · 开发者</h4>
+          <p>
+            <strong>Nekomi</strong>（<a href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">@nekomi66</a>）独立开发与维护。<br>
+            联系与反馈：<a href="mailto:support@7319520.xyz">support@7319520.xyz</a>
+          </p>
+        </div>
+
+        <div class="meta-box" data-reveal style="--d:.1s">
+          <h4>Open-Source Repositories · 开源仓库</h4>
+          <ul class="repo-list">
+            <li>
+              <a href="https://github.com/nekomi66/Nightingale-Game" target="_blank" rel="noopener noreferrer"><code>nekomi66/Nightingale-Game</code></a>
+              <span class="repo-badge">GPL-3.0</span>
+            </li>
+            <li>
+              <a href="https://github.com/nekomi66/Nightingale-Music" target="_blank" rel="noopener noreferrer"><code>nekomi66/Nightingale-Music</code></a>
+              <span class="repo-badge">GPL-3.0</span>
+            </li>
+            <li>
+              <a href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer"><code>nekomi66/nightingale-infinite-mail</code></a>
+              <span class="repo-badge">GPL-3.0</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="meta-box" data-reveal style="--d:.2s">
+          <h4>Notice · 协议与免责声明</h4>
+          <p>
+            本站展示与托管的公开作品均遵循 <strong>GNU GPL-3.0</strong> 开源协议，衍生修改请保留原作者署名并同等开源。免责声明：本站仅作个人技术学习与研究，不存储或托管任何第三方受版权保护的音频内容，请支持正版；侵权反馈请联系 <a href="mailto:support@7319520.xyz">support@7319520.xyz</a>。
+          </p>
+        </div>
       </div>
 
-      <div class="meta-box">
-        <h3>Open-Source Repositories · 开源仓库</h3>
-        <ul class="repo-list">
-          <li>
-            <a href="https://github.com/nekomi66/Nightingale-Game" target="_blank" rel="noopener noreferrer"><code>nekomi66/Nightingale-Game</code></a>
-            <span class="repo-badge">GPL-3.0</span>
-          </li>
-          <li>
-            <a href="https://github.com/nekomi66/Nightingale-Music" target="_blank" rel="noopener noreferrer"><code>nekomi66/Nightingale-Music</code></a>
-            <span class="repo-badge">GPL-3.0</span>
-          </li>
-          <li>
-            <a href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer"><code>nekomi66/nightingale-infinite-mail</code></a>
-            <span class="repo-badge">GPL-3.0</span>
-          </li>
-        </ul>
-      </div>
-
-      <div class="meta-box">
-        <h3>Notice · 协议与免责声明</h3>
-        <p>
-          本站展示与托管的公开作品均遵循 <strong>GNU GPL-3.0</strong> 开源协议，衍生修改请保留原作者署名并同等开源。免责声明：本站仅作个人技术学习与研究，不存储或托管任何第三方受版权保护的音频内容，请支持正版；侵权反馈请联系 <a href="mailto:support@7319520.xyz">support@7319520.xyz</a>。
-        </p>
+      <div class="colophon" style="margin-top:22px">
+        <span>© <span id="year">2026</span> Nekomi · 夜莺计划 · Crafted on rainy nights ☾</span>
+        <span>本地时间 <span class="clock" id="clock">--:--:--</span></span>
+        <a class="to-top" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
       </div>
     </footer>
   </div>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script>
-    (function () {
-      fetch('/api/health', { cache: 'no-store' })
-        .then(function (r) { return r.json(); })
-        .then(function (d) {
-          var el = document.getElementById('dbState');
-          if (el && d && d.ok) el.textContent = 'Cloudflare D1 · 正常';
-        })
-        .catch(function () {});
-    })();
+  (function () {
+    'use strict';
+
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var INTRO_MS = reduceMotion ? 0 : 1400;
+
+    /* ---------- 健康检查 ---------- */
+    fetch('/api/health', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var el = document.getElementById('dbState');
+        if (el && d && d.ok) { el.textContent = 'Cloudflare D1 · 正常'; el.classList.add('live'); }
+      })
+      .catch(function () {});
+
+    /* ---------- 标题逐字拆分 + 流光 ---------- */
+    var title = document.querySelector('[data-split]');
+    var chars = [];
+    if (title) {
+      var idx = 0;
+      title.querySelectorAll('.line').forEach(function (line) {
+        var text = line.textContent.trim();
+        line.textContent = '';
+        line.setAttribute('aria-hidden', 'true');
+        Array.from(text).forEach(function (ch) {
+          var s = document.createElement('span');
+          s.className = 'char';
+          s.textContent = ch;
+          s.style.setProperty('--i', idx++);
+          line.appendChild(s);
+          chars.push(s);
+        });
+      });
+      title.classList.add('split');
+    }
+
+    function measureTitle() {
+      if (!title) return;
+      title.style.setProperty('--W', title.offsetWidth + 'px');
+      chars.forEach(function (c) {
+        c.style.setProperty('--x', c.offsetLeft + 'px');
+      });
+    }
+    measureTitle();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureTitle);
+
+    var resizeTimer;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(measureTitle, 120);
+    });
+
+    /* ---------- 滚动入场 ---------- */
+    var counted = false;
+    function onReveal(el) {
+      el.classList.add('in');
+      if (!counted && el.classList.contains('hero-aside')) { counted = true; runCounters(); }
+      if (el.querySelector && el.querySelector('#bugMeter')) fillBugMeter();
+    }
+
+    var revealEls = document.querySelectorAll('[data-reveal]');
+    setTimeout(function () {
+      if (!('IntersectionObserver' in window)) {
+        revealEls.forEach(onReveal);
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { onReveal(e.target); io.unobserve(e.target); }
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      revealEls.forEach(function (el) { io.observe(el); });
+    }, INTRO_MS);
+
+    /* ---------- 数字滚动 ---------- */
+    function runCounters() {
+      document.querySelectorAll('[data-count]').forEach(function (el, k) {
+        var to = parseInt(el.getAttribute('data-count'), 10) || 0;
+        if (reduceMotion) { el.textContent = to; return; }
+        var dur = 1600 + k * 250, start = null;
+        el.textContent = '0';
+        setTimeout(function () {
+          function step(t) {
+            if (start === null) start = t;
+            var p = Math.min(1, (t - start) / dur);
+            var eased = 1 - Math.pow(1 - p, 4);
+            el.textContent = Math.round(to * eased);
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        }, 350);
+      });
+    }
+
+    /* ---------- Bug 浓度条 ---------- */
+    var bugFilled = false;
+    function fillBugMeter() {
+      if (bugFilled) return;
+      bugFilled = true;
+      var meter = document.getElementById('bugMeter');
+      var pct = document.getElementById('bugPct');
+      if (!meter || !pct) return;
+      setTimeout(function () { meter.classList.add('full'); }, 400);
+      if (reduceMotion) return;
+      var start = null, dur = 2400;
+      function step(t) {
+        if (start === null) start = t;
+        var p = Math.min(1, (t - start) / dur);
+        var v = Math.round(100 * (1 - Math.pow(1 - p, 3)));
+        pct.textContent = v + '%';
+        pct.setAttribute('data-text', v + '%');
+        if (p < 1) requestAnimationFrame(step);
+      }
+      pct.textContent = '0%';
+      setTimeout(function () { requestAnimationFrame(step); }, 400);
+    }
+
+    /* ---------- 抓 bug 彩蛋 ---------- */
+    var toastEl = document.getElementById('toast');
+    var toastTimer;
+    function toast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 3200);
+    }
+
+    var crawler = document.getElementById('crawler');
+    var caught = 0;
+    var quips = [
+      '🪲 已捕获 1 只 bug！剩余 bug 浓度：依然 100%。',
+      '🪲 又抓到一只！但 bug 守恒定律表示：仍为 100%。',
+      '🪲 恭喜！你已成为荣誉测试员。Bug 浓度：100%（坚挺）。',
+      '🪲 抓 bug 的速度永远赶不上写 bug 的速度。',
+      '🪲 这只 bug 说它还有很多兄弟在网页版里等你。'
+    ];
+    if (crawler) {
+      crawler.addEventListener('click', function () {
+        if (crawler.classList.contains('squashed')) return;
+        caught++;
+        crawler.classList.add('squashed');
+        toast(quips[(caught - 1) % quips.length]);
+        var c = document.getElementById('bugCatch');
+        if (c) c.textContent = '· 你已手动捕获 ' + caught + ' 只';
+        setTimeout(function () {
+          crawler.classList.remove('squashed');
+          crawler.style.animation = 'none';
+          void crawler.offsetWidth;
+          crawler.style.animation = '';
+        }, 1800);
+      });
+    }
+
+    /* ---------- 时钟 & 年份 ---------- */
+    var clock = document.getElementById('clock');
+    var yearEl = document.getElementById('year');
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+    function tick() {
+      if (!clock) return;
+      var d = new Date();
+      function p(n) { return (n < 10 ? '0' : '') + n; }
+      clock.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+    tick();
+    setInterval(tick, 1000);
+
+    /* ---------- 指针：聚光灯 / 磁吸 / 卡片倾斜 ---------- */
+    var mouse = { x: innerWidth / 2, y: innerHeight / 2, nx: 0, ny: 0 };
+
+    if (finePointer && !reduceMotion) {
+      var spot = document.querySelector('.spotlight');
+      var sx = mouse.x, sy = mouse.y;
+
+      window.addEventListener('pointermove', function (e) {
+        mouse.x = e.clientX; mouse.y = e.clientY;
+        mouse.nx = e.clientX / innerWidth - 0.5;
+        mouse.ny = e.clientY / innerHeight - 0.5;
+        document.body.classList.add('pointer-in');
+      }, { passive: true });
+      document.addEventListener('pointerleave', function () { document.body.classList.remove('pointer-in'); });
+
+      (function follow() {
+        sx += (mouse.x - sx) * 0.12;
+        sy += (mouse.y - sy) * 0.12;
+        if (spot) spot.style.transform = 'translate3d(' + sx + 'px,' + sy + 'px,0)';
+        requestAnimationFrame(follow);
+      })();
+
+      document.querySelectorAll('.magnetic').forEach(function (el) {
+        el.addEventListener('pointermove', function (e) {
+          var r = el.getBoundingClientRect();
+          var dx = e.clientX - (r.left + r.width / 2);
+          var dy = e.clientY - (r.top + r.height / 2);
+          el.style.setProperty('--tx', (dx * 0.22).toFixed(1) + 'px');
+          el.style.setProperty('--ty', (dy * 0.3).toFixed(1) + 'px');
+        });
+        el.addEventListener('pointerleave', function () {
+          el.style.setProperty('--tx', '0px');
+          el.style.setProperty('--ty', '0px');
+        });
+      });
+
+      document.querySelectorAll('[data-tilt]').forEach(function (card) {
+        card.addEventListener('pointerenter', function () { card.classList.add('tilting'); });
+        card.addEventListener('pointermove', function (e) {
+          var r = card.getBoundingClientRect();
+          var px = (e.clientX - r.left) / r.width;
+          var py = (e.clientY - r.top) / r.height;
+          card.style.setProperty('--ry', ((px - 0.5) * 7).toFixed(2) + 'deg');
+          card.style.setProperty('--rx', ((0.5 - py) * 6).toFixed(2) + 'deg');
+          card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+          card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+        });
+        card.addEventListener('pointerleave', function () {
+          card.classList.remove('tilting');
+          card.style.setProperty('--rx', '0deg');
+          card.style.setProperty('--ry', '0deg');
+        });
+      });
+    }
+
+    /* ---------- 夜空画布：星辰 / 细雨 / 流星 / 萤尘 ---------- */
+    var cv = document.getElementById('sky');
+    var ctx = cv && cv.getContext && cv.getContext('2d');
+    if (!ctx) return;
+
+    var W, H, dpr, stars = [], drops = [], dust = [], meteors = [];
+    var px = 0, py = 0, nextMeteor = 0, running = true;
+
+    function rand(a, b) { return a + Math.random() * (b - a); }
+
+    function build() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      cv.width = Math.round(W * dpr);
+      cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var area = W * H;
+      stars = [];
+      var ns = Math.min(420, Math.round(area / 4200));
+      for (var i = 0; i < ns; i++) {
+        stars.push({ x: Math.random() * W, y: Math.random() * H * 0.85, r: Math.random() * 1.2 + 0.2, z: Math.random() * 0.9 + 0.1, ph: Math.random() * Math.PI * 2, sp: rand(0.6, 2.2), gold: Math.random() < 0.18 });
+      }
+      drops = [];
+      var nd = Math.min(160, Math.round(area / 12000));
+      for (var j = 0; j < nd; j++) drops.push(newDrop(true));
+      dust = [];
+      var nu = Math.min(46, Math.round(area / 36000));
+      for (var k = 0; k < nu; k++) dust.push(newDust(true));
+    }
+
+    function newDrop(init) {
+      var z = Math.random();
+      return { x: rand(-50, W + 120), y: init ? Math.random() * H : rand(-H * 0.3, -10), len: 10 + z * 22, v: 6 + z * 9, z: z };
+    }
+
+    function newDust(init) {
+      return { x: Math.random() * W, y: init ? Math.random() * H : H + 10, r: rand(0.6, 2), v: rand(0.15, 0.5), ph: Math.random() * 6.28, a: rand(0.25, 0.7), hue: Math.random() < 0.6 ? '232,199,139' : '125,211,252' };
+    }
+
+    function spawnMeteor(t) {
+      var fromX = rand(W * 0.3, W * 1.05);
+      meteors.push({ x: fromX, y: rand(-20, H * 0.3), vx: -rand(9, 14), vy: rand(4, 6.5), life: 1 });
+      nextMeteor = t + rand(3500, 9000);
+    }
+
+    function frame(t) {
+      if (!running) return;
+      ctx.clearRect(0, 0, W, H);
+
+      px += (mouse.nx - px) * 0.04;
+      py += (mouse.ny - py) * 0.04;
+
+      // 星辰
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        var a = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 0.001 * s.sp + s.ph));
+        var x = s.x - px * 40 * s.z, y = s.y - py * 30 * s.z;
+        ctx.globalAlpha = a * (0.4 + s.z * 0.6);
+        ctx.fillStyle = s.gold ? '#f3dcae' : '#dbeafe';
+        ctx.beginPath();
+        ctx.arc(x, y, s.r, 0, 6.283);
+        ctx.fill();
+        if (s.r > 1.15 && a > 0.85) {
+          ctx.globalAlpha = (a - 0.85) * 3;
+          ctx.fillRect(x - 4, y - 0.3, 8, 0.6);
+          ctx.fillRect(x - 0.3, y - 4, 0.6, 8);
+        }
+      }
+
+      // 流星
+      if (!nextMeteor) nextMeteor = t + 2500;
+      if (t > nextMeteor) spawnMeteor(t);
+      for (var m = meteors.length - 1; m >= 0; m--) {
+        var me = meteors[m];
+        me.x += me.vx; me.y += me.vy; me.life -= 0.012;
+        if (me.life <= 0 || me.x < -200 || me.y > H + 200) { meteors.splice(m, 1); continue; }
+        var tx = me.x - me.vx * 12, ty = me.y - me.vy * 12;
+        var g = ctx.createLinearGradient(me.x, me.y, tx, ty);
+        g.addColorStop(0, 'rgba(255,244,220,' + me.life + ')');
+        g.addColorStop(1, 'rgba(255,244,220,0)');
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = g;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(me.x, me.y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,248,230,' + me.life + ')';
+        ctx.beginPath();
+        ctx.arc(me.x, me.y, 1.6, 0, 6.283);
+        ctx.fill();
+      }
+
+      // 细雨
+      ctx.lineWidth = 1;
+      ctx.lineCap = 'round';
+      for (var d = 0; d < drops.length; d++) {
+        var r = drops[d];
+        r.y += r.v; r.x -= r.v * 0.22;
+        if (r.y > H + 30 || r.x < -60) { drops[d] = newDrop(false); continue; }
+        ctx.globalAlpha = 0.05 + r.z * 0.13;
+        ctx.strokeStyle = '#bcd7ff';
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x + r.len * 0.22, r.y - r.len);
+        ctx.stroke();
+      }
+
+      // 萤尘
+      for (var u = 0; u < dust.length; u++) {
+        var p = dust[u];
+        p.y -= p.v; p.ph += 0.012;
+        var dx = p.x + Math.sin(p.ph) * 18 - px * 60;
+        if (p.y < -10) { dust[u] = newDust(false); continue; }
+        var fl = p.a * (0.6 + 0.4 * Math.sin(t * 0.002 + p.ph * 3));
+        var grd = ctx.createRadialGradient(dx, p.y, 0, dx, p.y, p.r * 5);
+        grd.addColorStop(0, 'rgba(' + p.hue + ',' + fl + ')');
+        grd.addColorStop(1, 'rgba(' + p.hue + ',0)');
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(dx, p.y, p.r * 5, 0, 6.283);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(frame);
+    }
+
+    build();
+    window.addEventListener('resize', function () { clearTimeout(build._t); build._t = setTimeout(build, 150); });
+
+    if (reduceMotion) {
+      running = false;
+      ctx.clearRect(0, 0, W, H);
+      stars.forEach(function (s) {
+        ctx.globalAlpha = 0.6 * s.z;
+        ctx.fillStyle = s.gold ? '#f3dcae' : '#dbeafe';
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+      });
+      return;
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { running = false; }
+      else if (!running) { running = true; requestAnimationFrame(frame); }
+    });
+
+    requestAnimationFrame(frame);
+  })();
   </script>
 </body>
 </html>

@@ -557,6 +557,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     try {
+      if (url.hostname === 'www.7319520.xyz') {
+        url.hostname = '7319520.xyz';
+        return Response.redirect(url.toString(), 301);
+      }
       if (url.pathname === '/game') {
         return Response.redirect(url.origin + '/game/', 301);
       }

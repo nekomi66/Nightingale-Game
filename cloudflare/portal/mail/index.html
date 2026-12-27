@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#080c14">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Nightingale Infinite Mail — 跨平台自定义域名无限别名发信客户端（Android / Windows / macOS / Linux / iOS · GPL-3.0-or-later）。">
+<title>Nightingale Infinite Mail — 无限别名自定义域名发信客户端</title>
+<style>
+  :root {
+    --bg: #080c14;
+    --surface: rgba(18, 24, 38, 0.76);
+    --border: rgba(255, 255, 255, 0.09);
+    --ink: #f3f0e8;
+    --ink-dim: rgba(226, 224, 218, 0.70);
+    --ink-faint: rgba(226, 224, 218, 0.46);
+    --gold: #e8c78b;
+    --sky: #7dd3fc;
+    --sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--gold); text-decoration: none; }
+  .backdrop {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(50% 45% at 20% 15%, rgba(232, 199, 139, 0.14), transparent 65%),
+      radial-gradient(50% 45% at 85% 20%, rgba(125, 211, 252, 0.12), transparent 65%);
+  }
+  .wrap { position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 48px) 64px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding-bottom: 18px; border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; font-size: 16px; color: var(--ink); }
+  .nav { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); color: var(--ink-dim); font-size: 12.5px;
+  }
+  .pill:hover { color: var(--ink); border-color: rgba(255,255,255,0.25); }
+  .hero { padding: clamp(40px, 5vw, 72px) 0 36px; max-width: 780px; }
+  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; margin-bottom: 12px; }
+  h1 { font-size: clamp(32px, 4.5vw, 54px); line-height: 1.14; font-weight: 800; }
+  .lead { margin-top: 16px; font-size: 15.5px; line-height: 1.85; color: var(--ink-dim); }
+  .alias-demo {
+    margin-top: 22px; display: inline-block; padding: 12px 18px; border-radius: 12px;
+    background: rgba(232, 199, 139, 0.09); border: 1px solid rgba(232, 199, 139, 0.30);
+    font-family: var(--mono); font-size: 13.5px; color: var(--gold);
+  }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .btn-main {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px;
+    background: linear-gradient(135deg, #e8c78b, #cfa15a); color: #12151c; font-weight: 700; font-size: 14px;
+  }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--ink); font-size: 14px;
+  }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
+  .card { padding: 22px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); }
+  .card .tag { font-family: var(--mono); font-size: 11px; color: var(--sky); letter-spacing: .12em; }
+  .card h2 { font-size: 17px; margin: 8px 0 8px; }
+  .card p { font-size: 13.5px; line-height: 1.8; color: var(--ink-dim); }
+  footer {
+    margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--ink-faint);
+  }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/mail/">✉ Nightingale Infinite Mail</a>
+      <nav class="nav">
+        <a class="pill" href="/">← 返回 7319520.xyz 主站</a>
+        <a class="pill" href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer">GitHub 开源仓库 ↗</a>
+        <a class="pill" href="https://github.com/nekomi66/nightingale-infinite-mail/releases/latest" target="_blank" rel="noopener noreferrer">v1.0.0 Release ↗</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="kicker">Flutter Cross-Platform · Zero Telemetry · GPL-3.0-or-later</div>
+      <h1>一个应用，无限自定义域名发件别名。</h1>
+      <p class="lead">
+        配置一次你的域名与 SMTP 服务器，此后每一封邮件都可以自由填写 <code>@yourdomain.com</code> 之前的任意前缀与发件人名称，支持 Android、Windows、macOS、Linux 与 iOS 全平台。
+      </p>
+      <div class="alias-demo">"Support" &lt;support@7319520.xyz&gt; · "Billing" &lt;billing@7319520.xyz&gt;</div>
+      <div class="cta-row">
+        <a class="btn-main" href="https://github.com/nekomi66/nightingale-infinite-mail/releases/latest" target="_blank" rel="noopener noreferrer">下载多平台客户端 (v1.0.0) ↓</a>
+        <a class="btn-ghost" href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer">查看开源仓库 ↗</a>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="card">
+        <span class="tag">01 / FREE-FORM ALIASES</span>
+        <h2>无限自由发件别名</h2>
+        <p>每封邮件自由指定发件前缀、显示名称、Reply-To 与专属签名，支持一键随机生成别名与常用身份预设保存。</p>
+      </article>
+      <article class="card">
+        <span class="tag">02 / ONE-TAP SMTP</span>
+        <h2>主流发信服务一键模板</h2>
+        <p>内置 Resend、Brevo、SMTP2GO、Mailgun、Postmark、腾讯企业邮、网易企业邮、QQ 邮箱与 163 邮箱快捷配置及透明 SMTP 握手诊断日志。</p>
+      </article>
+      <article class="card">
+        <span class="tag">03 / LOCAL-FIRST SECURITY</span>
+        <h2>本地优先与端到端加密备份</h2>
+        <p>零统计、零遥测、零广告；SMTP 密码安全存于系统密钥库，导出备份采用 Argon2id + AES-GCM-256 加密。</p>
+      </article>
+    </section>
+
+    <footer>
+      <span>© Nekomi (<a href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">@nekomi66</a>) · 基于 Manymail 修改分发 · GNU GPL-3.0-or-later</span>
+      <span><a href="/">返回夜莺主站</a> · <a href="mailto:support@7319520.xyz">support@7319520.xyz</a></span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -3,121 +3,286 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#080c14">
+<meta name="theme-color" content="#0b0d13">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="Nightingale Infinite Mail — 跨平台自定义域名无限别名发信客户端（Android / Windows / macOS / Linux / iOS · GPL-3.0-or-later）。">
-<title>Nightingale Infinite Mail — 无限别名自定义域名发信客户端</title>
+<meta name="description" content="Nightingale Infinite Mail — 跨平台自定义域名无限发件别名客户端（Android / Windows / macOS / Linux / iOS · GPL-3.0-or-later）。">
+<title>Nightingale Infinite Mail — 无限自定义域名发件别名客户端</title>
 <style>
   :root {
-    --bg: #080c14;
-    --surface: rgba(18, 24, 38, 0.76);
-    --border: rgba(255, 255, 255, 0.09);
-    --ink: #f3f0e8;
-    --ink-dim: rgba(226, 224, 218, 0.70);
-    --ink-faint: rgba(226, 224, 218, 0.46);
+    --bg: #090b11;
+    --panel: rgba(20, 23, 33, 0.78);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-hi: rgba(232, 199, 139, 0.34);
+    --ink: #f5f1e8;
+    --ink-2: rgba(235, 229, 217, 0.70);
+    --ink-3: rgba(235, 229, 217, 0.44);
     --gold: #e8c78b;
+    --gold-soft: rgba(232, 199, 139, 0.12);
     --sky: #7dd3fc;
-    --sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --serif: "Noto Serif SC", "Songti SC", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
     --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
-  a { color: var(--gold); text-decoration: none; }
-  .backdrop {
+  html, body {
+    min-height: 100%; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input { font: inherit; color: inherit; }
+
+  .bg-glow {
     position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(50% 45% at 20% 15%, rgba(232, 199, 139, 0.14), transparent 65%),
-      radial-gradient(50% 45% at 85% 20%, rgba(125, 211, 252, 0.12), transparent 65%);
+      radial-gradient(50% 44% at 18% 12%, rgba(232, 199, 139, 0.13), transparent 65%),
+      radial-gradient(45% 42% at 84% 18%, rgba(125, 211, 252, 0.10), transparent 65%),
+      linear-gradient(180deg, #090b11 0%, #0e111a 100%);
   }
-  .wrap { position: relative; z-index: 1; max-width: 1140px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 48px) 64px; }
-  .topbar {
+
+  .shell { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 20px clamp(20px, 4vw, 52px) 72px; }
+
+  .nav {
+    position: sticky; top: 16px; z-index: 40;
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    padding: 10px 18px; border-radius: 999px;
+    background: rgba(14, 17, 26, 0.78); border: 1px solid var(--line);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 12px 36px rgba(0,0,0,.42);
   }
-  .brand { font-weight: 700; font-size: 16px; color: var(--ink); }
-  .nav { display: flex; gap: 10px; flex-wrap: wrap; }
-  .pill {
-    padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
-    background: rgba(255,255,255,0.04); color: var(--ink-dim); font-size: 12.5px;
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .brand-ico {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: var(--gold-soft); border: 1px solid var(--line-hi);
+    color: var(--gold); display: grid; place-items: center; font-size: 14px;
   }
-  .pill:hover { color: var(--ink); border-color: rgba(255,255,255,0.25); }
-  .hero { padding: clamp(40px, 5vw, 72px) 0 36px; max-width: 780px; }
-  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; margin-bottom: 12px; }
-  h1 { font-size: clamp(32px, 4.5vw, 54px); line-height: 1.14; font-weight: 800; }
-  .lead { margin-top: 16px; font-size: 15.5px; line-height: 1.85; color: var(--ink-dim); }
-  .alias-demo {
-    margin-top: 22px; display: inline-block; padding: 12px 18px; border-radius: 12px;
-    background: rgba(232, 199, 139, 0.09); border: 1px solid rgba(232, 199, 139, 0.30);
-    font-family: var(--mono); font-size: 13.5px; color: var(--gold);
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nav-chip {
+    padding: 6px 13px; border-radius: 999px; font-size: 12.5px; color: var(--ink-2);
+    border: 1px solid transparent; transition: all .18s ease;
   }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .nav-chip:hover { color: #fff; background: rgba(255,255,255,.07); border-color: var(--line); }
+  .nav-chip--hi { background: var(--gold-soft); border-color: var(--line-hi); color: var(--gold); font-weight: 600; }
+
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    gap: clamp(30px, 4.5vw, 64px); align-items: center;
+    padding: clamp(48px, 6vw, 80px) 0 48px;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 13px; border-radius: 999px;
+    background: var(--gold-soft); border: 1px solid var(--line-hi);
+    font-family: var(--mono); font-size: 11.5px; color: var(--gold); letter-spacing: .1em;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(34px, 4.6vw, 58px);
+    line-height: 1.15; font-weight: 700; letter-spacing: .01em;
+  }
+  h1 span { color: var(--gold); }
+  .hero-lead { margin-top: 18px; font-size: 15.5px; line-height: 1.85; color: var(--ink-2); max-width: 560px; }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
   .btn-main {
-    display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px;
-    background: linear-gradient(135deg, #e8c78b, #cfa15a); color: #12151c; font-weight: 700; font-size: 14px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 24px; border-radius: 999px;
+    background: linear-gradient(135deg, #e8c78b, #cfa15a); color: #12151c;
+    font-weight: 700; font-size: 14px; box-shadow: 0 12px 32px rgba(232, 199, 139, 0.24);
+    transition: transform .18s ease, filter .18s ease;
   }
+  .btn-main:hover { transform: translateY(-2px); filter: brightness(1.06); }
   .btn-ghost {
-    display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px;
-    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--ink); font-size: 14px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 22px; border-radius: 999px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.16); color: var(--ink); font-size: 14px;
   }
-  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
-  .card { padding: 22px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); }
-  .card .tag { font-family: var(--mono); font-size: 11px; color: var(--sky); letter-spacing: .12em; }
-  .card h2 { font-size: 17px; margin: 8px 0 8px; }
-  .card p { font-size: 13.5px; line-height: 1.8; color: var(--ink-dim); }
+  .btn-ghost:hover { background: rgba(255,255,255,.08); }
+
+  /* 右侧交互式发件身份预览卡片 */
+  .composer-card {
+    border-radius: 22px; background: var(--panel); border: 1px solid var(--line);
+    backdrop-filter: blur(20px); overflow: hidden; box-shadow: 0 32px 76px rgba(0,0,0,.55);
+  }
+  .cc-head {
+    padding: 13px 18px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.03);
+    display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-3);
+  }
+  .cc-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .cc-field label { display: block; font-size: 11px; color: var(--ink-3); letter-spacing: .1em; margin-bottom: 5px; font-family: var(--mono); }
+  .cc-row { display: flex; gap: 8px; }
+  .cc-input {
+    flex: 1; padding: 9px 12px; border-radius: 10px;
+    background: rgba(0,0,0,.32); border: 1px solid var(--line); color: var(--ink); font-size: 13px; outline: none;
+  }
+  .cc-input:focus { border-color: var(--line-hi); }
+  .cc-rand {
+    padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line-hi);
+    background: var(--gold-soft); color: var(--gold); font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  .cc-preview {
+    margin-top: 4px; padding: 12px 14px; border-radius: 12px;
+    background: rgba(232, 199, 139, 0.08); border: 1px solid rgba(232, 199, 139, 0.25);
+    font-family: var(--mono); font-size: 12.5px; color: var(--gold); word-break: break-all;
+  }
+
+  .sec-head {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    margin: 52px 0 22px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+  }
+  .sec-head h2 { font-size: clamp(22px, 2.5vw, 30px); font-weight: 700; }
+  .sec-head span { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); letter-spacing: .14em; }
+
+  .bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .card {
+    padding: 24px 26px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line);
+    transition: border-color .2s ease, transform .2s ease;
+  }
+  .card:hover { border-color: var(--line-hi); transform: translateY(-2px); }
+  .card .k { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--gold); }
+  .card h3 { font-size: 18px; font-weight: 700; margin: 9px 0 9px; }
+  .card p { font-size: 13.6px; line-height: 1.82; color: var(--ink-2); }
+
+  .plat-strip {
+    margin-top: 20px; padding: 20px 24px; border-radius: 18px;
+    background: rgba(255,255,255,.03); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    font-size: 13px; color: var(--ink-2);
+  }
+  .plat-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .plat-tags span {
+    padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.05);
+    border: 1px solid var(--line); font-size: 12px; color: var(--ink);
+  }
+
   footer {
-    margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--border);
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--ink-faint);
+    margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    font-size: 12.5px; color: var(--ink-3);
   }
-  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  footer a { color: var(--ink-2); }
+  footer a:hover { color: var(--gold); }
+
+  @media (max-width: 920px) {
+    .hero, .bento { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true"></div>
-  <div class="wrap">
-    <header class="topbar">
-      <a class="brand" href="/mail/">✉ Nightingale Infinite Mail</a>
-      <nav class="nav">
-        <a class="pill" href="/">← 返回 7319520.xyz 主站</a>
-        <a class="pill" href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer">GitHub 开源仓库 ↗</a>
-        <a class="pill" href="https://github.com/nekomi66/nightingale-infinite-mail/releases/latest" target="_blank" rel="noopener noreferrer">v1.0.0 Release ↗</a>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="shell">
+    <header class="nav">
+      <a class="brand" href="/mail/">
+        <span class="brand-ico">✉</span>
+        <span>Nightingale Infinite Mail</span>
+      </a>
+      <nav class="nav-links">
+        <a class="nav-chip" href="/">← 夜莺主站</a>
+        <a class="nav-chip" href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="nav-chip nav-chip--hi" href="https://github.com/nekomi66/nightingale-infinite-mail/releases/latest" target="_blank" rel="noopener noreferrer">v1.0.0 下载 ↓</a>
       </nav>
     </header>
 
     <section class="hero">
-      <div class="kicker">Flutter Cross-Platform · Zero Telemetry · GPL-3.0-or-later</div>
-      <h1>一个应用，无限自定义域名发件别名。</h1>
-      <p class="lead">
-        配置一次你的域名与 SMTP 服务器，此后每一封邮件都可以自由填写 <code>@yourdomain.com</code> 之前的任意前缀与发件人名称，支持 Android、Windows、macOS、Linux 与 iOS 全平台。
-      </p>
-      <div class="alias-demo">"Support" &lt;support@7319520.xyz&gt; · "Billing" &lt;billing@7319520.xyz&gt;</div>
-      <div class="cta-row">
-        <a class="btn-main" href="https://github.com/nekomi66/nightingale-infinite-mail/releases/latest" target="_blank" rel="noopener noreferrer">下载多平台客户端 (v1.0.0) ↓</a>
-        <a class="btn-ghost" href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer">查看开源仓库 ↗</a>
+      <div>
+        <div class="eyebrow">FLUTTER CROSS-PLATFORM · ZERO TELEMETRY · GPL-3.0-OR-LATER</div>
+        <h1>一个应用，<br><span>无限自定义域名发件别名。</span></h1>
+        <p class="hero-lead">
+          专为拥有自有域名的用户打造的纯发信跨平台客户端。配置一次域名与 SMTP 服务器，此后每一封邮件均可自由指定任意前缀、发件人名称与专属签名，彻底告别繁琐的子邮箱创建。
+        </p>
+        <div class="cta-row">
+          <a class="btn-main" href="https://github.com/nekomi66/nightingale-infinite-mail/releases/latest" target="_blank" rel="noopener noreferrer">下载多平台客户端 (v1.0.0) ↓</a>
+          <a class="btn-ghost" href="https://github.com/nekomi66/nightingale-infinite-mail" target="_blank" rel="noopener noreferrer">查看开源仓库 ↗</a>
+        </div>
+      </div>
+
+      <div class="composer-card">
+        <div class="cc-head">
+          <span>自由发件身份 · 实时预览</span>
+          <span style="color:var(--gold)">SEND-ONLY SMTP</span>
+        </div>
+        <div class="cc-body">
+          <div class="cc-field">
+            <label>DISPLAY NAME · 发件人名称</label>
+            <input class="cc-input" id="inName" value="Nightingale User" maxlength="40">
+          </div>
+          <div class="cc-field">
+            <label>ALIAS PREFIX · 任意前缀</label>
+            <div class="cc-row">
+              <input class="cc-input" id="inPrefix" value="hello" maxlength="32">
+              <button type="button" class="cc-rand" id="btnRand">随机别名 ↻</button>
+            </div>
+          </div>
+          <div class="cc-field">
+            <label>GENERATED FROM HEADER</label>
+            <div class="cc-preview" id="outFrom">"Nightingale User" &lt;hello@yourdomain.com&gt;</div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="grid">
+    <div class="sec-head">
+      <h2>核心特性</h2>
+      <span>ALIASES · SMTP DIAGNOSTICS · LOCAL-FIRST</span>
+    </div>
+
+    <section class="bento">
       <article class="card">
-        <span class="tag">01 / FREE-FORM ALIASES</span>
-        <h2>无限自由发件别名</h2>
-        <p>每封邮件自由指定发件前缀、显示名称、Reply-To 与专属签名，支持一键随机生成别名与常用身份预设保存。</p>
+        <span class="k">01 / UNLIMITED ALIASES</span>
+        <h3>无限自由发件别名与身份预设</h3>
+        <p>每封邮件自由键入 <code>@yourdomain.com</code> 之前的任意前缀，或一键生成随机别名；常用身份、Reply-To 与独立签名可直接保存为预设一键切换。</p>
       </article>
       <article class="card">
-        <span class="tag">02 / ONE-TAP SMTP</span>
-        <h2>主流发信服务一键模板</h2>
-        <p>内置 Resend、Brevo、SMTP2GO、Mailgun、Postmark、腾讯企业邮、网易企业邮、QQ 邮箱与 163 邮箱快捷配置及透明 SMTP 握手诊断日志。</p>
+        <span class="k">02 / SMTP TEMPLATES</span>
+        <h3>主流服务商一键模板与透明诊断</h3>
+        <p>内置 Resend、Brevo、SMTP2GO、Mailgun、Postmark、腾讯企业邮、网易企业邮、QQ 与 163 快捷配置，并提供脱敏后的完整 SMTP 握手诊断日志。</p>
       </article>
       <article class="card">
-        <span class="tag">03 / LOCAL-FIRST SECURITY</span>
-        <h2>本地优先与端到端加密备份</h2>
-        <p>零统计、零遥测、零广告；SMTP 密码安全存于系统密钥库，导出备份采用 Argon2id + AES-GCM-256 加密。</p>
+        <span class="k">03 / PRIVATE &amp; ENCRYPTED</span>
+        <h3>本地优先与 Argon2id 加密备份</h3>
+        <p>零统计、零遥测、零广告；SMTP 密码存于平台系统安全密钥库，导出配置备份采用 Argon2id + AES-GCM-256 端到端加密，支持完整中英双语与深浅色主题。</p>
       </article>
     </section>
 
+    <div class="plat-strip">
+      <span><strong>全平台自动化构建</strong> · GitHub Actions 发布</span>
+      <div class="plat-tags">
+        <span>Android APK</span>
+        <span>Windows</span>
+        <span>macOS</span>
+        <span>Linux</span>
+        <span>iOS</span>
+      </div>
+    </div>
+
     <footer>
       <span>© Nekomi (<a href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">@nekomi66</a>) · 基于 Manymail 修改分发 · GNU GPL-3.0-or-later</span>
-      <span><a href="/">返回夜莺主站</a> · <a href="mailto:support@7319520.xyz">support@7319520.xyz</a></span>
+      <span><a href="/">返回 7319520.xyz 主站</a> · <a href="mailto:support@7319520.xyz">support@7319520.xyz</a></span>
     </footer>
   </div>
+
+  <script>
+  (function () {
+    const inName = document.getElementById('inName');
+    const inPrefix = document.getElementById('inPrefix');
+    const outFrom = document.getElementById('outFrom');
+    const btnRand = document.getElementById('btnRand');
+    const words = ['rain', 'echo', 'star', 'mist', 'pine', 'tide', 'dawn', 'moon'];
+    function sync() {
+      const n = (inName.value || 'Sender').trim();
+      const p = (inPrefix.value || 'hello').trim().replace(/[^a-zA-Z0-9._+-]/g, '') || 'hello';
+      outFrom.textContent = `"${n}" <${p}@yourdomain.com>`;
+    }
+    inName.addEventListener('input', sync);
+    inPrefix.addEventListener('input', sync);
+    btnRand.addEventListener('click', () => {
+      const w = words[Math.floor(Math.random() * words.length)];
+      const num = Math.floor(100 + Math.random() * 900);
+      inPrefix.value = `${w}.${num}`;
+      sync();
+    });
+  })();
+  </script>
 </body>
 </html>

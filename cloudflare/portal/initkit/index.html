@@ -3,184 +3,346 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#090d14">
+<meta name="theme-color" content="#07090d">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="InitKit — 全中文 Android 一体化系统调试、Kirin 990 硬件调优、三簇锁频、内置终端与本地 API 桥控制台。">
-<title>InitKit — 全中文 Android 系统调试与硬件调优控制台</title>
+<meta name="description" content="InitKit — 全中文 Android 一体化系统调试、麒麟 990 本地无线 ADB 5555（免外部工具）、三簇锁频、内置终端与本地 API 桥控制台。">
+<title>InitKit — 全中文 Android 系统调试与麒麟 990 调优控制台</title>
 <style>
   :root {
-    --bg: #080c12;
-    --surface: rgba(16, 22, 34, 0.78);
-    --border: rgba(255, 255, 255, 0.09);
-    --ink: #eef2f8;
-    --ink-dim: rgba(215, 224, 238, 0.70);
-    --ink-faint: rgba(215, 224, 238, 0.45);
-    --accent: #38bdf8;
+    --bg: #07090d;
+    --panel: rgba(17, 21, 30, 0.78);
+    --panel-2: rgba(255, 255, 255, 0.035);
+    --line: rgba(255, 255, 255, 0.09);
+    --line-hi: rgba(255, 255, 255, 0.18);
+    --ink: #f2f5fa;
+    --ink-2: rgba(218, 226, 240, 0.72);
+    --ink-3: rgba(218, 226, 240, 0.44);
+    --cyan: #38bdf8;
     --mint: #34d399;
-    --amber: #fbbf24;
-    --sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --warn: #f59e0b;
+    --danger: #fb7185;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { min-height: 100%; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
-  a { color: var(--accent); text-decoration: none; }
 
-  .backdrop {
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; }
+
+  .bg-glow {
     position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background:
-      radial-gradient(50% 45% at 18% 12%, rgba(56, 189, 248, 0.14), transparent 65%),
-      radial-gradient(50% 45% at 85% 20%, rgba(52, 211, 153, 0.10), transparent 65%),
-      linear-gradient(180deg, #080c12 0%, #0b111b 100%);
+      radial-gradient(50% 42% at 15% 8%, rgba(56, 189, 248, 0.13), transparent 65%),
+      radial-gradient(45% 40% at 86% 14%, rgba(52, 211, 153, 0.10), transparent 65%),
+      linear-gradient(180deg, #07090d 0%, #0b0f17 100%);
   }
-  .wrap { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 24px clamp(18px, 4vw, 48px) 64px; }
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .24;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,.04) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 25%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 80% 65% at 50% 25%, #000 25%, transparent 100%);
+  }
 
-  .topbar {
+  .shell { position: relative; z-index: 1; max-width: 1220px; margin: 0 auto; padding: 20px clamp(20px, 4vw, 52px) 72px; }
+
+  /* 顶部悬浮导航 */
+  .nav {
+    position: sticky; top: 16px; z-index: 40;
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    padding: 10px 18px; border-radius: 999px;
+    background: rgba(11, 15, 23, 0.78); border: 1px solid var(--line);
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    box-shadow: 0 12px 36px rgba(0,0,0,.45);
   }
-  .brand { display: flex; align-items: center; gap: 12px; color: var(--ink); font-weight: 700; font-size: 16px; }
-  .brand-mark {
-    width: 34px; height: 34px; border-radius: 10px; background: rgba(56, 189, 248, 0.15);
-    border: 1px solid rgba(56, 189, 248, 0.35); color: var(--accent); display: grid; place-items: center; font-family: var(--mono); font-size: 13px;
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .brand-ico {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--cyan); display: grid; place-items: center; font-family: var(--mono); font-size: 12px; font-weight: 700;
   }
-  .nav { display: flex; gap: 10px; flex-wrap: wrap; }
-  .pill {
-    padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
-    background: rgba(255,255,255,0.04); color: var(--ink-dim); font-size: 12.5px; transition: all .18s ease;
+  .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nav-chip {
+    padding: 6px 13px; border-radius: 999px; font-size: 12.5px; color: var(--ink-2);
+    border: 1px solid transparent; transition: all .18s ease;
   }
-  .pill:hover { color: var(--ink); border-color: rgba(255,255,255,0.24); background: rgba(255,255,255,0.08); }
+  .nav-chip:hover { color: #fff; background: rgba(255,255,255,.07); border-color: var(--line); }
+  .nav-chip--hi { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.35); color: #bae6fd; font-weight: 600; }
 
+  /* 顶部醒目风险警告条 */
+  .warn-banner {
+    margin-top: 24px;
+    padding: 16px 20px; border-radius: 16px;
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(251, 113, 133, 0.10));
+    border: 1px solid rgba(245, 158, 11, 0.40);
+    display: flex; align-items: flex-start; gap: 14px;
+  }
+  .warn-ico {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    background: rgba(245, 158, 11, 0.22); color: #fcd34d;
+    display: grid; place-items: center; font-weight: 800; font-size: 14px; margin-top: 1px;
+  }
+  .warn-body strong { display: block; color: #fde68a; font-size: 14px; margin-bottom: 4px; }
+  .warn-body p { font-size: 13px; line-height: 1.75; color: var(--ink-2); }
+
+  /* Hero */
   .hero {
-    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr); gap: 36px; align-items: center;
-    padding: clamp(36px, 5vw, 64px) 0 40px;
+    display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    gap: clamp(28px, 4.5vw, 64px); align-items: center;
+    padding: clamp(36px, 5vw, 64px) 0 44px;
   }
-  .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; color: var(--mint); text-transform: uppercase; margin-bottom: 12px; }
-  h1 { font-size: clamp(32px, 4.4vw, 52px); line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; }
-  h1 span { color: var(--accent); }
-  .lead { margin-top: 16px; font-size: 15px; line-height: 1.85; color: var(--ink-dim); }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 13px; border-radius: 999px;
+    background: rgba(52, 211, 153, 0.10); border: 1px solid rgba(52, 211, 153, 0.28);
+    font-family: var(--mono); font-size: 11.5px; color: #a7f3d0; letter-spacing: .08em;
+    margin-bottom: 18px;
+  }
+  h1 { font-size: clamp(34px, 4.6vw, 58px); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; }
+  h1 span {
+    background: linear-gradient(105deg, #7dd3fc 0%, #34d399 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero-lead { margin-top: 18px; font-size: 15.5px; line-height: 1.85; color: var(--ink-2); max-width: 580px; }
+
+  /* 麒麟 990 本地无线 ADB 核心亮点框 */
+  .highlight-pill {
+    margin-top: 20px; padding: 14px 18px; border-radius: 14px;
+    background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28);
+    font-size: 13.5px; line-height: 1.75; color: #e0f2fe;
+  }
+  .highlight-pill strong { color: #7dd3fc; }
+
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
   .btn-main {
-    display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px;
-    background: linear-gradient(135deg, #38bdf8, #34d399); color: #071018; font-weight: 700; font-size: 14px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 24px; border-radius: 999px;
+    background: linear-gradient(135deg, #38bdf8, #34d399); color: #051018;
+    font-weight: 700; font-size: 14px; box-shadow: 0 12px 32px rgba(56, 189, 248, 0.25);
+    transition: transform .18s ease, filter .18s ease;
   }
+  .btn-main:hover { transform: translateY(-2px); filter: brightness(1.06); }
   .btn-ghost {
-    display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 12px;
-    border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--ink); font-size: 14px;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 22px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--line-hi); color: var(--ink); font-size: 14px; font-weight: 500;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,.08); }
+
+  /* 右侧交互式四页控制台预览 */
+  .console-mock {
+    border-radius: 22px; background: #0d121c; border: 1px solid var(--line-hi);
+    overflow: hidden; box-shadow: 0 32px 80px rgba(0,0,0,.58);
+  }
+  .cm-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: rgba(255,255,255,.035); border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 11.5px; color: var(--ink-3);
+  }
+  .cm-tabs { display: flex; gap: 6px; padding: 12px 14px 0; flex-wrap: wrap; }
+  .cm-tab {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent;
+    color: var(--ink-2); font-size: 12px; cursor: pointer; transition: all .15s ease;
+  }
+  .cm-tab.is-on { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.45); color: #e0f2fe; font-weight: 600; }
+  .cm-pane { padding: 16px; min-height: 248px; }
+  .tele-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+  .tele-box {
+    padding: 12px; border-radius: 12px; background: rgba(255,255,255,.035); border: 1px solid var(--line);
+  }
+  .tele-box span { display: block; font-size: 11px; color: var(--ink-3); margin-bottom: 4px; }
+  .tele-box b { font-family: var(--mono); font-size: 14px; color: var(--ink); }
+  .cluster-row { margin-bottom: 10px; }
+  .cluster-row label { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); margin-bottom: 4px; font-family: var(--mono); }
+  .bar-bg { height: 7px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+  .bar-bg i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), var(--mint)); }
+  .term-out {
+    padding: 12px 14px; border-radius: 12px; background: #070a10; border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 12px; line-height: 1.8; color: #cbd5e1; white-space: pre-wrap;
   }
 
-  .term-card {
-    border-radius: 18px; background: #0c121e; border: 1px solid rgba(56, 189, 248, 0.24);
-    overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  /* 特性矩阵 */
+  .sec-head {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    margin: 52px 0 22px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
   }
-  .term-head {
-    display: flex; align-items: center; justify-content: space-between; padding: 11px 16px;
-    background: rgba(255,255,255,0.04); border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 12px; color: var(--ink-dim);
-  }
-  .dots { display: flex; gap: 6px; }
-  .dots i { width: 10px; height: 10px; border-radius: 50%; display: block; background: rgba(255,255,255,0.2); }
-  .term-body { padding: 16px 18px; font-family: var(--mono); font-size: 12.5px; line-height: 1.85; color: #cbd5e1; white-space: pre-wrap; }
-  .term-body .g { color: var(--mint); }
-  .term-body .c { color: var(--accent); }
-  .term-body .y { color: var(--amber); }
+  .sec-head h2 { font-size: clamp(22px, 2.5vw, 30px); font-weight: 700; letter-spacing: -.02em; }
+  .sec-head span { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); letter-spacing: .14em; }
 
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 22px; }
-  .card { padding: 22px 24px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); }
-  .card .tag { font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: .12em; }
-  .card h2 { font-size: 17px; margin: 8px 0 8px; }
-  .card p { font-size: 13.5px; line-height: 1.8; color: var(--ink-dim); }
-
-  .disclaimer {
-    margin-top: 24px; padding: 18px 22px; border-radius: 14px;
-    background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.28);
-    font-size: 13px; line-height: 1.8; color: var(--ink-dim);
+  .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .card {
+    padding: 24px 26px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line);
+    transition: border-color .2s ease, transform .2s ease;
   }
-  .disclaimer strong { color: var(--amber); }
+  .card:hover { border-color: var(--line-hi); transform: translateY(-2px); }
+  .span-6 { grid-column: span 6; }
+  .span-4 { grid-column: span 4; }
+  .span-8 { grid-column: span 8; }
+  .card .k { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; color: var(--cyan); }
+  .card h3 { font-size: 18px; font-weight: 700; margin: 9px 0 9px; }
+  .card p { font-size: 13.6px; line-height: 1.82; color: var(--ink-2); }
 
   footer {
-    margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border);
-    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--ink-faint);
+    margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+    font-size: 12.5px; color: var(--ink-3);
   }
+  footer a { color: var(--ink-2); }
+  footer a:hover { color: #fff; }
 
-  @media (max-width: 900px) {
-    .hero, .grid { grid-template-columns: 1fr; }
+  @media (max-width: 920px) {
+    .hero { grid-template-columns: 1fr; }
+    .span-6, .span-4, .span-8 { grid-column: span 12; }
   }
 </style>
 </head>
 <body>
-  <div class="backdrop" aria-hidden="true"></div>
-  <div class="wrap">
-    <header class="topbar">
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div class="shell">
+    <header class="nav">
       <a class="brand" href="/initkit/">
-        <span class="brand-mark">&gt;_</span>
+        <span class="brand-ico">&gt;_</span>
         <span>InitKit · v2.2.1</span>
       </a>
-      <nav class="nav">
-        <a class="pill" href="/">← 返回 7319520.xyz 主站</a>
-        <a class="pill" href="https://github.com/nekomi66/initkit" target="_blank" rel="noopener noreferrer">GitHub 开源仓库 ↗</a>
-        <a class="pill" href="https://github.com/nekomi66/initkit/releases/latest" target="_blank" rel="noopener noreferrer">最新 Release ↗</a>
+      <nav class="nav-links">
+        <a class="nav-chip" href="/">← 夜莺主站</a>
+        <a class="nav-chip" href="https://github.com/nekomi66/initkit" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a class="nav-chip nav-chip--hi" href="https://github.com/nekomi66/initkit/releases/latest" target="_blank" rel="noopener noreferrer">v2.2.1 下载 ↓</a>
       </nav>
     </header>
 
-    <section class="hero">
-      <div>
-        <div class="kicker">Android System Debugging &amp; Kirin 990 Tuning Suite</div>
-        <h1>全中文 Android<br><span>一体化调试与调优台</span></h1>
-        <p class="lead">
-          <strong>InitKit</strong> 将 Init Shell 通道、无线 ADB 5555、Kirin 990 硬件工具箱、Tools3 三簇锁频器、内置终端与本地 HTTP API 桥完整整合进一个现代四页全中文控制台，支持深浅色主题与零第三方依赖复现构建。
+    <!-- 醒目兼容性与安全警告 -->
+    <div class="warn-banner" role="alert">
+      <div class="warn-ico">!</div>
+      <div class="warn-body">
+        <strong>重要警告 · 机型兼容与使用风险提示</strong>
+        <p>
+          本工具箱仅限<strong>自有已授权设备</strong>的本地系统调试、学习与性能调优使用。<strong>本地免外部工具开启无线 ADB 5555 与硬件调优功能已在麒麟 990 机型上实测验证，其他机型兼容性暂不明确，可自行谨慎尝试。</strong>停温控与高频锁频可能导致机身明显发热与耗电增加；所有调优均为运行时生效，重启设备后自动还原。请勿用于任何未授权设备，使用风险自负。
         </p>
-        <div class="cta-row">
-          <a class="btn-main" href="https://github.com/nekomi66/initkit/releases/latest" target="_blank" rel="noopener noreferrer">下载 InitKit v2.2.1 APK ↓</a>
-          <a class="btn-ghost" href="https://github.com/nekomi66/initkit" target="_blank" rel="noopener noreferrer">查看开源仓库与脚本 ↗</a>
-        </div>
       </div>
-
-      <div class="term-card">
-        <div class="term-head">
-          <span class="dots"><i></i><i></i><i></i></span>
-          <span>initkit-cli · 127.0.0.1</span>
-        </div>
-        <div class="term-body"><span class="g">$</span> ./tools/onekey-adb.sh --dry-run
-<span class="c">[OK]</span> Init Shell 通道就绪 · Wireless ADB :5555
-<span class="g">$</span> ./tools/initkit.sh status
-  SoC       : Kirin 990 5G (3-Cluster Policy 0/1/2)
-  Preset    : <span class="y">Beast / Turbo / Restore</span>
-  Local API : 127.0.0.1 (24-char Bearer Token)
-<span class="g">$</span> ./tools/initkit.sh tune beast
-<span class="c">[DONE]</span> 运行时调优已生效，重启后自动还原。</div>
-      </div>
-    </section>
-
-    <section class="grid">
-      <article class="card">
-        <span class="tag">01 / CONSOLE &amp; TELEMETRY</span>
-        <h2>实时总览与 2×2 硬件遥测</h2>
-        <p>一屏呈现通道状态、SELinux 模式、无线 ADB 端口与内核版本；2×2 卡片动态刷新 CPU 大/中/小核实时频率、温度、电量与内存占用，一键部署核心模块。</p>
-      </article>
-      <article class="card">
-        <span class="tag">02 / 3-CLUSTER &amp; KIRIN 990</span>
-        <h2>三簇锁频器与一键场景预设</h2>
-        <p>融合 Tools3 三簇自定义锁频（Policy 0/1/2 独立上下限）与 <code>dirtyinit-hw.sh</code> 预设（狂暴 Beast / 调度加速 Turbo / 一键还原 Restore），涵盖温控管理、VM 内存与触控升频。</p>
-      </article>
-      <article class="card">
-        <span class="tag">03 / BUILT-IN TERMINAL</span>
-        <h2>内置双通道全中文终端</h2>
-        <p>支持 Init Shell 与本机 <code>/system/bin/sh</code> 一键切换，内置中文快捷命令胶囊、历史回溯、JetBrains Mono 等宽排版、字号调节与一键复制。</p>
-      </article>
-      <article class="card">
-        <span class="tag">04 / LOCAL HTTP API BRIDGE</span>
-        <h2>本地安全 API 桥（仅 127.0.0.1）</h2>
-        <p>提供 <code>/ping</code>、<code>/status</code>、<code>/exec</code>、<code>/deploy</code>、<code>/hw</code> 本地接口，仅监听本机回环地址并强制 24 位随机 Bearer Token 鉴权，支持一键轮换密钥。</p>
-      </article>
-    </section>
-
-    <div class="disclaimer">
-      <strong>免责声明</strong>：InitKit 仅供<strong>自有已授权设备</strong>的本地技术研究、调试与系统性能调优使用。所有调优修改均为运行时生效，重启设备后自动还原；请勿用于任何未授权设备，使用风险自负。
     </div>
 
+    <section class="hero">
+      <div>
+        <div class="eyebrow">KIRIN 990 VERIFIED · LOCAL WIRELESS ADB :5555</div>
+        <h1>本机直开无线 ADB，<br><span>零外部工具一键调优。</span></h1>
+        <p class="hero-lead">
+          <strong>InitKit</strong> 是面向 Android 极客与开发者的全中文四页融合控制台，集成本地无线 ADB 5555、Kirin 990 硬件工具箱、Tools3 三簇锁频器、双通道内置终端与 <code>127.0.0.1</code> 本地 API 桥。
+        </p>
+        <div class="highlight-pill">
+          <strong>核心能力</strong>：在 <strong>麒麟 990 机型</strong> 上可直接通过本机应用<strong>本地开启无线 ADB 5555，无需电脑、无需任何外部辅助工具</strong>（已实测 HONOR V30 PRO / Kirin 990 5G / HarmonyOS 4.2；其他机型暂不明确，欢迎自行测试反馈）。
+        </div>
+        <div class="cta-row">
+          <a class="btn-main" href="https://github.com/nekomi66/initkit/releases/latest" target="_blank" rel="noopener noreferrer">下载 InitKit v2.2.1 APK ↓</a>
+          <a class="btn-ghost" href="https://github.com/nekomi66/initkit" target="_blank" rel="noopener noreferrer">查看源码与构建脚本 ↗</a>
+        </div>
+      </div>
+
+      <div class="console-mock">
+        <div class="cm-bar">
+          <span>InitKit Console · 四页架构预览</span>
+          <span style="color:#34d399">● LOCAL ONLY</span>
+        </div>
+        <div class="cm-tabs" id="cmTabs">
+          <button type="button" class="cm-tab is-on" data-p="0">控制台</button>
+          <button type="button" class="cm-tab" data-p="1">三簇锁频</button>
+          <button type="button" class="cm-tab" data-p="2">内置终端</button>
+          <button type="button" class="cm-tab" data-p="3">本地 API</button>
+        </div>
+        <div class="cm-pane" id="cmPane"></div>
+      </div>
+    </section>
+
+    <div class="sec-head">
+      <h2>四大核心模块</h2>
+      <span>CONSOLE · HARDWARE TUNER · TERMINAL · LOCAL API</span>
+    </div>
+
+    <section class="bento">
+      <article class="card span-6">
+        <span class="k">01 / LOCAL WIRELESS ADB</span>
+        <h3>免电脑本机开启无线 ADB 5555</h3>
+        <p>在已实测的麒麟 990 机型上，无需连接电脑或借助任何外部工具，打开 InitKit 即可本地激活 Init Shell 通道并拉起无线 ADB 5555 端口，同时展示实时 SELinux、机型与内核状态。</p>
+      </article>
+      <article class="card span-6">
+        <span class="k">02 / 3-CLUSTER FREQUENCY &amp; PRESETS</span>
+        <h3>Tools3 三簇锁频与一键场景预设</h3>
+        <p>独立调节小核（Policy 0）、中核（Policy 1）、大核（Policy 2）上下限频率；内置 <code>dirtyinit-hw.sh</code> 三档预设（狂暴 Beast / 调度加速 Turbo / 一键还原 Restore），涵盖温控管理、VM 内存与触控升频。</p>
+      </article>
+      <article class="card span-6">
+        <span class="k">03 / DUAL-CHANNEL TERMINAL</span>
+        <h3>全中文内置终端与快捷命令胶囊</h3>
+        <p>支持 Init Root Shell 与本机 <code>/system/bin/sh</code> 一键切换，内置常用诊断命令胶囊（<code>id</code>、SELinux、ADB 端口、CPU 频率、硬件体检）、历史回溯、等宽排版与字号调节。</p>
+      </article>
+      <article class="card span-6">
+        <span class="k">04 / 127.0.0.1 API BRIDGE</span>
+        <h3>仅限本机回环的安全 HTTP API 桥</h3>
+        <p>仅监听 <code>127.0.0.1</code>，强制 24 位随机 Bearer Token 鉴权，提供 <code>/ping</code>、<code>/status</code>、<code>/exec</code>、<code>/deploy</code>、<code>/hw</code> 接口，便于配合本地自动化工具与脚本联动。</p>
+      </article>
+    </section>
+
     <footer>
-      <span>© Nekomi (<a href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">@nekomi66</a>) · InitKit</span>
-      <span><a href="/">返回夜莺主站</a> · <a href="mailto:support@7319520.xyz">support@7319520.xyz</a></span>
+      <span>© Nekomi (<a href="https://github.com/nekomi66" target="_blank" rel="noopener noreferrer">@nekomi66</a>) · InitKit 开源工程</span>
+      <span><a href="/">返回 7319520.xyz 主站</a> · <a href="mailto:support@7319520.xyz">support@7319520.xyz</a></span>
     </footer>
   </div>
+
+  <script>
+  (function () {
+    const PANES = [
+      `<div class="tele-grid">
+        <div class="tele-box"><span>无线 ADB 端口</span><b style="color:#34d399">127.0.0.1:5555 · 本地开启</b></div>
+        <div class="tele-box"><span>已实测平台</span><b>Kirin 990 5G</b></div>
+        <div class="tele-box"><span>Init Shell 通道</span><b style="color:#7dd3fc">Ready (免外部工具)</b></div>
+        <div class="tele-box"><span>运行时效</span><b>重启自动还原</b></div>
+      </div>
+      <div class="term-out"># 桌面端亦可配合统一 CLI
+./tools/initkit.sh status
+./tools/initkit.sh tune beast
+./tools/initkit.sh restore</div>`,
+
+      `<div class="cluster-row"><label><span>Policy 0 · 小核簇 (A55 ×4)</span><span>1.95 GHz</span></label><div class="bar-bg"><i style="width:74%"></i></div></div>
+       <div class="cluster-row"><label><span>Policy 1 · 中核簇 (A76 ×2)</span><span>2.36 GHz</span></label><div class="bar-bg"><i style="width:86%"></i></div></div>
+       <div class="cluster-row"><label><span>Policy 2 · 大核簇 (A76 ×2)</span><span>2.86 GHz</span></label><div class="bar-bg"><i style="width:96%"></i></div></div>
+       <div class="term-out">预设方案：狂暴 Beast / 调度加速 Turbo / 全部还原 Restore
+提示：非麒麟 990 机型节点路径可能不同，请谨慎自行尝试。</div>`,
+
+      `<div class="term-out">$ getprop service.adb.tcp.port
+5555
+$ uname -r
+4.14.116-kirin990
+$ sh /data/local/tmp/dirtyinit-hw.sh status
+[OK] Governor: schedutil · Thermal: managed
+[OK] 快捷命令：身份 id | 频率 | 温控 | 体检 | 一键还原</div>`,
+
+      `<div class="term-out">Bind   : 127.0.0.1 (仅本机回环，不对外网暴露)
+Auth   : Authorization: Bearer &lt;24-char-random-token&gt;
+
+GET  /ping     · 连通性探测
+GET  /status   · 实时通道与硬件遥测
+POST /exec     · 执行本机调试命令
+POST /hw       · 触发硬件调优或还原</div>`
+    ];
+    const tabs = document.getElementById('cmTabs');
+    const pane = document.getElementById('cmPane');
+    function show(i) {
+      pane.innerHTML = PANES[i] || PANES[0];
+      tabs.querySelectorAll('.cm-tab').forEach((b, idx) => b.classList.toggle('is-on', idx === i));
+    }
+    tabs.addEventListener('click', (e) => {
+      const b = e.target.closest('.cm-tab');
+      if (b) show(Number(b.dataset.p));
+    });
+    show(0);
+  })();
+  </script>
 </body>
 </html>
